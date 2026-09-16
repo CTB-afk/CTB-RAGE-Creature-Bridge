@@ -72,7 +72,7 @@ function Scan-Folder([string]$game,[string]$folder,[string]$seed) {
         [System.Windows.Forms.MessageBox]::Show("Folder does not exist:`r`n$folder",'CTB Creature Bridge',[System.Windows.Forms.MessageBoxButtons]::OK,[System.Windows.Forms.MessageBoxIcon]::Warning) | Out-Null
         return
     }
-    Add-Log "Scanning $game: $folder"
+    Add-Log "Scanning ${game}: $folder"
     $countBefore = $script:Rows.Count
     try {
         Get-ChildItem -LiteralPath $folder -File -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
@@ -80,7 +80,7 @@ function Scan-Folder([string]$game,[string]$folder,[string]$seed) {
             if ($SupportedExtensions -notcontains $ext) { return }
             $kind = Classify-Asset $_.Name $ext
             $ev = Get-Evidence $_.Name $seed $kind
-            $rel = $_.FullName.Substring($folder.Length).TrimStart('\\','/')
+            $rel = $_.FullName.Substring($folder.Length).TrimStart([char[]]'\/')
             $row = [PSCustomObject]@{
                 Game=$game; Kind=$kind; Name=$_.Name; Extension=$ext; RelativePath=$rel; FullPath=$_.FullName; Confidence=[int]$ev[0]; Evidence=$ev[1]
             }
@@ -98,6 +98,10 @@ function Scan-Folder([string]$game,[string]$folder,[string]$seed) {
     }
     $added = $script:Rows.Count - $countBefore
     Add-Log "Scan complete. Added $added assets."
+    $newRows = @($script:Rows | Select-Object -Skip $countBefore)
+    if ($newRows.Count -gt 0 -and @($newRows | Where-Object Extension -ne '.rpf').Count -eq 0) {
+        Add-Log 'NOTE: This looks like a raw game folder. This tester currently sees the RPF containers but does not parse assets inside them yet. Use extracted/exported animal asset folders for the Golden Deer preflight.'
+    }
     Update-Summary $seed
 }
 
@@ -105,13 +109,13 @@ function Update-Summary([string]$seed) {
     $rdr = @($script:Rows | Where-Object Game -eq 'RDR2')
     $gta = @($script:Rows | Where-Object Game -eq 'GTA5')
     $groups = $script:Rows | Group-Object Kind | Sort-Object Count -Descending
-    $host = ''
+    $gtaHostName = ''
     $key = $seed.ToLowerInvariant().Replace('_','').Replace('-','')
-    foreach ($k in $HostSuggestions.Keys) { if ($key.Contains($k)) { $host=$HostSuggestions[$k]; break } }
+    foreach ($k in $HostSuggestions.Keys) { if ($key.Contains($k)) { $gtaHostName=$HostSuggestions[$k]; break } }
     $hostStatus = 'No host suggestion yet.'
-    if ($host) {
-        $matches = @($gta | Where-Object { $_.Name.ToLowerInvariant().Contains($host.ToLowerInvariant()) })
-        $hostStatus = if ($matches.Count -gt 0) { "Suggested GTA host: $host (candidate files found: $($matches.Count))" } else { "Suggested GTA host: $host (no filename candidate found in selected GTA folder)" }
+    if ($gtaHostName) {
+        $matches = @($gta | Where-Object { $_.Name.ToLowerInvariant().Contains($gtaHostName.ToLowerInvariant()) })
+        $hostStatus = if ($matches.Count -gt 0) { "Suggested GTA host: $gtaHostName (candidate files found: $($matches.Count))" } else { "Suggested GTA host: $gtaHostName (no filename candidate found in selected GTA folder)" }
     }
     $lines = New-Object System.Collections.Generic.List[string]
     $lines.Add('CTB RAGE CREATURE BRIDGE - TEST REPORT')
@@ -146,13 +150,13 @@ function Reset-Scan {
 
 function Export-Manifest([string]$seed) {
     if ($script:Rows.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show('Scan at least one folder first.') | Out-Null; return }
-    $host = $null; $key = $seed.ToLowerInvariant().Replace('_','').Replace('-','')
-    foreach ($k in $HostSuggestions.Keys) { if ($key.Contains($k)) { $host=$HostSuggestions[$k]; break } }
+    $gtaHostName = $null; $key = $seed.ToLowerInvariant().Replace('_','').Replace('-','')
+    foreach ($k in $HostSuggestions.Keys) { if ($key.Contains($k)) { $gtaHostName=$HostSuggestions[$k]; break } }
     $manifest = [PSCustomObject]@{
         schema='ctb-creature-manifest-v0.2'
         generatedUtc=(Get-Date).ToUniversalTime().ToString('o')
         creatureSeed=$seed
-        suggestedGtaHost=$host
+        suggestedGtaHost=$gtaHostName
         analyzerMode=$true
         assets=@($script:Rows)
         counts=[PSCustomObject]@{
