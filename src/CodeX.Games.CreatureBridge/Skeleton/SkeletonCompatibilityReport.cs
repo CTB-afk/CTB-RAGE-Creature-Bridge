@@ -9,6 +9,7 @@ namespace CodeX.Games.CreatureBridge.Skeleton
         ExactTag,
         ExactName,
         NormalizedName,
+        TopologyRestPose,
     }
 
     public class BoneMatch
@@ -17,6 +18,8 @@ namespace CodeX.Games.CreatureBridge.Skeleton
         public BoneIR Target { get; set; }
         public BoneMatchMethod Method { get; set; }
         public int Confidence { get; set; }
+        public string Evidence { get; set; }
+        public float RestPositionError { get; set; }
     }
 
     public class SkeletonCompatibilityReport
@@ -26,11 +29,14 @@ namespace CodeX.Games.CreatureBridge.Skeleton
         public List<BoneMatch> Matches { get; } = new();
         public List<BoneIR> UnmatchedSource { get; } = new();
         public List<BoneIR> UnmatchedTarget { get; } = new();
+        public List<string> Warnings { get; } = new();
 
         public int ExactTagMatches { get; set; }
         public int ExactNameMatches { get; set; }
         public int NormalizedNameMatches { get; set; }
+        public int TopologyRestPoseMatches { get; set; }
         public float SourceCoverage { get; set; }
         public float TargetCoverage { get; set; }
+        public float AverageConfidence { get; set; }
     }
 }
