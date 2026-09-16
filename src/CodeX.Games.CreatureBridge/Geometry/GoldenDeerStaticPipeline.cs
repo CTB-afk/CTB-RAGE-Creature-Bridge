@@ -1,5 +1,6 @@
 using CodeX.Games.CreatureBridge.IR;
 using CodeX.Games.CreatureBridge.Skeleton;
+using CodeX.Games.CreatureBridge.Validation;
 using CodeX.Games.GTA5.RSC7;
 using CodeX.Games.RDR2.RSC8;
 using System;
@@ -34,6 +35,10 @@ namespace CodeX.Games.CreatureBridge.Geometry
 
             var targetGeometry = new Rdr2ToGtaGeometryConverter().Convert(sourceGeometry);
             var write = new Gta5SkinWeightWriter().Write(targetGeometry, remap.Vertices, targetSkeleton.Bones.Count);
+            var decoded = new Gta5SkinWeightReader().Extract(targetGeometry);
+            var roundTrip = SkinRoundTripValidator.Compare(remap.Vertices, decoded);
+            if (!roundTrip.Success)
+                throw new InvalidOperationException("GTA skin round-trip validation failed: " + string.Join(" | ", roundTrip.Errors));
 
             return new GoldenDeerStaticResult
             {
@@ -41,6 +46,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 WeightPlan = plan,
                 WeightRemap = remap,
                 SkinWrite = write,
+                RoundTrip = roundTrip,
             };
         }
     }
@@ -51,5 +57,6 @@ namespace CodeX.Games.CreatureBridge.Geometry
         public WeightRemapPlan WeightPlan { get; set; }
         public WeightRemapResult WeightRemap { get; set; }
         public Gta5SkinWriteReport SkinWrite { get; set; }
+        public SkinRoundTripReport RoundTrip { get; set; }
     }
 }
