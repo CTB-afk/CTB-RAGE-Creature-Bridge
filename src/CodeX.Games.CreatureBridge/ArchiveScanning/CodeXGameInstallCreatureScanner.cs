@@ -1,0 +1,185 @@
+using CodeX.Core.Engine;
+using CodeX.Games.CreatureBridge.Adapters;
+using CodeX.Games.CreatureBridge.IR;
+using CodeX.Games.CreatureBridge.Scanning;
+using CodeX.Games.GTA5;
+using CodeX.Games.GTA5.RPF7;
+using CodeX.Games.RDR2;
+using CodeX.Games.RDR2.RPF8;
+using System;
+using System.IO;
+using System.Linq;
+
+namespace CodeX.Games.CreatureBridge.ArchiveScanning
+{
+    /// <summary>
+    /// Opens a real installed game with CodeX's native RPF7/RPF8 readers, builds a
+    /// lightweight archive entry index, then runs the creature dependency scanner.
+    /// This is the bridge used by the Windows tester once the CodeX engine is hosted.
+    /// </summary>
+    public sealed class CodeXGameInstallCreatureScanner
+    {
+        public GameInstallCreatureScanResult ScanRdr2(
+            string gameFolder,
+            GameInstallCreatureScanOptions options,
+            Action<string> log = null)
+        {
+            options ??= new GameInstallCreatureScanOptions();
+            var game = new RDR2Game { GameFolder = NormalizeFolder(gameFolder) };
+            if (!game.CheckGameFolder(game.GameFolder))
+                throw new DirectoryNotFoundException($"RDR2 installation was not valid: {game.GameFolder}");
+
+            var manager = (Rpf8FileManager)game.CreateFileManager();
+            return ScanInstall(manager, options, "RDR2", new Rdr2CreatureScanner().Scan, log);
+        }
+
+        public GameInstallCreatureScanResult ScanGta5(
+            string gameFolder,
+            GameInstallCreatureScanOptions options,
+            Action<string> log = null)
+        {
+            options ??= new GameInstallCreatureScanOptions();
+            var game = new GTA5Game { GameFolder = NormalizeFolder(gameFolder) };
+            if (!game.CheckGameFolder(game.GameFolder))
+                throw new DirectoryNotFoundException($"GTA V installation was not valid: {game.GameFolder}");
+
+            var manager = (Rpf7FileManager)game.CreateFileManager();
+            return ScanInstall(manager, options, "GTA5", new Gta5CreatureScanner().Scan, log);
+        }
+
+        private static GameInstallCreatureScanResult ScanInstall<TManager>(
+            TManager manager,
+            GameInstallCreatureScanOptions options,
+            string sourceGame,
+            Func<TManager, CreatureScanRequest, CreatureBundle> scan,
+            Action<string> log)
+            where TManager : FileManager
+        {
+            if (manager == null) throw new ArgumentNullException(nameof(manager));
+            if (string.IsNullOrWhiteSpace(options.CreatureId))
+                throw new ArgumentException("CreatureId is required.", nameof(options));
+
+            var result = new GameInstallCreatureScanResult
+            {
+                Game = sourceGame,
+                GameFolder = manager.Folder,
+            };
+
+            log?.Invoke($"[{sourceGame}] Initialising CodeX archive crypto/compression...");
+            if (!manager.Init())
+                throw new InvalidOperationException($"CodeX could not initialise {sourceGame} archive support. Verify the game executable and installation folder.");
+
+            var rootArchives = Directory
+                .EnumerateFiles(manager.Folder, "*.rpf", SearchOption.AllDirectories)
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            result.RootArchiveCount = rootArchives.Length;
+            log?.Invoke($"[{sourceGame}] Found {rootArchives.Length:N0} physical RPF archives. Indexing...");
+
+            manager.Clear();
+            manager.InitArchives(rootArchives);
+            BuildEntryIndex(manager);
+
+            result.ArchiveCount = manager.AllArchives?.Count ?? 0;
+            result.IndexedEntryCount = manager.EntryDict?.Count ?? 0;
+            log?.Invoke($"[{sourceGame}] Indexed {result.IndexedEntryCount:N0} files across {result.ArchiveCount:N0} archives.");
+
+            var request = BuildRequest(options, sourceGame);
+            var firstPass = scan(manager, request);
+            result.Bundle = firstPass;
+
+            var seed = ChooseSeed(firstPass);
+            if (seed == null)
+            {
+                result.Diagnostics.Add("No likely creature model seed was found inside the indexed RPFs.");
+                log?.Invoke($"[{sourceGame}] No creature model seed found for '{options.CreatureId}'.");
+                return result;
+            }
+
+            result.SeedFile = seed;
+            log?.Invoke($"[{sourceGame}] Seed candidate: {seed.Path}");
+
+            if (!options.LoadSeedPieceDependencies)
+                return result;
+
+            PiecePack piece = null;
+            try
+            {
+                piece = manager.LoadPiecePack(seed, null, true);
+            }
+            catch (Exception ex)
+            {
+                result.Diagnostics.Add($"Seed PiecePack load failed: {ex.Message}");
+            }
+
+            if (piece == null)
+            {
+                result.Diagnostics.Add("Seed was found but CodeX could not load it as a PiecePack; keeping first-pass dependency results.");
+                return result;
+            }
+
+            request = BuildRequest(options, sourceGame);
+            request.SeedFile = seed;
+            request.SeedPiecePack = piece;
+            result.Bundle = scan(manager, request);
+            log?.Invoke($"[{sourceGame}] Creature bundle contains {result.Bundle?.Dependencies?.Count ?? 0:N0} ranked dependencies.");
+            return result;
+        }
+
+        private static CreatureScanRequest BuildRequest(GameInstallCreatureScanOptions options, string sourceGame)
+        {
+            var request = new CreatureScanRequest
+            {
+                SourceGame = sourceGame,
+                CreatureId = options.CreatureId,
+                MinimumConfidence = options.MinimumConfidence,
+                MaxCandidates = options.MaxCandidates,
+            };
+
+            foreach (var token in options.AdditionalTokens)
+                request.AdditionalTokens.Add(token);
+
+            return request;
+        }
+
+        private static void BuildEntryIndex(FileManager manager)
+        {
+            manager.EntryDict.Clear();
+            if (manager.AllArchives == null) return;
+
+            foreach (var archive in manager.AllArchives)
+            {
+                if (archive?.AllEntries == null) continue;
+                foreach (var entry in archive.AllEntries)
+                {
+                    if (entry is not GameArchiveFileInfo file) continue;
+                    if (string.IsNullOrWhiteSpace(file.PathLower)) continue;
+                    manager.EntryDict[file.PathLower] = file;
+                }
+            }
+        }
+
+        private static GameArchiveFileInfo ChooseSeed(CreatureBundle bundle)
+        {
+            if (bundle?.Dependencies == null) return null;
+
+            return bundle.Dependencies
+                .Where(x => x.File != null &&
+                    (x.Kind == CreatureAssetKind.Fragment ||
+                     x.Kind == CreatureAssetKind.DrawableDictionary ||
+                     x.Kind == CreatureAssetKind.Drawable))
+                .OrderBy(x => x.Kind == CreatureAssetKind.Fragment ? 0 : x.Kind == CreatureAssetKind.DrawableDictionary ? 1 : 2)
+                .ThenByDescending(x => x.Confidence)
+                .ThenBy(x => x.File.Path, StringComparer.OrdinalIgnoreCase)
+                .Select(x => x.File)
+                .FirstOrDefault();
+        }
+
+        private static string NormalizeFolder(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return value;
+            return Path.GetFullPath(value.Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        }
+    }
+}
