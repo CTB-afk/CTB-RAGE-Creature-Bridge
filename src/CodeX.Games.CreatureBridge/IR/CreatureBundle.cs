@@ -17,6 +17,7 @@ namespace CodeX.Games.CreatureBridge.IR
         public GameArchiveFileInfo SeedFile { get; set; }
         public PiecePack SeedPiecePack { get; set; }
         public List<CreatureDependency> Dependencies { get; } = new();
+        public CreatureReferenceGraph ReferenceGraph { get; set; }
         public List<string> Warnings { get; } = new();
 
         public IEnumerable<CreatureDependency> GetAssets(CreatureAssetKind kind)
