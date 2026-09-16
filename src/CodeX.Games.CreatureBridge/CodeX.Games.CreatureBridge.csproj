@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net7.0-windows</TargetFramework>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CodeX.Core\CodeX.Core.csproj" />
+    <ProjectReference Include="..\CodeX.Games.GTA5\CodeX.Games.GTA5.csproj" />
+    <ProjectReference Include="..\CodeX.Games.RDR2\CodeX.Games.RDR2.csproj" />
+  </ItemGroup>
+
+</Project>
