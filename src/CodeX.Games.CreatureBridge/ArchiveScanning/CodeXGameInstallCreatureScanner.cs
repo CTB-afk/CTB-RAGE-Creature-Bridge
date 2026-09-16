@@ -7,6 +7,7 @@ using CodeX.Games.GTA5.RPF7;
 using CodeX.Games.RDR2;
 using CodeX.Games.RDR2.RPF8;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -65,6 +66,14 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                 GameFolder = manager.Folder,
             };
 
+            var profile = CreatureSearchProfileCatalog.Resolve(options.CreatureId);
+            if (profile != null)
+            {
+                result.Diagnostics.Add($"Search profile: {profile.Id}");
+                if (!string.IsNullOrWhiteSpace(profile.SuggestedGtaHost))
+                    result.Diagnostics.Add($"Suggested GTA host: {profile.SuggestedGtaHost}");
+            }
+
             log?.Invoke($"[{sourceGame}] Initialising CodeX archive crypto/compression...");
             if (!manager.Init())
                 throw new InvalidOperationException($"CodeX could not initialise {sourceGame} archive support. Verify the game executable and installation folder.");
@@ -85,11 +94,11 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             result.IndexedEntryCount = manager.EntryDict?.Count ?? 0;
             log?.Invoke($"[{sourceGame}] Indexed {result.IndexedEntryCount:N0} files across {result.ArchiveCount:N0} archives.");
 
-            var request = BuildRequest(options, sourceGame);
+            var request = BuildRequest(options, sourceGame, profile);
             var firstPass = scan(manager, request);
             result.Bundle = firstPass;
 
-            var seed = ChooseSeed(firstPass);
+            var seed = ChooseSeed(firstPass, profile, sourceGame);
             if (seed == null)
             {
                 result.Diagnostics.Add("No likely creature model seed was found inside the indexed RPFs.");
@@ -119,7 +128,7 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                 return result;
             }
 
-            request = BuildRequest(options, sourceGame);
+            request = BuildRequest(options, sourceGame, profile);
             request.SeedFile = seed;
             request.SeedPiecePack = piece;
             result.Bundle = scan(manager, request);
@@ -127,7 +136,10 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             return result;
         }
 
-        private static CreatureScanRequest BuildRequest(GameInstallCreatureScanOptions options, string sourceGame)
+        private static CreatureScanRequest BuildRequest(
+            GameInstallCreatureScanOptions options,
+            string sourceGame,
+            CreatureSearchProfile profile)
         {
             var request = new CreatureScanRequest
             {
@@ -137,8 +149,21 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                 MaxCandidates = options.MaxCandidates,
             };
 
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (profile != null)
+            {
+                foreach (var token in profile.GetTokens(sourceGame))
+                {
+                    if (seen.Add(token)) request.AdditionalTokens.Add(token);
+                }
+            }
+
             foreach (var token in options.AdditionalTokens)
-                request.AdditionalTokens.Add(token);
+            {
+                if (!string.IsNullOrWhiteSpace(token) && seen.Add(token))
+                    request.AdditionalTokens.Add(token);
+            }
 
             return request;
         }
@@ -160,19 +185,34 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             }
         }
 
-        private static GameArchiveFileInfo ChooseSeed(CreatureBundle bundle)
+        private static GameArchiveFileInfo ChooseSeed(
+            CreatureBundle bundle,
+            CreatureSearchProfile profile,
+            string sourceGame)
         {
             if (bundle?.Dependencies == null) return null;
+
+            var preferredTokens = profile?.GetTokens(sourceGame)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.ToLowerInvariant())
+                .ToArray() ?? Array.Empty<string>();
 
             return bundle.Dependencies
                 .Where(x => x.File != null &&
                     (x.Kind == CreatureAssetKind.Fragment ||
                      x.Kind == CreatureAssetKind.DrawableDictionary ||
                      x.Kind == CreatureAssetKind.Drawable))
-                .OrderBy(x => x.Kind == CreatureAssetKind.Fragment ? 0 : x.Kind == CreatureAssetKind.DrawableDictionary ? 1 : 2)
-                .ThenByDescending(x => x.Confidence)
-                .ThenBy(x => x.File.Path, StringComparer.OrdinalIgnoreCase)
-                .Select(x => x.File)
+                .Select(x => new
+                {
+                    Dependency = x,
+                    PreferredTokenHits = preferredTokens.Count(t =>
+                        (x.File.PathLower ?? string.Empty).Contains(t, StringComparison.OrdinalIgnoreCase))
+                })
+                .OrderByDescending(x => x.PreferredTokenHits)
+                .ThenBy(x => x.Dependency.Kind == CreatureAssetKind.Fragment ? 0 : x.Dependency.Kind == CreatureAssetKind.DrawableDictionary ? 1 : 2)
+                .ThenByDescending(x => x.Dependency.Confidence)
+                .ThenBy(x => x.Dependency.File.Path, StringComparer.OrdinalIgnoreCase)
+                .Select(x => x.Dependency.File)
                 .FirstOrDefault();
         }
 
