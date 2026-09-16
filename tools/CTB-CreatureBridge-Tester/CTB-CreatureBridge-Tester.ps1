@@ -1,5 +1,5 @@
 # CTB RAGE Creature Bridge - Windows Tester
-# Milestone 02 analyzer UI. Runs on Windows PowerShell 5.1+ without installation.
+# Milestone 02 analyzer UI v0.2.3. Runs on Windows PowerShell 5.1+ without installation.
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
@@ -149,30 +149,64 @@ function Reset-Scan {
 }
 
 function Export-Manifest([string]$seed) {
-    if ($script:Rows.Count -eq 0) { [System.Windows.Forms.MessageBox]::Show('Scan at least one folder first.') | Out-Null; return }
-    $gtaHostName = $null; $key = $seed.ToLowerInvariant().Replace('_','').Replace('-','')
-    foreach ($k in $HostSuggestions.Keys) { if ($key.Contains($k)) { $gtaHostName=$HostSuggestions[$k]; break } }
-    $manifest = [PSCustomObject]@{
-        schema='ctb-creature-manifest-v0.2'
-        generatedUtc=(Get-Date).ToUniversalTime().ToString('o')
-        creatureSeed=$seed
-        suggestedGtaHost=$gtaHostName
-        analyzerMode=$true
-        assets=@($script:Rows)
-        counts=[PSCustomObject]@{
-            total=$script:Rows.Count
-            rdr2=@($script:Rows | Where-Object Game -eq 'RDR2').Count
-            gta5=@($script:Rows | Where-Object Game -eq 'GTA5').Count
-            interactions=@($script:Rows | Where-Object Kind -eq 'Interaction').Count
+    if ($script:Rows.Count -eq 0) {
+        [System.Windows.Forms.MessageBox]::Show('Scan at least one folder first.') | Out-Null
+        return
+    }
+
+    try {
+        $gtaHostName = $null
+        $key = $seed.ToLowerInvariant().Replace('_','').Replace('-','')
+        foreach ($k in $HostSuggestions.Keys) {
+            if ($key.Contains($k)) {
+                $gtaHostName = [string]$HostSuggestions[$k]
+                break
+            }
+        }
+
+        # Windows PowerShell 5.1 can throw ArgumentException when a generic List[object]
+        # is embedded directly in a PSCustomObject/hashtable. Copy it into a plain Object[] first.
+        $assetsArray = New-Object object[] $script:Rows.Count
+        for ($i = 0; $i -lt $script:Rows.Count; $i++) {
+            $assetsArray[$i] = $script:Rows[$i]
+        }
+
+        $rdrCount = ($assetsArray | Where-Object { $_.Game -eq 'RDR2' } | Measure-Object).Count
+        $gtaCount = ($assetsArray | Where-Object { $_.Game -eq 'GTA5' } | Measure-Object).Count
+        $interactionCount = ($assetsArray | Where-Object { $_.Kind -eq 'Interaction' } | Measure-Object).Count
+
+        # Ordered hashtables serialize cleanly in Windows PowerShell 5.1 and avoid
+        # the generic-list binder issue seen with nested PSCustomObject construction.
+        $manifest = [ordered]@{
+            schema = 'ctb-creature-manifest-v0.2.3'
+            generatedUtc = (Get-Date).ToUniversalTime().ToString('o')
+            creatureSeed = $seed
+            suggestedGtaHost = $gtaHostName
+            analyzerMode = $true
+            assets = $assetsArray
+            counts = [ordered]@{
+                total = [int]$assetsArray.Length
+                rdr2 = [int]$rdrCount
+                gta5 = [int]$gtaCount
+                interactions = [int]$interactionCount
+            }
+        }
+
+        $dlg = New-Object System.Windows.Forms.SaveFileDialog
+        $dlg.Filter = 'JSON manifest (*.json)|*.json'
+        $dlg.FileName = "CTB-$seed-manifest.json"
+        if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+            $json = $manifest | ConvertTo-Json -Depth 7
+            [System.IO.File]::WriteAllText($dlg.FileName, $json, (New-Object System.Text.UTF8Encoding($false)))
+            $script:LastManifest = $dlg.FileName
+            Add-Log "Manifest saved: $($dlg.FileName)"
+            [System.Windows.Forms.MessageBox]::Show("Manifest exported successfully:`r`n$($dlg.FileName)",'CTB Creature Bridge') | Out-Null
         }
     }
-    $dlg = New-Object System.Windows.Forms.SaveFileDialog
-    $dlg.Filter='JSON manifest (*.json)|*.json'
-    $dlg.FileName="CTB-$seed-manifest.json"
-    if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-        $manifest | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath $dlg.FileName -Encoding UTF8
-        $script:LastManifest=$dlg.FileName
-        Add-Log "Manifest saved: $($dlg.FileName)"
+    catch {
+        $message = $_.Exception.Message
+        Add-Log "Manifest export error: $message"
+        [System.Windows.Forms.MessageBox]::Show("Manifest export failed:`r`n$message",'CTB Creature Bridge',[System.Windows.Forms.MessageBoxButtons]::OK,[System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
     }
 }
 
