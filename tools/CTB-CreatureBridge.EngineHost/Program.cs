@@ -78,8 +78,6 @@ internal static class Program
         if (rdr2.Skeleton == null || rdr2.Skeleton.Bones.Count == 0)
             throw new InvalidOperationException($"RDR2 seed '{rdr2.SeedFile.Path}' did not expose a usable skeleton.");
 
-        // The archive index can be very large. Give the RDR2 manager/index a chance to be
-        // reclaimed before constructing GTA V's archive index in the same comparison process.
         GC.Collect();
         GC.WaitForPendingFinalizers();
 
@@ -94,6 +92,7 @@ internal static class Program
         Log($"[COMPARE] GTA5 skeleton: {gta5.Skeleton.Bones.Count:N0} bones.");
 
         var report = new SkeletonCompatibilityAnalyzer().Analyze(rdr2.Skeleton, gta5.Skeleton);
+        var remap = new WeightRemapper().BuildPlan(report, minimumConfidence: 70, allowAncestorFallback: true);
         var manifest = SkeletonComparisonManifest.FromReport(command.Creature, rdr2, gta5, report);
 
         if (!command.Quiet)
@@ -101,6 +100,36 @@ internal static class Program
             Console.Error.WriteLine();
             Console.Error.WriteLine("[COMPARE] Skeleton compatibility");
             Console.Error.WriteLine(SkeletonCompatibilityReportText.Build(report));
+
+            var totalSourceBones = report.Source?.Bones.Count ?? 0;
+            var remappedBones = remap.SourceToTarget.Count;
+            var effectiveCoverage = totalSourceBones == 0 ? 0.0 : 100.0 * remappedBones / totalSourceBones;
+
+            Console.Error.WriteLine();
+            Console.Error.WriteLine("[WEIGHTS] Transfer readiness");
+            Console.Error.WriteLine($"Direct source-bone mappings:      {remap.DirectMappings}");
+            Console.Error.WriteLine($"Ancestor-collapse mappings:       {remap.AncestorFallbackMappings}");
+            Console.Error.WriteLine($"Unresolved source bones:          {remap.UnresolvedBones.Count}");
+            Console.Error.WriteLine($"Effective source-bone coverage:   {effectiveCoverage:0.0}%");
+            Console.Error.WriteLine("[WEIGHTS] Note: ancestor-collapse coverage means weights can be preserved, not that the two rigs are anatomically identical.");
+
+            if (remap.UnresolvedBones.Count > 0)
+            {
+                Console.Error.WriteLine("[WEIGHTS] Unresolved bones (first 30):");
+                foreach (var bone in remap.UnresolvedBones.Take(30))
+                {
+                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
+                }
+            }
+
+            if (report.UnmatchedTarget.Count > 0)
+            {
+                Console.Error.WriteLine("[WEIGHTS] Unused GTA target bones (first 20):");
+                foreach (var bone in report.UnmatchedTarget.Take(20))
+                {
+                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
+                }
+            }
         }
 
         WriteOutput(command.Output, manifest.ToJson(indented: true), command.Quiet, "Skeleton comparison");
