@@ -174,3 +174,31 @@ Detailed evidence: `docs/checkpoints/V0.7.6_PREFLIGHT_RESULT.md`.
 **Snapshot:** `snapshots/v0.7.7-alpha/README.md`.  
 **Validation note:** source passed static brace/scope review here; this environment has no `dotnet`, so compile success is not claimed before the owner's local CodeX build.  
 **Next:** local build + Golden Deer preflight; inspect `movement-network-*`, `Motion network result`, `movement-xref-motion-profile-detail`, and final summary.
+
+---
+
+## 2026-09-18 — v0.7.7-alpha real deer preflight
+
+**Area:** named motion-network resolver  
+**Result:** **PARTIAL SUCCESS — NETWORK PROBE CLEAN; READABLE TYPE/PATH SELECTION HYPOTHESIS REJECTED**  
+**Evidence:** `WEIGHT PREFLIGHT SUCCESS`; selected `pack:/mammal_q5@deer@0_1.anim`; target=YES; decoder 48/48 finite. Network result: `tokens=4, types=4, files=15, entries=5,429, directHits=0, exactHits=0, errors=0`.  
+**Additional evidence:** the two previously ranked `creature` MOTION_SETS profiles decode to `@creatures_reptile@snake@normal` and `@creatures_reptile_low_lod@snake@normal`; they are rejected as deer-locomotion evidence.  
+**Failure / rejected relation:** exact `DeerIdles`, `MotionSwimming_Mammal`, and `DEER_ON_FOOT` name/hash values were not found in the bounded files selected by readable network/loco/graph/state type/path heuristics.  
+**Interpretation:** the relevant resource may sit behind unresolved DataFile type labels or expose the identifiers only in raw binary form.  
+**Gate:** `ReadyForRsc7Bake=NO` remains correct.  
+**Next:** expand exact task records and perform a global raw-byte scan over all enabled DataFiles.
+
+Detailed evidence: `docs/checkpoints/V0.7.7_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.8-alpha source checkpoint
+
+**Area:** exact DEER task-record expansion + global raw DataFile reference scan  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** capture all leaf fields from the exact `MOTION_TASK_DATA_FILE` and `PED_TASK_DATA_FILE` DEER records; emit `motion-task-ref` / `ped-task-ref`; print motion-network candidate file paths; scan raw bytes of every enabled DataFile entry for exact authoritative strings/Jenk hashes; classify self vs downstream hits; DataBag-decode only raw-hit files for field-level context.  
+**Safety:** raw/hash hits remain diagnostic-only and cannot open `ReadyForRsc7Bake`.  
+**Build kit SHA-256:** `8615d1a57e9461cb86ac3727147834110cb424bf1262522687be3c0a69605e2c`.  
+**Source patch SHA-256:** `c7d6ef885416811ea6eb0d3de6a0a1e92bb33057dcf56106accb5f4a69b38295`.  
+**Snapshot:** `snapshots/v0.7.8-alpha/README.md`.  
+**Next:** local CodeX build + Golden Deer preflight; inspect `motion-task-ref`, `ped-task-ref`, `movement-network-file`, `raw-reference-hit`, `raw-reference-semantic`, `Global raw metadata result`, and final summary.
