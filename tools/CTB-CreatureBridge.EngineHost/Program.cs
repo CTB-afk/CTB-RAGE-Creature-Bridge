@@ -1,5 +1,6 @@
 using CodeX.Games.CreatureBridge.ArchiveScanning;
 using CodeX.Games.CreatureBridge.Diagnostics;
+using CodeX.Games.CreatureBridge.Geometry;
 using CodeX.Games.CreatureBridge.Skeleton;
 using System.Text;
 
@@ -24,6 +25,7 @@ internal static class Program
             {
                 "scan" => RunScan(command),
                 "compare" => RunCompare(command),
+                "weight-preflight" => RunWeightPreflight(command),
                 _ => throw new ArgumentException($"Unsupported command '{command.Command}'.")
             };
         }
@@ -61,6 +63,107 @@ internal static class Program
 
     private static int RunCompare(EngineHostCommand command)
     {
+        var (rdr2, gta5) = ScanComparisonPair(command);
+        var report = new SkeletonCompatibilityAnalyzer().Analyze(rdr2.Skeleton, gta5.Skeleton);
+        var remap = new WeightRemapper().BuildPlan(report, minimumConfidence: 70, allowAncestorFallback: true);
+        var manifest = SkeletonComparisonManifest.FromReport(command.Creature, rdr2, gta5, report);
+
+        if (!command.Quiet)
+        {
+            Console.Error.WriteLine();
+            Console.Error.WriteLine("[COMPARE] Skeleton compatibility");
+            Console.Error.WriteLine(SkeletonCompatibilityReportText.Build(report));
+
+            var totalSourceBones = report.Source?.Bones.Count ?? 0;
+            var remappedBones = remap.SourceToTarget.Count;
+            var effectiveCoverage = totalSourceBones == 0 ? 0.0 : 100.0 * remappedBones / totalSourceBones;
+
+            Console.Error.WriteLine();
+            Console.Error.WriteLine("[WEIGHTS] Transfer readiness");
+            Console.Error.WriteLine($"Direct source-bone mappings:      {remap.DirectMappings}");
+            Console.Error.WriteLine($"Ancestor-collapse mappings:       {remap.AncestorFallbackMappings}");
+            Console.Error.WriteLine($"Unresolved source bones:          {remap.UnresolvedBones.Count}");
+            Console.Error.WriteLine($"Effective source-bone coverage:   {effectiveCoverage:0.0}%");
+            Console.Error.WriteLine("[WEIGHTS] Note: ancestor-collapse coverage means weights can be preserved, not that the two rigs are anatomically identical.");
+
+            if (remap.UnresolvedBones.Count > 0)
+            {
+                Console.Error.WriteLine("[WEIGHTS] Unresolved bones (first 30):");
+                foreach (var bone in remap.UnresolvedBones.Take(30))
+                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
+            }
+
+            if (report.UnmatchedTarget.Count > 0)
+            {
+                Console.Error.WriteLine("[WEIGHTS] Unused GTA target bones (first 20):");
+                foreach (var bone in report.UnmatchedTarget.Take(20))
+                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
+            }
+        }
+
+        WriteOutput(command.Output, manifest.ToJson(indented: true), command.Quiet, "Skeleton comparison");
+        return report.Matches.Count == 0 ? 4 : 0;
+    }
+
+    private static int RunWeightPreflight(EngineHostCommand command)
+    {
+        var (rdr2, gta5) = ScanComparisonPair(command);
+        var compatibility = new SkeletonCompatibilityAnalyzer().Analyze(rdr2.Skeleton, gta5.Skeleton);
+        var sourceYft = rdr2.Bundle?.SeedPiecePack as CodeX.Games.RDR2.Files.YftFile;
+        if (sourceYft == null)
+            throw new InvalidOperationException("RDR2 scan did not retain the loaded seed YFT required for geometry weight preflight.");
+
+        Console.Error.WriteLine();
+        Console.Error.WriteLine("[PREFLIGHT] Reading real RDR2 deer skinned geometries...");
+        var report = new GoldenDeerWeightPreflight().Run(
+            sourceYft,
+            rdr2.Skeleton,
+            gta5.Skeleton,
+            compatibility);
+
+        if (!command.Quiet)
+        {
+            Console.Error.WriteLine();
+            Console.Error.WriteLine("[PREFLIGHT] Deer mesh weight transfer");
+            Console.Error.WriteLine($"LODs present:                    {report.LodsPresent}");
+            Console.Error.WriteLine($"Models scanned:                  {report.ModelsScanned}");
+            Console.Error.WriteLine($"Skinned models:                  {report.SkinnedModels}");
+            Console.Error.WriteLine($"Geometries scanned:              {report.GeometriesScanned}");
+            Console.Error.WriteLine($"Successful geometries:           {report.SuccessfulGeometries}");
+            Console.Error.WriteLine($"Total vertices:                  {report.TotalVertices:N0}");
+            Console.Error.WriteLine($"Input influences:                {report.InputInfluences:N0}");
+            Console.Error.WriteLine($"Output influences:               {report.OutputInfluences:N0}");
+            Console.Error.WriteLine($"Collapsed influences:            {report.CollapsedInfluences:N0}");
+            Console.Error.WriteLine($"Dropped influences (>4 limit):   {report.DroppedInfluences:N0}");
+            Console.Error.WriteLine($"Unresolved influences:           {report.UnresolvedInfluences:N0}");
+            Console.Error.WriteLine($"Unresolved weight:               {report.UnresolvedWeight:0.000000}");
+            Console.Error.WriteLine($"Source zero-weight vertices:     {report.SourceVerticesWithNoInfluences:N0}");
+            Console.Error.WriteLine($"Target zero-weight vertices:     {report.TargetVerticesWithNoInfluences:N0}");
+            Console.Error.WriteLine($"Ready for geometry conversion:   {(report.IsReadyForGeometryConversion ? "YES" : "NO")}");
+
+            foreach (var geometry in report.Geometries.Take(40))
+            {
+                Console.Error.WriteLine(
+                    $"[PREFLIGHT] {geometry.Lod} M{geometry.ModelIndex} G{geometry.GeometryIndex}: " +
+                    $"vertices={geometry.VertexCount:N0}, palette={geometry.BonePaletteCount}, " +
+                    $"collapsed={geometry.CollapsedInfluences:N0}, dropped={geometry.DroppedInfluences:N0}, " +
+                    $"unresolved={geometry.UnresolvedInfluences:N0}, errors={geometry.Errors.Count}");
+            }
+
+            if (report.Errors.Count > 0)
+            {
+                Console.Error.WriteLine("[PREFLIGHT] Errors (first 30):");
+                foreach (var error in report.Errors.Take(30))
+                    Console.Error.WriteLine("  - " + error);
+            }
+        }
+
+        WriteOutput(command.Output, report.ToJson(indented: true), command.Quiet, "Weight preflight");
+        return report.IsReadyForGeometryConversion ? 0 : 5;
+    }
+
+    private static (GameInstallCreatureScanResult Rdr2, GameInstallCreatureScanResult Gta5) ScanComparisonPair(EngineHostCommand command)
+    {
         var scanner = new CodeXGameInstallCreatureScanner();
         var options = CreateOptions(command);
         options.LoadSeedPieceDependencies = true;
@@ -90,50 +193,7 @@ internal static class Program
 
         Log($"[COMPARE] RDR2 skeleton: {rdr2.Skeleton.Bones.Count:N0} bones.");
         Log($"[COMPARE] GTA5 skeleton: {gta5.Skeleton.Bones.Count:N0} bones.");
-
-        var report = new SkeletonCompatibilityAnalyzer().Analyze(rdr2.Skeleton, gta5.Skeleton);
-        var remap = new WeightRemapper().BuildPlan(report, minimumConfidence: 70, allowAncestorFallback: true);
-        var manifest = SkeletonComparisonManifest.FromReport(command.Creature, rdr2, gta5, report);
-
-        if (!command.Quiet)
-        {
-            Console.Error.WriteLine();
-            Console.Error.WriteLine("[COMPARE] Skeleton compatibility");
-            Console.Error.WriteLine(SkeletonCompatibilityReportText.Build(report));
-
-            var totalSourceBones = report.Source?.Bones.Count ?? 0;
-            var remappedBones = remap.SourceToTarget.Count;
-            var effectiveCoverage = totalSourceBones == 0 ? 0.0 : 100.0 * remappedBones / totalSourceBones;
-
-            Console.Error.WriteLine();
-            Console.Error.WriteLine("[WEIGHTS] Transfer readiness");
-            Console.Error.WriteLine($"Direct source-bone mappings:      {remap.DirectMappings}");
-            Console.Error.WriteLine($"Ancestor-collapse mappings:       {remap.AncestorFallbackMappings}");
-            Console.Error.WriteLine($"Unresolved source bones:          {remap.UnresolvedBones.Count}");
-            Console.Error.WriteLine($"Effective source-bone coverage:   {effectiveCoverage:0.0}%");
-            Console.Error.WriteLine("[WEIGHTS] Note: ancestor-collapse coverage means weights can be preserved, not that the two rigs are anatomically identical.");
-
-            if (remap.UnresolvedBones.Count > 0)
-            {
-                Console.Error.WriteLine("[WEIGHTS] Unresolved bones (first 30):");
-                foreach (var bone in remap.UnresolvedBones.Take(30))
-                {
-                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
-                }
-            }
-
-            if (report.UnmatchedTarget.Count > 0)
-            {
-                Console.Error.WriteLine("[WEIGHTS] Unused GTA target bones (first 20):");
-                foreach (var bone in report.UnmatchedTarget.Take(20))
-                {
-                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
-                }
-            }
-        }
-
-        WriteOutput(command.Output, manifest.ToJson(indented: true), command.Quiet, "Skeleton comparison");
-        return report.Matches.Count == 0 ? 4 : 0;
+        return (rdr2, gta5);
     }
 
     private static GameInstallCreatureScanOptions CreateOptions(EngineHostCommand command)
@@ -175,7 +235,7 @@ internal static class Program
         {
             Command = args[0].ToLowerInvariant()
         };
-        if (result.Command != "scan" && result.Command != "compare")
+        if (result.Command != "scan" && result.Command != "compare" && result.Command != "weight-preflight")
             return null;
 
         for (var i = 1; i < args.Length; i++)
@@ -232,7 +292,7 @@ internal static class Program
             (string.IsNullOrWhiteSpace(result.Game) || string.IsNullOrWhiteSpace(result.GameFolder)))
             return null;
 
-        if (result.Command == "compare" &&
+        if ((result.Command == "compare" || result.Command == "weight-preflight") &&
             (string.IsNullOrWhiteSpace(result.Rdr2Folder) || string.IsNullOrWhiteSpace(result.Gta5Folder)))
             return null;
 
@@ -254,6 +314,7 @@ internal static class Program
         Console.Error.WriteLine("  CTB-CreatureBridge.EngineHost scan --game rdr2 --folder <path> --creature deer --output rdr-deer.json");
         Console.Error.WriteLine("  CTB-CreatureBridge.EngineHost scan --game gta5 --folder <path> --creature deer --output gta-deer.json");
         Console.Error.WriteLine("  CTB-CreatureBridge.EngineHost compare --rdr2-folder <path> --gta5-folder <path> --creature deer --output deer-skeleton.json");
+        Console.Error.WriteLine("  CTB-CreatureBridge.EngineHost weight-preflight --rdr2-folder <path> --gta5-folder <path> --creature deer --output deer-weights.json");
         Console.Error.WriteLine();
         Console.Error.WriteLine("Options:");
         Console.Error.WriteLine("  --token <text>             Add a discovery token (repeatable)");
