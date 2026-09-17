@@ -10,11 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.10-alpha**
-- v0.7.10 result: **VERIFIED PREFLIGHT / PARTIAL SUCCESS — exact DEER TASK_LOCO -> motions collection edge exposed; bake remains blocked**
-- v0.7.9 result: **COMPILE FAILED (`CS1628`) before preflight**; fixed in v0.7.10
-- Current source checkpoint: **v0.7.11-alpha — pending local validation**
-- Active area: **authoritative DEER TASK_LOCO CollectionIdentifier -> `motions.ymt` -> ClipSet/MotionSet graph**
+- Latest real preflight run: **v0.7.11-alpha**
+- v0.7.11 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — authoritative DEER TASK_LOCO -> motions collection graph resolved; bake remains blocked**
+- Current source checkpoint: **v0.7.12-alpha — pending local validation**
+- Active area: **exact Ped MovementClipSet fwClipSet -> DictionaryId / Groups.DictId -> streamed YCD**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -46,7 +45,7 @@ LocomotionCandidateReady = true
 ReadyForRsc7Bake = false
 ```
 
-Important: the selected `tree_rub@walk_exit` animation is still a **heuristic deer decoder candidate**, not an authoritative locomotion source.
+Important: the selected `tree_rub@walk_exit` animation is still a **heuristic deer decoder candidate**, not yet the authoritative locomotion source.
 
 ## Verified Ped / task anchors
 
@@ -73,139 +72,110 @@ inWater.SwimmingClipSetHash = CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE
 inWater.SwimmingClipSetBaseHash = CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE@BASE
 ```
 
-Exact PED task record:
+## v0.7.11 — verified real result
+
+The owner's local CodeX build and Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+
+Authoritative locomotion-collection result:
 
 ```text
-Name = DEER
-TaskWanderConditionalAnimsGroup = WANDER_DEER
-FleeStyleSets.Base = Deer
-```
-
-## v0.7.10 — verified real result
-
-The local CodeX build and Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS` after the v0.7.10 CS1628 hotfix.
-
-Global raw scan:
-
-```text
-candidates=483
-files=482
-bytes=134,298,561
-skippedLarge=0
-rawHits=17
-downstreamHits=12
-semanticFiles=5
-semanticHits=70
-truncated=NO
+taskEntries=2
+seeds=14
+motionsIndex=1,600
+exactMatches=9
+motionDefs=47
+movementUses=12
+clipRefs=29
+clipKeyLinks=15
+motionSetRefs=8
+motionSetKeyLinks=4
 errors=0
 ```
 
-### Exact control chains remain healthy
-
-The authoritative ClipSet control probe resolved seven exact DEER task ClipSets to exact YCDs:
+### Exact normal deer chain
 
 ```text
-anchors=8
-exactEntries=7
-dictionaries=7
-exactYcdLinks=7
-movementEntry=NO
-movementYcd=NO
-errors=0
+DEER TASK_LOCO
+  deer=0x31E50E10
+  selector=normal (0x4F485502)
+  CollectionIdentifier=0xC780FE33
+    -> motions.ymt entry 1277 / key 0xC780FE33 exact=YES
+    -> 16 motion definitions
+    -> 11 referenced ClipSets
+    -> 11/11 exact CLIP_SETS key links
+    -> MotionSet=0x97F5DD77
+    -> MOTION_SETS entry 440 exact=YES
 ```
 
-These controls include fall, eyes, swimming surface/base, tail and ear idle ClipSets.
+The collection exposes real motion definitions including `trot`, `canter`, `gallop`, `idle`, slope-idle branches, gait ranges, Base records and variants.
 
-### MovementClipSet relationship corrected
+### Critical correction to v0.7.10
 
-The new all-DataFile scan proved `0xBB22CDED` exists downstream, but **not as a top-level CLIP_SETS key**.
-
-In `clip_sets.ymt`:
+v0.7.11 proves:
 
 ```text
-entry key = 0x0AC25092
-DictionaryIds[0] = creatures_mammal@deer@normal@idle@slope@down
-FallbackId = 0xBB22CDED
+MovementClipSet=0xBB22CDED
+  -> CLIP_SETS_FILE entry 28062
+  -> key=NbzbDDA_0xBB22CDED
+  -> exact=YES
 ```
 
-In `data/loco/collections/motions.ymt`, the same value appears in child `Base.ClipSet` / variant `ClipSet` fields. Some of those records use:
+Therefore the v0.7.10 conclusion that `0xBB22CDED` was not a top-level CLIP_SETS key was a **bounded-scan false negative**.
+
+The cause is now known: the earlier authoritative ClipSet resolver enumerated only the first **28,000** CLIP_SETS entries, while the real key is at **28,062**.
+
+The same value is also used inside exact deer normal-motion Base/Variant records for:
 
 ```text
-MoveNetwork = taskmotioncreature_locoidle
+taskmotioncreature_locoidle
+taskmotioncreature_locoidle_slope
 ```
 
-Therefore `MovementClipSet=0xBB22CDED` is currently best treated as a base/idle/fallback ClipSet reference, not the top-level identity of the entire deer locomotion resource.
+So both observations were valid: it is a real fwClipSet key **and** a nested Base/Variant ClipSet reference.
 
-### Strongest new authoritative edge
+Detailed evidence: [`checkpoints/V0.7.11_PREFLIGHT_RESULT.md`](checkpoints/V0.7.11_PREFLIGHT_RESULT.md).
 
-The exact DEER `TASK_LOCO` record contains:
-
-```text
-deer = 0x31E50E10
-FilterSetId = creature_mammal
-CollectionIdentifier = 0xC780FE33
-selector = normal (0x4F485502)
-```
-
-and `data/loco/collections/motions.ymt` contains an exact top-level collection entry:
-
-```text
-0xC780FE33
-```
-
-That entry contains actual motion definitions with `Motion`, `MotionSet`, `ClipSet`, `MoveNetwork`, gait ranges, Base records and variants. This is now the strongest proven route toward authoritative locomotion.
-
-Detailed evidence: [`checkpoints/V0.7.10_PREFLIGHT_RESULT.md`](checkpoints/V0.7.10_PREFLIGHT_RESULT.md).
-
-## Current source checkpoint — v0.7.11-alpha
+## Current source checkpoint — v0.7.12-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.11 adds a targeted `ProbeAuthoritativeLocoCollectionGraph` that:
+v0.7.12 is a narrow follow-up to the newly proven entry-28062 boundary:
 
-- re-opens only already-proven DEER `TASK_LOCO` entries with a deeper semantic budget;
-- extracts exact CollectionIdentifier + selector pairs;
-- locates `data/loco/collections/motions.ymt` independently of its obfuscated DataFile type;
-- matches TASK_LOCO CollectionIdentifiers to exact motions collection keys;
-- deep-decodes each exact matched collection;
-- emits compact per-motion/base/variant `Name`, `Motion`, `MotionSet`, `ClipSet`, `MoveNetwork` and gait data;
-- records uses of Ped `MovementClipSet=0xBB22CDED` inside exact deer-linked motion collections;
-- cross-links referenced ClipSet hashes against `CLIP_SETS_FILE` top-level keys;
-- cross-links referenced MotionSet hashes against `MOTION_SETS_FILE` top-level keys;
-- persists structured `LocoCollectionSeeds` and `LocoCollectionGraphEntries`.
-
-Safety: **v0.7.11 does not open the bake gate**. Exact collection linkage is necessary evidence, but the graph must still reach authoritative streamed animation dictionaries/YCDs.
+- raises the authoritative CLIP_SETS entry budget from 28,000 to **40,000**;
+- records the scan budget in the report;
+- deep-expands only the exact Ped MovementClipSet fwClipSet entry;
+- persists exact movement entry index/key/scalar count;
+- reuses the existing exact `fwClipSet -> DictionaryId / Groups.DictId -> YCD` resolver;
+- keeps the verified TASK_LOCO -> motions collection graph unchanged;
+- keeps the final production bake gate unchanged.
 
 Build kit SHA-256:
 
-`d59338483d9ed472cfa71a22b38d687e1103c7b0ad8b24149b20c9b906870394`
+`4801addcc2e087315a02113278a5a8617588519e4cbf67eeeae4b3ee3a5c0b3e`
 
 Source patch SHA-256:
 
-`f617b73ae009c3558ace6128611abe590c94a6f79f80fb84222b28080c2562c2`
+`285e8aebb207a40dc3d20641353fb9c82cb65116d9316816ab41d6d5da314ca8`
 
-Snapshot: `snapshots/v0.7.11-alpha/README.md`.
+Snapshot: `snapshots/v0.7.12-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.11 against the local CodeX tree and run the same Golden Deer preflight.
+Build v0.7.12 against the local CodeX tree and run the same Golden Deer preflight.
 
 Inspect:
 
 ```text
-[RDR-ANIM] loco-task-collection ...
-[RDR-ANIM] Authoritative loco collection graph: ...
-[RDR-ANIM] loco-motion ...
-[RDR-ANIM] loco-clipset-key ...
-[RDR-ANIM] loco-motionset-key ...
-[RDR-ANIM] loco-collection-link ... exact=YES ...
+[RDR-ANIM] Authoritative clip-set chain probe: ... entryBudget=40,000
+[RDR-ANIM] authoritative-movement-clipset-entry entry=28062 ...
+[RDR-ANIM] authoritative-clipset-link kind=ped-movement-clipset ...
+[RDR-ANIM] Authoritative clip-set chain result: ... movementEntry=YES ...
 [RDR-ANIM] Authoritative loco collection result: ...
 [RDR-ANIM] Summary: ...
 ```
 
 Decision rule:
 
-- exact `0xC780FE33 -> motions.ymt 0xC780FE33` should appear if the new resolver is correct;
-- identify the exact motion index/name that uses `0xBB22CDED` and whether it is idle/base/fallback;
-- follow exact `MotionSet` and direct `ClipSet` key links rather than promoting generic gait hashes;
-- do not promote the old heuristic YCD unless the authoritative graph reaches it.
+- if entry 28062 yields an exact DictionaryId/YCD and that YCD equals the selected candidate source path, the existing bake gate may legitimately become `ReadyForRsc7Bake=YES`;
+- if it resolves to a different deer YCD, that authoritative source wins — do not force the old `tree_rub` candidate;
+- if the exact fwClipSet has no direct DictionaryId/YCD, inspect its expanded Groups/Fallback structure and continue the authoritative chain without guessing.
