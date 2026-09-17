@@ -4,7 +4,19 @@ All versions are research/alpha checkpoints. "Verified" means a real build/test 
 
 For the full project history, see `docs/RESEARCH_LOG.md`. For the complete implementation plan, see `docs/PROJECT_MASTER_PLAN.md`.
 
-## v0.6.6-alpha — locomotion discovery — pending validation
+## v0.6.7-alpha — target-species locomotion lock — pending validation
+
+- Created after the real v0.6.6 deer preflight exposed a wrong-animal selection bug.
+- Add `TargetAnimalMatch` to animation candidates.
+- Add target-species preference for `deer/buck/doe`.
+- Prioritize target-species YCDs before generic mammal/dog/badger sources.
+- Require target-species identity for the selected locomotion candidate.
+- Require target-species identity for `LocomotionCandidateReady`.
+- Keep non-target animal clips visible diagnostically but prevent them from becoming the deer locomotion candidate.
+- Preserve the production bake block until authoritative locomotion metadata is resolved.
+- Next metadata target: `MovementClipSet = NbzbDDA_0xBB22CDED`.
+
+## v0.6.6-alpha — locomotion discovery — partial success / preflight run completed
 
 - Continue from v0.6.5 hash/CS1628 fixes.
 - Treat `ClipDictionaryName` as one reference source, not proof of locomotion.
@@ -16,6 +28,19 @@ For the full project history, see `docs/RESEARCH_LOG.md`. For the complete imple
 - Capture additional CPedModelInfo motion/loco metadata.
 - Split decoder / locomotion-candidate / RSC7-bake readiness gates.
 - Preserve the proven 311-bone RDR-FULL geometry path unchanged.
+
+### Real preflight result
+
+- `WEIGHT PREFLIGHT SUCCESS`.
+- RDR-FULL stayed at 311 bones / 9,052 vertices / semanticCollapse=0.
+- Locomotion search ranked 160 YCDs, loaded 62, detailed 60, scanErrors=0.
+- Genuine deer YCDs were discovered, including `creatures_mammal@deer@agitated@walk@one_step@back/forward`.
+- Final candidate ranking incorrectly selected `pack:/mammal_q3@dog@0_1.anim` because high skeleton coverage outweighed species identity.
+- Dog candidate decoded 48/48 finite samples.
+- `ReadyForRsc7Bake` correctly remained `NO`.
+- Captured `MovementClipSet = NbzbDDA_0xBB22CDED` and `MotionTaskDataSetName = deer` for the next authoritative-resolution step.
+
+Conclusion: discovery improved and the decoder remained healthy, but target-species classification required another gate.
 
 ## v0.6.5-alpha — verified
 
