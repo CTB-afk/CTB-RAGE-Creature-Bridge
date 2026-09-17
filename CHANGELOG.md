@@ -4,21 +4,37 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
-## v0.7.1-alpha — structured DEER task + binary metadata object graph — pending validation
+## v0.7.2-alpha — binary DataBag entry-context reconstruction — pending validation
 
-- Built from the real v0.7.0 result.
-- Promote the exact `MotionTaskDataSetName=DEER` record to a structured report.
-- Capture `DEER_ON_FOOT`, `DeerIdles`, deer fall/idle/eye/swim clip-set references and turn rates.
-- Probe binary `CLIP_SETS_FILE`, `MOTION_SETS_FILE`, `TASK_LOCO_FILE`, and `ANIMAL_TUNING_FILE` through CodeX `GetFileDataBag()`.
-- Probe the same resources through `Rpf8FileManager.AnalyzeFile()` using reflection.
-- Walk decoded object graphs for `0xBB22CDED`, `DEER_ON_FOOT`, `DeerIdles`, and exact deer clip-set identifiers.
-- Record CLR type, object path, source method and matched value.
-- Preserve RDR-FULL 311-bone geometry/species/decode logic.
-- Keep production RSC7 YCD bake blocked until a deterministic resource edge is proven.
+- Built from the real v0.7.1 binary object-graph result.
+- Parse the exact top-level DataBag index from each binary deer hit.
+- Reopen the indexed parent entry and flatten bounded public scalar sibling values.
+- Remove the previous hash/name-only member filter for this focused context dump.
+- Persist structured `MovementMetadataEntryContexts` in the animation report.
+- Mark high-signal contexts containing `DEER_ON_FOOT`, `DeerIdles`, deer clip-set identifiers, or known target-deer locomotion YCD names.
+- Emit `movement-entry-context` and `Movement entry context result` diagnostics.
+- Preserve RDR-FULL 311-bone geometry, target-species selection and RSC8 decoder behavior.
+- Keep production RSC7 YCD bake blocked until a deterministic locomotion resource edge is proven.
 
 Build kit SHA-256:
 
-`c1ad5daad891d18a77202acb11eb95401f31f1f7c751eeebaa0fc8d4c5aac805`
+`b20af9ed3aa057e40cefaa2c3b856a437c7a7468e1b48027b4b4cc4d9ac2e297`
+
+## v0.7.1-alpha — structured DEER task + binary metadata object graph — verified preflight
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Exact structured task record remained: `DEER / DEER_ON_FOOT / DeerIdles`.
+- `GetFileDataBag()` successfully decoded binary `CLIP_SETS_FILE` and `TASK_LOCO_FILE` content.
+- Binary result: `sources=15, roots=30, hits=15, movementExact=NO, taskChain=YES, errors=0`.
+- Found real deer clip-set/YCD-like entries including grazing wander walk-enter/walk-exit dictionaries.
+- Found decoded `TASK_LOCO_FILE` entries containing `deer`.
+- Selected animation remained `pack:/mammal_q5@deer@0_1.anim`.
+- Target species remained correct; decoder remained 48/48 finite.
+- `ReadyForRsc7Bake=false` remained correctly blocked.
+- Remaining issue: leaf matches do not expose full sibling entry context, and `MovementClipSet=0xBB22CDED` was still not an exact object hit.
+- Cosmetic only: one diagnostic message still said `v0.7.0`.
+
+Detailed evidence: `docs/checkpoints/V0.7.1_PREFLIGHT_RESULT.md`.
 
 ## v0.7.0-alpha — decoded movement metadata content graph — verified preflight / partial success
 
