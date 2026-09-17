@@ -1,5 +1,6 @@
 using CodeX.Games.CreatureBridge.IR;
 using CodeX.Games.CreatureBridge.Skeleton;
+using CodeX.Games.CreatureBridge.Validation;
 using CodeX.Games.RDR2.Files;
 using CodeX.Games.RDR2.RSC8;
 using System;
@@ -10,9 +11,9 @@ using System.Text.Json;
 namespace CodeX.Games.CreatureBridge.Geometry
 {
     /// <summary>
-    /// Reads the real RDR2 skinned deer geometries and applies the current
-    /// source->GTA weight plan without writing GTA files yet. This is the gate
-    /// before the first geometry conversion/export attempt.
+    /// Reads the real RDR2 skinned deer geometries, validates weight remapping,
+    /// then performs the first in-memory RSC8 -> RSC7 geometry conversion and
+    /// GTA skin write/read round-trip. No game files are modified.
     /// </summary>
     public sealed class GoldenDeerWeightPreflight
     {
@@ -48,6 +49,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
 
             var extractor = new Rdr2SkinWeightExtractor();
             var applier = new SkinWeightApplier();
+            var converter = new Rdr2ToGtaGeometryConverter();
+            var gtaWriter = new Gta5SkinWeightWriter();
+            var gtaReader = new Gta5SkinWeightReader();
 
             var lods = new (string Name, Rsc8DrawableLod Lod)[]
             {
@@ -92,6 +96,8 @@ namespace CodeX.Games.CreatureBridge.Geometry
                             ModelIndex = modelIndex,
                             GeometryIndex = geometryIndex,
                             VertexCount = geometry.VertexCount,
+                            IndexCount = geometry.Indices?.Length ?? 0,
+                            SourceVertexStride = geometry.VertexStride,
                             BonePaletteCount = model.BoneMapping.Items?.Length ?? 0,
                         };
                         report.Geometries.Add(item);
@@ -112,7 +118,36 @@ namespace CodeX.Games.CreatureBridge.Geometry
                             item.UnresolvedWeight = remap.UnresolvedWeight;
                             item.Errors.AddRange(remap.Errors);
 
+                            if (item.Errors.Count == 0)
+                            {
+                                // First real in-memory RDR2 -> GTA V geometry conversion.
+                                var targetGeometry = converter.Convert(geometry);
+                                item.TargetVertexCount = targetGeometry.VertexCount;
+                                item.TargetIndexCount = targetGeometry.Indices?.Length ?? 0;
+                                item.TargetVertexStride = targetGeometry.VertexStride;
+
+                                if (item.TargetVertexCount != item.VertexCount)
+                                    item.Errors.Add($"Vertex count changed during RSC8->RSC7 conversion: {item.VertexCount} -> {item.TargetVertexCount}.");
+                                if (item.TargetIndexCount != item.IndexCount)
+                                    item.Errors.Add($"Index count changed during RSC8->RSC7 conversion: {item.IndexCount} -> {item.TargetIndexCount}.");
+
+                                if (item.Errors.Count == 0)
+                                {
+                                    var write = gtaWriter.Write(targetGeometry, remap.Vertices, targetSkeleton.Bones.Count);
+                                    var decoded = gtaReader.Extract(targetGeometry);
+                                    var roundTrip = SkinRoundTripValidator.Compare(remap.Vertices, decoded);
+
+                                    item.GtaPaletteBoneCount = write.PaletteBoneCount;
+                                    item.GtaVerticesWritten = write.VerticesWritten;
+                                    item.GtaZeroWeightVertices = write.ZeroWeightVertices;
+                                    item.MaxWeightRoundTripError = roundTrip.MaxWeightError;
+                                    item.GeometryConversionSuccess = roundTrip.Success;
+                                    item.Errors.AddRange(roundTrip.Errors);
+                                }
+                            }
+
                             report.TotalVertices += geometry.VertexCount;
+                            report.TotalIndices += geometry.Indices?.Length ?? 0;
                             report.SourceVerticesWithNoInfluences += item.SourceVerticesWithNoInfluences;
                             report.TargetVerticesWithNoInfluences += item.TargetVerticesWithNoInfluences;
                             report.InputInfluences += item.InputInfluences;
@@ -133,9 +168,12 @@ namespace CodeX.Games.CreatureBridge.Geometry
             }
 
             report.SuccessfulGeometries = report.Geometries.Count(x => x.Errors.Count == 0);
+            report.GeometryConversionsSucceeded = report.Geometries.Count(x => x.GeometryConversionSuccess && x.Errors.Count == 0);
             report.IsReadyForGeometryConversion =
                 report.SkinnedModels > 0 &&
                 report.SuccessfulGeometries > 0 &&
+                report.SuccessfulGeometries == report.GeometriesScanned &&
+                report.GeometryConversionsSucceeded == report.GeometriesScanned &&
                 report.UnresolvedBones == 0 &&
                 report.UnresolvedInfluences == 0 &&
                 report.UnresolvedWeight <= 0.000001f &&
@@ -158,7 +196,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
         public int UnskinnedModelsSkipped { get; set; }
         public int GeometriesScanned { get; set; }
         public int SuccessfulGeometries { get; set; }
+        public int GeometryConversionsSucceeded { get; set; }
         public long TotalVertices { get; set; }
+        public long TotalIndices { get; set; }
         public int SourceVerticesWithNoInfluences { get; set; }
         public int TargetVerticesWithNoInfluences { get; set; }
         public int InputInfluences { get; set; }
@@ -187,7 +227,17 @@ namespace CodeX.Games.CreatureBridge.Geometry
         public int ModelIndex { get; set; }
         public int GeometryIndex { get; set; }
         public int VertexCount { get; set; }
+        public int IndexCount { get; set; }
+        public int SourceVertexStride { get; set; }
+        public int TargetVertexCount { get; set; }
+        public int TargetIndexCount { get; set; }
+        public int TargetVertexStride { get; set; }
         public int BonePaletteCount { get; set; }
+        public int GtaPaletteBoneCount { get; set; }
+        public int GtaVerticesWritten { get; set; }
+        public int GtaZeroWeightVertices { get; set; }
+        public float MaxWeightRoundTripError { get; set; }
+        public bool GeometryConversionSuccess { get; set; }
         public int SourceVerticesWithNoInfluences { get; set; }
         public int TargetVerticesWithNoInfluences { get; set; }
         public int InputInfluences { get; set; }
