@@ -2,7 +2,7 @@
 
 Last updated: 2026-09-17
 
-For the full plan see [`PROJECT_MASTER_PLAN.md`](PROJECT_MASTER_PLAN.md). For research history see [`RESEARCH_LOG.md`](RESEARCH_LOG.md). For exact pass/fail attempts see [`EXECUTION_LOG.md`](EXECUTION_LOG.md).
+For the full plan see [`PROJECT_MASTER_PLAN.md`](PROJECT_MASTER_PLAN.md). For exact pass/fail history see [`EXECUTION_LOG.md`](EXECUTION_LOG.md). Detailed real-run evidence is under `docs/checkpoints/`.
 
 ## Source-of-truth rule
 
@@ -10,11 +10,11 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.3-alpha**
-- v0.7.3 result: **SUCCESS for semantic DataBag decode / exact TASK_LOCO motion-reference discovery; RSC7 bake still blocked**
-- Current source checkpoint: **v0.7.4-alpha — pending local validation**
-- Active area: **exact TASK_LOCO -> MOTION_SETS -> CLIP_SETS -> deer YCD cross-linking**
-- Production RSC7 YCD bake: **still blocked intentionally until the exact metadata chain reaches the selected candidate YCD**
+- Latest real preflight run: **v0.7.4-alpha**
+- v0.7.4 result: **PARTIAL SUCCESS / top-level TASK_LOCO -> MOTION_SETS/CLIP_SETS key hypothesis rejected**
+- Current source checkpoint: **v0.7.5-alpha — pending local validation**
+- Active area: **nested semantic movement-reference resolution**
+- Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
 
@@ -22,8 +22,8 @@ A feature is **verified** only after it is tested against the owner's real local
 - MetaPed type: `MPT_ANIMAL`
 - runtime composite skeleton: **311 bones**
 - visible assembly: **4 LODs / 7 models / 9 meshes / 9,052 vertices**
-- source index -> exported index: 1:1
-- semantic skeleton collapse: 0
+- source index -> exported index: **1:1**
+- semantic skeleton collapse: **0**
 - RDR-FULL YDR succeeds
 - target-species animation selection remains correct
 - RSC8 decoder remains healthy
@@ -37,21 +37,19 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Animation status
 
-Current selected candidate remains:
-
 ```text
-pack:/mammal_q5@deer@0_1.anim
+selected = pack:/mammal_q5@deer@0_1.anim
 TargetAnimalMatch = true
 Decode probe = 48/48 finite
 LocomotionCandidateReady = true
 ReadyForRsc7Bake = false
 ```
 
-This is valid deer animation content. The remaining gate is not decoder health or species identity; it is deterministic metadata authority for the exact source YCD.
+The remaining gate is deterministic metadata authority for the selected candidate's exact YCD path.
 
-## Verified metadata chain so far
+## Verified metadata anchors
 
-Ped metadata anchors:
+Ped metadata:
 
 ```text
 MovementClipSet = NbzbDDA_0xBB22CDED
@@ -70,154 +68,106 @@ onFoot.EyeIdleClipSetHash = DEER_EYES
 inWater.SwimmingClipSetHash = CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE
 ```
 
-## v0.7.3 — verified semantic metadata result
-
-The real v0.7.3 run completed with `WEIGHT PREFLIGHT SUCCESS`.
-
-Semantic context summary:
+Binary/semantic TASK_LOCO evidence:
 
 ```text
-probed=15
-contexts=15
-highSignal=4
-semanticHighSignal=4
-movementSemanticExact=NO
-errors=0
-```
-
-### CLIP_SETS semantics
-
-The semantic walker now exposes real `fwClipSet` fields rather than schema bookkeeping. Examples include:
-
-```text
-amb_creature_mammal@world_deer_drinking@idle0
-  -> item key = idle_d
-  -> DictId = same deer dictionary
-
-amb_creature_mammal@world_deer_grazing_wanders@wander_d@walk_exit
-  -> item key = exit
-  -> DictId = same dictionary
-
-amb_creature_mammal@world_deer_grazing_wanders@wander_a@walk_enter
-  -> item key = enter
-  -> DictId = same dictionary
-
-amb_creature_mammal@world_deer_grazing_wanders@wander_c@walk_exit
-  -> item key = exit
-  -> DictId = same dictionary
-```
-
-### TASK_LOCO semantics
-
-The authoritative deer `animal.ymt` records now expose semantic `Loco__MotionReference[]` children.
-
-Verified values include:
-
-```text
-MotionTaskDataSetName/deer hash = 0x31E50E10
+deer hash = 0x31E50E10
 FilterSetId = creature_mammal
 Loco__MotionReference[] = present
 ```
 
-Example exact reference pairs:
+Example verified reference pairs:
 
 ```text
 CollectionIdentifier = 0xAA72CC3D
-paired reference      = 0x1EC01CE0
+selector/reference    = 0x1EC01CE0
 
 CollectionIdentifier = 0xB791301D
-paired reference      = 0x2187B493
+selector/reference    = 0x2187B493
 ```
 
-The same graph exposes movement/gait keys including:
+The same TASK_LOCO semantic graph exposes movement/gait keys such as `idle`, `walk`, `trot`, `canter`, and `gallop`, plus walk/jog/run/sprint controller groups.
+
+## v0.7.4 — verified real result
+
+The real local run completed with `WEIGHT PREFLIGHT SUCCESS`.
+
+Exact xref result:
 
 ```text
-idle
-walk
-trot
-canter
-gallop
+TASK_LOCO seeds        = 24
+MOTION_SETS top keys   = 754
+CLIP_SETS top keys     = 11,991
+links                  = 0
+authoritativeYcd       = NO
+ycdMatches             = 0
+errors                 = 0
 ```
 
-and controller parameter groups for walk/jog/run/sprint. The previously verified fallback edge from TASK_LOCO entry 68 to entry 40 remains intact.
+This rejects the specific v0.7.4 relationship assumption:
 
-### What v0.7.3 proves
+```text
+TASK_LOCO reference hash != direct MOTION_SETS top-level key
+TASK_LOCO reference hash != direct CLIP_SETS top-level key
+```
 
-- semantic DataBag child decoding works against real RDR2 metadata;
-- real `fwClipSet` child fields and dictionary IDs are visible;
-- the DEER TASK_LOCO record supplies concrete `Loco__MotionReference` hashes that can be followed as graph edges;
-- the active blocker is now **cross-link resolution**, not binary parsing or semantic decoding.
+No archive/DataBag/decoder error occurred. The failure is at the relationship-model layer, so the next step is to inspect semantic child values rather than guess another physical hash mapping.
 
-`MovementClipSet=0xBB22CDED` still does not occur as an exact semantic metadata value, so that route remains unproven and the bake gate correctly stays closed.
+Additional evidence from the same TASK_LOCO record shows that some selector hashes reappear locally inside the record itself, e.g. `0x1EC01CE0`, `0x2187B493`, and `0x86E63FC0`. This means at least part of `Loco__MotionReference` is an internal TASK_LOCO graph.
 
-Detailed evidence: [`checkpoints/V0.7.3_PREFLIGHT_RESULT.md`](checkpoints/V0.7.3_PREFLIGHT_RESULT.md).
+Detailed evidence: [`checkpoints/V0.7.4_PREFLIGHT_RESULT.md`](checkpoints/V0.7.4_PREFLIGHT_RESULT.md).
 
-## Current source checkpoint — v0.7.4-alpha
+## Current source checkpoint — v0.7.5-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.4 adds an exact metadata cross-link resolver:
+v0.7.5 expands the resolver one layer deeper:
 
-- extract exact `CollectionIdentifier` and paired reference/selector hashes only from verified deer `Loco__MotionReference` semantics;
-- build exact top-level key indexes for `MOTION_SETS_FILE` and `CLIP_SETS_FILE`;
-- resolve TASK_LOCO reference hashes into exact motion-set entries;
-- semantic-decode the resolved motion-set entries;
-- intersect exact motion-set semantic hashes with exact clip-set keys;
-- semantic-decode the resulting `fwClipSet` entries;
-- correlate resolved dictionary names with already discovered target-deer locomotion YCDs;
-- persist the reference seeds, cross-links, resolved YCD matches and errors in the animation report;
-- preserve all existing ClipDictionaryName / MovementClipSet authority checks;
-- add a strict TASK_LOCO authority route that can open `ReadyForRsc7Bake` only if the exact metadata chain resolves to `SelectedCandidate.SourcePath`.
+- preserve the rejected v0.7.4 top-level-key test as measurable history;
+- resolve selector hashes back inside the same TASK_LOCO semantic graph and report local selector hits;
+- include the exact Ped `MovementClipSet=0xBB22CDED` as a semantic target without assuming it is a file/YCD hash;
+- scan semantic values of all MOTION_SETS entries for exact verified reference hashes;
+- record exact field paths for semantic hits;
+- follow exact semantic hashes from matched MOTION_SETS entries into CLIP_SETS top-level keys;
+- correlate resolved target-deer `fwClipSet` dictionary names to discovered real deer YCD paths;
+- if the stronger motion route does not resolve, scan only target-deer CLIP_SETS entries for exact semantic hits;
+- keep `ReadyForRsc7Bake` false unless the chain reaches `SelectedCandidate.SourcePath` exactly.
 
 Expected diagnostics:
 
 ```text
-[RDR-ANIM] Movement reference xref: ...
-[RDR-ANIM] movement-xref-seed ...
-[RDR-ANIM] movement-xref-index ...
+[RDR-ANIM] movement-xref-local-selector ...
+[RDR-ANIM] movement-xref-semantic-hit ...
 [RDR-ANIM] movement-xref-link ...
 [RDR-ANIM] Movement reference xref result: ...
 [RDR-ANIM] Summary: ...
 ```
 
-Build kit:
+Build kit SHA-256:
 
-`CTB-CreatureBridge-EngineBuild-v0.7.4-alpha.zip`
-
-SHA-256:
-
-`34c26b3993ad4d207e090f83b1920ccbc9f5fcabbbaf98e5019811ff0fc464ec`
+`7cd32478942537f968a3ae1f2a30456a454a302332c5569bc62b42853ed375b6`
 
 Source patch SHA-256:
 
-`40d12b8bd0775a6fd0d8effb30ce74f220de2f137e477dd169e041adfe59f501`
+`ff2396a96e935a15b3149c1a731625c8f11bd2763edf854870e86ad653b6c363`
+
+Snapshot: `snapshots/v0.7.5-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.4 against the owner's local CodeX tree and run the same Golden Deer preflight.
+Build v0.7.5 against the local CodeX tree and run the same Golden Deer preflight.
 
-Useful success condition:
+Key result fields:
 
 ```text
-Movement reference xref result: ... authoritativeYcd=YES ...
-...
-readyForRsc7Bake=YES
+semanticTargets=...
+localSelectorHits=...
+motionScanned=...
+motionSemanticHits=...
+clipScanned=...
+clipSemanticHits=...
+authoritativeYcd=YES|NO
+readyForRsc7Bake=YES|NO
 ```
 
-This is valid only if the logged exact reference chain reaches the **same YCD path** as the selected candidate. If the first exact hop fails, record that failure and expand the index at that specific layer rather than guessing another hash.
-
-## Next major sequence
-
-`DEER motion-task record`
-→ TASK_LOCO `Loco__MotionReference`
-→ exact MOTION_SETS cross-link
-→ exact CLIP_SETS cross-link
-→ authoritative deer locomotion YCD
-→ first RDR2 AnimationIR / RSC7 YCD bake
-→ reopen/inspect YCD
-→ apply to 311-bone RDR-FULL deer
-→ visual deformation/root-motion validation
-→ idle/walk/trot/run/sprint
-→ materials/fur
-→ physics/ragdoll
-→ BehaviorIR / hunting / interactions / FiveM networking
+If an exact metadata chain reaches the selected candidate's exact YCD path, the next stage is the first RDR2 AnimationIR -> GTA RSC7 YCD bake. If not, the logged semantic-hit layer determines the next resolver step without inventing a new hash relationship.
