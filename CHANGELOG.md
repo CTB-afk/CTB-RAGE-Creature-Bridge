@@ -4,29 +4,47 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
-## v0.7.3-alpha — semantic DataBag child-field decode — pending validation
+## v0.7.4-alpha — exact TASK_LOCO movement-reference cross-link — pending validation
 
-- Built from the real v0.7.2 DataBag entry-context result.
-- Add a semantic walker that traverses CodeX `AllValues` by resolved schema field name.
-- Recurse into the actual `Value` tree instead of spending the diagnostic budget on DataBag `Class/Schema/FieldsLookup/Objects` bookkeeping.
-- Preserve CodeX hash wrappers as resolved string + hash/hex/decimal evidence.
-- Persist `SemanticScalars` for each movement entry context.
-- Add `SemanticHighSignal` and `ExactMovementClipSetSemanticHit` flags.
-- Emit `movement-entry-semantic` diagnostics.
-- Extend the final context summary with `semanticHighSignal` and `movementSemanticExact`.
-- Update one stale diagnostic label from v0.7.0 to v0.7.3.
-- Preserve RDR-FULL 311-bone geometry, target-species selection and RSC8 decoder behavior.
-- Keep production RSC7 YCD bake blocked until a deterministic locomotion resource edge is proven.
+- Built from the real v0.7.3 semantic DataBag result.
+- Extract exact `CollectionIdentifier` and paired selector/reference hashes from verified deer `Loco__MotionReference[]` semantics.
+- Index exact top-level keys from `MOTION_SETS_FILE` and `CLIP_SETS_FILE`.
+- Follow exact TASK_LOCO -> motion-set key matches.
+- Semantic-decode matched motion-set entries.
+- Intersect exact motion-set semantic hashes with exact clip-set keys.
+- Semantic-decode matched `fwClipSet` entries and correlate their dictionary names to discovered target-deer locomotion YCDs.
+- Add report fields for seeds, metadata indexes, cross-links, authoritative YCD matches and errors.
+- Add `movement-xref-seed`, `movement-xref-index`, `movement-xref-link`, and `Movement reference xref result` diagnostics.
+- Preserve existing ClipDictionaryName / MovementClipSet authority checks.
+- Add a strict TASK_LOCO authority route: it may open `ReadyForRsc7Bake` only when the deterministic metadata chain resolves to the selected candidate's exact source YCD path.
+- No production YCD bake is performed by this checkpoint itself.
 
 Build kit SHA-256:
 
-`2bf03e3ab13cba46171f5c1bf81551531f31354edabf4b6f87a0a21d91105d1d`
+`34c26b3993ad4d207e090f83b1920ccbc9f5fcabbbaf98e5019811ff0fc464ec`
 
 Source patch SHA-256:
 
-`d51d10dfc5b287f465fba288daa752a8bd19af891bbec21c465d628289d7336b`
+`40d12b8bd0775a6fd0d8effb30ce74f220de2f137e477dd169e041adfe59f501`
 
-Snapshot: `snapshots/v0.7.3-alpha/README.md`.
+Snapshot: `snapshots/v0.7.4-alpha/README.md`.
+
+## v0.7.3-alpha — semantic DataBag child-field decode — verified preflight / partial success
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Semantic context summary: `probed=15, contexts=15, highSignal=4, semanticHighSignal=4, movementSemanticExact=NO, errors=0`.
+- Semantic walker successfully exposed real `fwClipSet` children: group item keys, `DictId`, `DictionaryIds`, flags, directions, fallback IDs and streaming policy.
+- Verified target-deer clip-set dictionaries including drinking idle and grazing-wander walk-enter/walk-exit entries.
+- Semantic TASK_LOCO traversal exposed `deer=0x31E50E10`, `FilterSetId=creature_mammal`, and concrete `Loco__MotionReference` collection/reference hashes.
+- Example exact reference pairs: `0xAA72CC3D -> 0x1EC01CE0` and `0xB791301D -> 0x2187B493`.
+- Exposed motion/gait keys including `idle`, `walk`, `trot`, `canter`, and `gallop` plus walk/jog/run/sprint controller parameter groups.
+- Selected animation remained `pack:/mammal_q5@deer@0_1.anim`.
+- Target species remained correct; decoder remained 48/48 finite.
+- `MovementClipSet=0xBB22CDED` still did not appear as an exact semantic metadata value.
+- `ReadyForRsc7Bake=false` remained correctly blocked.
+- Remaining issue: exact TASK_LOCO reference hashes must be cross-linked through movement metadata to the exact selected YCD.
+
+Detailed evidence: `docs/checkpoints/V0.7.3_PREFLIGHT_RESULT.md`.
 
 ## v0.7.2-alpha — binary DataBag entry-context reconstruction — verified preflight / partial success
 
@@ -92,7 +110,7 @@ Detailed evidence: `docs/checkpoints/V0.6.9_PREFLIGHT_RESULT.md`.
 
 - Parsed `MovementClipSet=0xBB22CDED`.
 - Real result: `direct=0, ycd=0, dataFileHints=0, authoritativeYcd=NO, errors=0`.
-- Rejected the simple direct hash-to-YCD/file hypothesis.
+- Rejected the simple direct-hash-to-YCD/file hypothesis.
 - Deer selection and decoder remained healthy.
 
 ## v0.6.7-alpha — target-species locomotion lock — verified
@@ -105,7 +123,7 @@ Detailed evidence: `docs/checkpoints/V0.6.9_PREFLIGHT_RESULT.md`.
 
 ## v0.6.6-alpha — broader locomotion discovery — partial success
 
-- Added multi-YCD creature/mammal discovery and locomotion ranking.
+- Added multi-YCD creature/mammal locomotion discovery and locomotion ranking.
 - Found genuine deer YCDs.
 - Incorrectly selected dog animation because skeleton coverage outweighed species identity.
 - Decoder still proved healthy.
