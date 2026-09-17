@@ -1,0 +1,253 @@
+--- v0.7.1/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ v0.7.2/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@
++using System.Text.RegularExpressions;
+@@
++            ProbeMovementMetadataEntryContexts(
++                manager,
++                report,
++                log);
+@@
++        // v0.7.2: reopen exact DataBag entries behind binary hits and capture
++        // bounded scalar sibling context so TASK_LOCO / CLIP_SETS relationships
++        // can be followed deterministically instead of inferred from leaf strings.
++        private static void ProbeMovementMetadataEntryContexts(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport report,
++            Action<string> log)
++        {
++            if (manager == null || report == null || report.MovementMetadataObjectHits == null) return;
++            var dfm = manager.DataFileMgr;
++            if (dfm?.EnabledDataFiles == null) return;
++
++            var hits = report.MovementMetadataObjectHits
++                .Where(x => string.Equals(x.SourceKind, "GetFileDataBag", StringComparison.OrdinalIgnoreCase))
++                .ToList();
++            if (hits.Count == 0) return;
++
++            var grouped = hits.GroupBy(x => $"{x.DataFileType}|{x.Path}", StringComparer.OrdinalIgnoreCase);
++            foreach (var group in grouped)
++            {
++                var first = group.First();
++                if (!dfm.EnabledDataFiles.ContainsKey(first.DataFileType)) continue;
++
++                Rpf8FileEntry entry = null;
++                try
++                {
++                    var container = dfm.EnabledDataFiles[first.DataFileType] as IEnumerable;
++                    if (container != null)
++                    {
++                        foreach (var item in container)
++                        {
++                            if (item is Rpf8FileEntry e && string.Equals(e.Path, first.Path, StringComparison.OrdinalIgnoreCase))
++                            {
++                                entry = e;
++                                break;
++                            }
++                        }
++                    }
++                }
++                catch { }
++                if (entry == null) continue;
++
++                object bag;
++                try { bag = manager.GetFileDataBag(entry.Path); }
++                catch (Exception ex)
++                {
++                    report.MovementMetadataEntryContextErrors++;
++                    if (report.MovementMetadataEntryContextErrors <= 10)
++                        log?.Invoke($"[RDR-ANIM] movement-entry-error type={first.DataFileType} path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                    continue;
++                }
++                if (bag == null) continue;
++
++                foreach (var hit in group)
++                {
++                    if (report.MovementMetadataEntryContexts.Count >= 80) break;
++                    var match = Regex.Match(hit.ObjectPath ?? string.Empty, @"\.Value\[(\d+)\]");
++                    if (!match.Success || !int.TryParse(match.Groups[1].Value, out var entryIndex)) continue;
++
++                    if (!TryGetDataBagIndexedEntry(bag, entryIndex, out var indexedEntry)) continue;
++                    report.MovementMetadataEntryContextsProbed++;
++
++                    var scalars = FlattenDiagnosticScalars(indexedEntry, 6, 1800, 160);
++                    if (scalars.Count == 0) continue;
++                    var joined = string.Join(" | ", scalars);
++                    var knownLocomotion = report.LocomotionYcdCandidates
++                        .Where(x => x.TargetAnimalMatch && !string.IsNullOrWhiteSpace(x.Name))
++                        .OrderByDescending(x => x.TotalScore)
++                        .Take(24)
++                        .Select(x => x.Name)
++                        .FirstOrDefault(name => joined.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0);
++
++                    var highSignal =
++                        joined.IndexOf("DEER_ON_FOOT", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                        joined.IndexOf("DeerIdles", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                        joined.IndexOf("CLIPSET@CREATURES_MAMMAL@DEER", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                        !string.IsNullOrWhiteSpace(knownLocomotion);
++
++                    var context = new Rdr2MovementMetadataEntryContext
++                    {
++                        DataFileType = first.DataFileType,
++                        Path = entry.Path,
++                        EntryIndex = entryIndex,
++                        TriggerKind = hit.Kind,
++                        TriggerValue = hit.MatchedValue,
++                        ClrType = indexedEntry.GetType().FullName,
++                        HighSignal = highSignal,
++                        KnownLocomotionYcdName = knownLocomotion,
++                        Scalars = scalars,
++                    };
++
++                    var key = $"{context.DataFileType}|{context.Path}|{context.EntryIndex}";
++                    if (!report.MovementMetadataEntryContextKeys.Add(key)) continue;
++                    report.MovementMetadataEntryContexts.Add(context);
++                    if (highSignal) report.MovementMetadataHighSignalContexts++;
++
++                    if (report.MovementMetadataEntryContexts.Count <= 40)
++                    {
++                        var preview = joined.Length <= 900 ? joined : joined.Substring(0, 900) + "...";
++                        log?.Invoke(
++                            $"[RDR-ANIM] movement-entry-context type={context.DataFileType} index={context.EntryIndex} " +
++                            $"highSignal={(context.HighSignal ? "YES" : "NO")} trigger={context.TriggerValue} " +
++                            $"knownYcd={context.KnownLocomotionYcdName ?? "-"} values={preview}");
++                    }
++                }
++            }
++
++            log?.Invoke(
++                $"[RDR-ANIM] Movement entry context result: probed={report.MovementMetadataEntryContextsProbed:N0}, " +
++                $"contexts={report.MovementMetadataEntryContexts.Count:N0}, highSignal={report.MovementMetadataHighSignalContexts:N0}, " +
++                $"errors={report.MovementMetadataEntryContextErrors:N0}");
++        }
++
++        private static bool TryGetDataBagIndexedEntry(object bag, int index, out object entry)
++        {
++            entry = null;
++            if (bag == null || index < 0) return false;
++            try
++            {
++                var allValues = GetPublicMemberValue(bag, "AllValues") as IEnumerable;
++                if (allValues == null) return false;
++                object first = null;
++                foreach (var item in allValues) { first = item; break; }
++                if (first == null) return false;
++                var value = GetPublicMemberValue(first, "Value") as IEnumerable;
++                if (value == null || value is string) return false;
++                var i = 0;
++                foreach (var item in value)
++                {
++                    if (i == index) { entry = item; return item != null; }
++                    i++;
++                }
++            }
++            catch { }
++            return false;
++        }
++
++        private static object GetPublicMemberValue(object obj, string name)
++        {
++            if (obj == null) return null;
++            var type = obj.GetType();
++            var p = type.GetProperty(name, BindingFlags.Instance | BindingFlags.Public);
++            if (p != null && p.CanRead && p.GetIndexParameters().Length == 0)
++            {
++                try { return p.GetValue(obj); } catch { }
++            }
++            var f = type.GetField(name, BindingFlags.Instance | BindingFlags.Public);
++            if (f != null)
++            {
++                try { return f.GetValue(obj); } catch { }
++            }
++            return null;
++        }
++
++        private static List<string> FlattenDiagnosticScalars(object root, int maxDepth, int maxNodes, int maxValues)
++        {
++            var results = new List<string>();
++            var visited = new HashSet<object>(ReferenceObjectComparer.Instance);
++            var nodes = 0;
++
++            void Add(string path, object value)
++            {
++                if (results.Count >= maxValues) return;
++                var text = SafeDiagnosticText(value);
++                if (string.IsNullOrWhiteSpace(text)) return;
++                results.Add($"{path}={text}");
++            }
++
++            void Walk(object value, string path, int depth)
++            {
++                if (value == null || depth > maxDepth || nodes >= maxNodes || results.Count >= maxValues) return;
++                nodes++;
++                var type = value.GetType();
++                if (value is string || type.IsPrimitive || value is decimal || value is Enum)
++                {
++                    Add(path, value);
++                    return;
++                }
++                if (value is byte[]) return;
++                if (!type.IsValueType && !visited.Add(value)) return;
++
++                if (value is IDictionary dict)
++                {
++                    var i = 0;
++                    foreach (DictionaryEntry pair in dict)
++                    {
++                        if (i >= 128 || results.Count >= maxValues) break;
++                        Walk(pair.Key, path + $".key[{i}]", depth + 1);
++                        Walk(pair.Value, path + $".value[{i}]", depth + 1);
++                        i++;
++                    }
++                    return;
++                }
++                if (value is IEnumerable enumerable && value is not string)
++                {
++                    var i = 0;
++                    foreach (var child in enumerable)
++                    {
++                        if (i >= 256 || results.Count >= maxValues) break;
++                        Walk(child, path + $"[{i}]", depth + 1);
++                        i++;
++                    }
++                    return;
++                }
++
++                var flags = BindingFlags.Instance | BindingFlags.Public;
++                foreach (var property in type.GetProperties(flags))
++                {
++                    if (!property.CanRead || property.GetIndexParameters().Length != 0) continue;
++                    try { Walk(property.GetValue(value), path + "." + property.Name, depth + 1); } catch { }
++                    if (results.Count >= maxValues) break;
++                }
++                foreach (var field in type.GetFields(flags))
++                {
++                    try { Walk(field.GetValue(value), path + "." + field.Name, depth + 1); } catch { }
++                    if (results.Count >= maxValues) break;
++                }
++            }
++
++            Walk(root, "entry", 0);
++            return results.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
++        }
+@@
++        public int MovementMetadataEntryContextsProbed { get; set; }
++        public int MovementMetadataHighSignalContexts { get; set; }
++        public int MovementMetadataEntryContextErrors { get; set; }
++        public List<Rdr2MovementMetadataEntryContext> MovementMetadataEntryContexts { get; set; } = new();
++
++        [System.Text.Json.Serialization.JsonIgnore]
++        public HashSet<string> MovementMetadataEntryContextKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+@@
++    public sealed class Rdr2MovementMetadataEntryContext
++    {
++        public string DataFileType { get; set; }
++        public string Path { get; set; }
++        public int EntryIndex { get; set; }
++        public string TriggerKind { get; set; }
++        public string TriggerValue { get; set; }
++        public string ClrType { get; set; }
++        public bool HighSignal { get; set; }
++        public string KnownLocomotionYcdName { get; set; }
++        public List<string> Scalars { get; set; } = new();
++    }
