@@ -98,12 +98,28 @@ Detailed evidence: `docs/checkpoints/V0.7.0_PREFLIGHT_RESULT.md`.
 
 ---
 
-## 2026-09-17 — v0.7.1-alpha source checkpoint
+## 2026-09-17 — v0.7.1-alpha real deer preflight
 
-**Area:** structured DEER motion-task + binary metadata graph  
-**Action:** extract the exact DEER task record into structured diagnostics and probe binary clip/motion/loco YMTs through CodeX `GetFileDataBag()` and `AnalyzeFile()` object graphs. Search for `0xBB22CDED`, `DEER_ON_FOOT`, `DeerIdles`, and the exact deer clip-set identifiers.  
+**Area:** structured DEER motion-task + binary metadata object graph  
+**Result:** **SUCCESS FOR BINARY OBJECT DECODING / TASK CHAIN; BAKE BLOCKED**  
+**Evidence:** `WEIGHT PREFLIGHT SUCCESS`; `motion-task-exact name=DEER type=DEER_ON_FOOT idleNetwork=DeerIdles`; binary object result `sources=15, roots=30, hits=15, movementExact=NO, taskChain=YES, errors=0`. `CLIP_SETS_FILE` exposed real deer entries including `world_deer_grazing_wanders...walk_enter/walk_exit`; `TASK_LOCO_FILE` exposed deer entries. Selected animation stayed `pack:/mammal_q5@deer@0_1.anim`, target=YES, decode=48/48 finite.  
+**What this proves:** CodeX `GetFileDataBag()` successfully decodes the binary YMT movement resources and the DEER task chain reaches real deer clip/loco metadata with zero binary-object probe errors.  
+**Failure reason / uncertainty:** current walker records matching leaf values but not full parent-entry sibling fields. `MovementClipSet=0xBB22CDED` still does not appear as an exact object value, so the exact locomotion resource edge is not proven.  
+**Cosmetic issue:** one diagnostic string still labels itself `v0.7.0`; stale text only, no functional effect.  
+**Unaffected:** 311-bone RDR-FULL, 9,052 vertices, species lock, decoder.  
+**Gate:** `ReadyForRsc7Bake=NO`.  
+**Next:** reopen the exact DataBag entries behind the hits and capture complete bounded scalar sibling context.
+
+Detailed evidence: `docs/checkpoints/V0.7.1_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-17 — v0.7.2-alpha source checkpoint
+
+**Area:** binary DataBag entry-context reconstruction  
+**Action:** parse the top-level DataBag index from v0.7.1 hits; reopen each exact entry; flatten bounded public scalar sibling values without the previous hash/name-only filter; correlate `DEER_ON_FOOT`, `DeerIdles`, exact deer clip-set identifiers and known target-deer locomotion YCD names.  
 **Result:** **PENDING VALIDATION**  
-**Evidence:** build kit created; SHA-256 `c1ad5daad891d18a77202acb11eb95401f31f1f7c751eeebaa0fc8d4c5aac805`; snapshot `snapshots/v0.7.1-alpha/README.md`.  
-**Intended proof:** determine whether the binary metadata graph yields a deterministic motion/clip-set -> locomotion resource edge.  
-**Unaffected:** all v0.7.0 and earlier verified results.  
-**Next:** local build + Golden Deer preflight; inspect `motion-task-exact`, `movement-object-hit/error`, `Movement metadata object result`, and final summary.
+**Evidence:** build kit created; SHA-256 `b20af9ed3aa057e40cefaa2c3b856a437c7a7468e1b48027b4b4cc4d9ac2e297`; snapshot `snapshots/v0.7.2-alpha/README.md`.  
+**Intended proof:** expose sibling fields around the exact `TASK_LOCO_FILE` and `CLIP_SETS_FILE` entries so the authoritative motion/clip-set -> locomotion resource relationship can be followed rather than guessed.  
+**Unaffected:** all v0.7.1 and earlier proven work. Production RSC7 bake remains intentionally blocked.  
+**Next:** local build + Golden Deer preflight; inspect `movement-entry-context`, `Movement entry context result`, and final summary.
