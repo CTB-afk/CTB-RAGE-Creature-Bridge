@@ -1,29 +1,174 @@
 # CTB RAGE Creature Bridge
 
-Private R&D project for high-fidelity RDR2 ↔ GTA V/FiveM creature conversion.
+Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM creature conversion pipeline**.
 
-## Milestone 01
+The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-Current focus:
+> **Repository status:** private research project. The current verified runtime checkpoint is **v0.6.5-alpha**. **v0.6.6-alpha** is the current source checkpoint and still requires a local CodeX build/test before it is considered verified.
 
-- Creature asset discovery and dependency manifests
-- Game-neutral `CreatureIR` / `CreatureBundle`
-- RDR2 and GTA V scanner adapters
-- Skeleton normalization into `SkeletonIR`
-- Conservative skeleton compatibility analysis (bone tag first)
-- Validation and diagnostic reports
+## Project vision
 
-## Architecture direction
+```text
+RDR2 / RSC8 assets
+        |
+        v
+Creature discovery + MetaPed assembly
+        |
+        v
+CreatureIR / canonical intermediate data
+        |
+        +--> Skeleton / skin translation
+        +--> AnimationIR
+        +--> Material / fur translation
+        +--> Physics / ragdoll translation
+        +--> BehaviorIR / interactions
+        |
+        v
+GTA V / RSC7 resources
+        |
+        v
+FiveM runtime + synchronization
+```
 
-`RDR2/RSC8 -> CreatureIR -> conversion/retargeting -> GTA V/RSC7 -> FiveM runtime`
+### Target feature set
 
-The project intentionally keeps asset translation, Blender authoring, and FiveM runtime concerns separated.
+- RDR2 creature mesh and LOD conversion
+- Full original RDR2 composite skeleton where practical
+- Skin weights and vertex-layout translation
+- Materials, textures and fur translation
+- RDR2 animation discovery, decoding and RSC7 YCD bake
+- Physics, collision and ragdoll
+- Creature behavior: idle, flee, attack, death
+- Hunting lifecycle: carcass, pickup, skinning, pelt/meat
+- Carry and horse-stow interactions
+- Multi-actor interaction scenes
+- FiveM entity/runtime synchronization
 
-## Next milestone
+## Current golden test: Deer
 
-1. RDR2 composite skeleton resolver (`ParentBoneTag`, extra skeletons)
-2. Topology/rest-pose bone matching
-3. Weight remapping
-4. First static RDR2 Deer -> GTA V Deer host test
+The deer is the first end-to-end regression creature.
 
-> Private research repository. Upstream CodeX/Sollumz/CodeWalker licensing must be reviewed before redistributing third-party source.
+### Verified geometry/skeleton result
+
+- Logical RDR2 ped: `A_C_Deer_01`
+- Runtime composite skeleton: **311 bones**
+- LODs: **4 source / 3 serialized in the current GTA drawable candidate**
+- Models: **7**
+- Meshes: **9**
+- Vertices: **9,052**
+- Indices: **46,461** in the first serialized GTA candidate
+- Explicit drawable assets resolved: **83**
+- Texture references discovered: **249**
+- RDR-FULL candidate: **311 exported bones, semanticCollapse = 0**
+- RDR-FULL candidate opens in CodeWalker
+
+The standard GTAV1 drawable layout exposes one blend-weight/index set, so the current path keeps the strongest four influences per vertex. The full 311-bone skeleton remains present; only per-vertex influences beyond four are reduced.
+
+## Current development focus
+
+### v0.6.6-alpha — locomotion discovery
+
+The current source checkpoint continues from the successful v0.6.5 animation hash hotfix.
+
+It changes animation discovery so `CPedModelInfo.ClipDictionaryName` is treated as one reference source, **not proof of general locomotion**. The probe now:
+
+- scans a bounded set of creature/mammal YCD candidates;
+- ranks dictionaries using path, clip names and decoded animation content;
+- prefers deer/buck/doe + locomotion terms such as idle/walk/trot/run/sprint;
+- penalizes synchronized interaction dictionaries such as pickup, skinning, carcass and cougar/prey/eat scenes;
+- scores skeleton coverage against the 311-bone deer rig;
+- prevents root-only helper animation tracks from outranking full creature motion;
+- separates decoder readiness, locomotion-candidate readiness and RSC7-bake readiness.
+
+**Important:** v0.6.6 is not marked build-verified until it is compiled against the owner's local CodeX source and the deer preflight is rerun.
+
+## Repository layout
+
+```text
+src/CodeX.Games.CreatureBridge/
+    Adapters/           RDR2/GTA adapters
+    ArchiveScanning/    live RPF discovery and manifests
+    Diagnostics/        reports and diagnostics
+    Geometry/           MetaPed assembly, skin transfer, RDR-FULL and animation probes
+    IR/                 game-neutral intermediate representations
+    Scanning/           dependency and metadata graph discovery
+    Skeleton/           composite skeleton and weight-remap logic
+    Validation/         invariants and round-trip checks
+
+tools/CTB-CreatureBridge.EngineHost/
+    headless test/build host used with a local CodeX source tree
+
+docs/
+    architecture, roadmap, current status and development notes
+```
+
+## Dependencies / references
+
+The Creature Bridge source is an **overlay** that builds against a local CodeX source tree. This repository does not vendor the third-party CodeX source snapshot.
+
+Main engineering references:
+
+- **CodeX** — primary RAGE binary/RPF/RSC7/RSC8 engine used by the project
+- **CodeWalker** — GTA V resource inspection/runtime validation reference
+- **Sollumz** — GTA V/Blender authoring and format reference
+
+See [`docs/BUILDING.md`](docs/BUILDING.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+## Build / test
+
+Current local development environment:
+
+- Windows
+- .NET SDK 10.0.401
+- CodeX projects currently target `net7.0-windows`
+- RDR2 test install and GTA V test install are scanned live through CodeX
+
+Example build from the repository overlay:
+
+```powershell
+./tools/CTB-CreatureBridge.EngineHost/BUILD_WITH_CODEX.ps1 \
+  -CodeXRoot "F:\Project_and_myfile\app\CodeX-main"
+```
+
+The build script temporarily disables a known misplaced `CodeX.Core\BuildSystem\AssetBrowser.cs` WinForms customization when detected and restores it after the headless build.
+
+## Roadmap
+
+The full plan is maintained in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+High-level sequence:
+
+1. Creature discovery / dependency graph
+2. MetaPed visual assembly
+3. Full skeleton + skin transfer
+4. RDR-first GTA drawable serialization
+5. Animation source discovery and decoder validation **<- current**
+6. First RDR2 -> GTA RSC7 YCD bake
+7. Materials / textures / fur
+8. YFT / physics / ragdoll
+9. Behavior / AI
+10. Hunting, skinning, carry and horse interactions
+11. FiveM synchronization/runtime
+12. Generalize from deer to wolf/bear/cougar/boar/horse and other creatures
+
+## Engineering rules
+
+- RDR2-first architecture; GTA is primarily the runtime/container.
+- Do not force every RDR2 creature onto a GTA animal skeleton.
+- GTA75 and Hybrid skeleton paths are research/fallback paths, not the final architecture.
+- Never silently relabel unsupported vertex semantics; preserve them as auxiliary data when possible.
+- Report quality loss explicitly: collapsed/dropped influences, omitted normalized weight, missing animation tags, etc.
+- Do not mark a build successful until it compiles on the real CodeX source tree.
+- Do not mark runtime behavior successful until the resulting resource is actually inspected/tested.
+
+## Documentation
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system design and data flow
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — complete implementation plan
+- [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md) — verified checkpoints and active blocker
+- [`docs/BUILDING.md`](docs/BUILDING.md) — local build/test workflow
+- [`CHANGELOG.md`](CHANGELOG.md) — version history
+
+---
+
+Private research repository owned by **CTB-afk**.
