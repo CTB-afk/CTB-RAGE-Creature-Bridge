@@ -97,7 +97,10 @@ namespace CodeX.Games.CreatureBridge.Geometry
                     BufferUtil.WriteVector4(mesh.VertexData, offset, ref weights);
                     break;
                 case VertexElementFormat.Half4:
-                    var h = new Half4(weights);
+                    // CodeX Half4 exposes a four-float constructor plus an implicit
+                    // Vector4 conversion. There is no Half4(Vector4) constructor;
+                    // calling new Half4(weights) binds to Half4(Half) and fails compile.
+                    var h = new Half4(weights.X, weights.Y, weights.Z, weights.W);
                     BufferUtil.WriteStruct(mesh.VertexData, offset, ref h);
                     break;
                 default:
