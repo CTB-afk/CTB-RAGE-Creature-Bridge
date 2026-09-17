@@ -1,4 +1,6 @@
 using CodeX.Games.CreatureBridge.ArchiveScanning;
+using CodeX.Games.CreatureBridge.Diagnostics;
+using CodeX.Games.CreatureBridge.Skeleton;
 using System.Text;
 
 namespace CTB.CreatureBridge.EngineHost;
@@ -18,47 +20,12 @@ internal static class Program
                 return 2;
             }
 
-            var scanner = new CodeXGameInstallCreatureScanner();
-            var options = new GameInstallCreatureScanOptions
+            return command.Command switch
             {
-                CreatureId = command.Creature,
-                MinimumConfidence = command.MinimumConfidence,
-                MaxCandidates = command.MaxCandidates,
-                LoadSeedPieceDependencies = !command.NoDependencies,
+                "scan" => RunScan(command),
+                "compare" => RunCompare(command),
+                _ => throw new ArgumentException($"Unsupported command '{command.Command}'.")
             };
-
-            foreach (var token in command.AdditionalTokens)
-                options.AdditionalTokens.Add(token);
-
-            void Log(string text)
-            {
-                if (!command.Quiet)
-                    Console.Error.WriteLine(text);
-            }
-
-            GameInstallCreatureScanResult result = command.Game switch
-            {
-                "rdr2" => scanner.ScanRdr2(command.GameFolder, options, Log),
-                "gta5" => scanner.ScanGta5(command.GameFolder, options, Log),
-                _ => throw new ArgumentException($"Unsupported game '{command.Game}'.")
-            };
-
-            var manifest = GameInstallCreatureManifest.FromResult(result, command.Creature);
-            var json = manifest.ToJson(indented: true);
-
-            if (!string.IsNullOrWhiteSpace(command.Output))
-            {
-                var output = Path.GetFullPath(command.Output);
-                Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-                File.WriteAllText(output, json, new UTF8Encoding(false));
-                if (!command.Quiet) Console.Error.WriteLine($"Manifest written: {output}");
-            }
-            else
-            {
-                Console.WriteLine(json);
-            }
-
-            return result.SeedFile == null ? 3 : 0;
         }
         catch (Exception ex)
         {
@@ -69,23 +36,135 @@ internal static class Program
         }
     }
 
+    private static int RunScan(EngineHostCommand command)
+    {
+        var scanner = new CodeXGameInstallCreatureScanner();
+        var options = CreateOptions(command);
+
+        void Log(string text)
+        {
+            if (!command.Quiet)
+                Console.Error.WriteLine(text);
+        }
+
+        GameInstallCreatureScanResult result = command.Game switch
+        {
+            "rdr2" => scanner.ScanRdr2(command.GameFolder, options, Log),
+            "gta5" => scanner.ScanGta5(command.GameFolder, options, Log),
+            _ => throw new ArgumentException($"Unsupported game '{command.Game}'.")
+        };
+
+        var manifest = GameInstallCreatureManifest.FromResult(result, command.Creature);
+        WriteOutput(command.Output, manifest.ToJson(indented: true), command.Quiet, "Manifest");
+        return result.SeedFile == null ? 3 : 0;
+    }
+
+    private static int RunCompare(EngineHostCommand command)
+    {
+        var scanner = new CodeXGameInstallCreatureScanner();
+        var options = CreateOptions(command);
+        options.LoadSeedPieceDependencies = true;
+
+        void Log(string text)
+        {
+            if (!command.Quiet)
+                Console.Error.WriteLine(text);
+        }
+
+        Log($"[COMPARE] Scanning RDR2 live '{command.Creature}' seed...");
+        var rdr2 = scanner.ScanRdr2(command.Rdr2Folder, options, Log);
+        if (rdr2.SeedFile == null)
+            throw new InvalidOperationException("RDR2 live creature seed was not found.");
+        if (rdr2.Skeleton == null || rdr2.Skeleton.Bones.Count == 0)
+            throw new InvalidOperationException($"RDR2 seed '{rdr2.SeedFile.Path}' did not expose a usable skeleton.");
+
+        // The archive index can be very large. Give the RDR2 manager/index a chance to be
+        // reclaimed before constructing GTA V's archive index in the same comparison process.
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
+        Log($"[COMPARE] Scanning GTA5 host for '{command.Creature}'...");
+        var gta5 = scanner.ScanGta5(command.Gta5Folder, options, Log);
+        if (gta5.SeedFile == null)
+            throw new InvalidOperationException("GTA5 host creature seed was not found.");
+        if (gta5.Skeleton == null || gta5.Skeleton.Bones.Count == 0)
+            throw new InvalidOperationException($"GTA5 seed '{gta5.SeedFile.Path}' did not expose a usable skeleton.");
+
+        Log($"[COMPARE] RDR2 skeleton: {rdr2.Skeleton.Bones.Count:N0} bones.");
+        Log($"[COMPARE] GTA5 skeleton: {gta5.Skeleton.Bones.Count:N0} bones.");
+
+        var report = new SkeletonCompatibilityAnalyzer().Analyze(rdr2.Skeleton, gta5.Skeleton);
+        var manifest = SkeletonComparisonManifest.FromReport(command.Creature, rdr2, gta5, report);
+
+        if (!command.Quiet)
+        {
+            Console.Error.WriteLine();
+            Console.Error.WriteLine("[COMPARE] Skeleton compatibility");
+            Console.Error.WriteLine(SkeletonCompatibilityReportText.Build(report));
+        }
+
+        WriteOutput(command.Output, manifest.ToJson(indented: true), command.Quiet, "Skeleton comparison");
+        return report.Matches.Count == 0 ? 4 : 0;
+    }
+
+    private static GameInstallCreatureScanOptions CreateOptions(EngineHostCommand command)
+    {
+        var options = new GameInstallCreatureScanOptions
+        {
+            CreatureId = command.Creature,
+            MinimumConfidence = command.MinimumConfidence,
+            MaxCandidates = command.MaxCandidates,
+            LoadSeedPieceDependencies = !command.NoDependencies,
+        };
+
+        foreach (var token in command.AdditionalTokens)
+            options.AdditionalTokens.Add(token);
+        return options;
+    }
+
+    private static void WriteOutput(string outputPath, string content, bool quiet, string label)
+    {
+        if (!string.IsNullOrWhiteSpace(outputPath))
+        {
+            var output = Path.GetFullPath(outputPath);
+            var directory = Path.GetDirectoryName(output);
+            if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
+            File.WriteAllText(output, content, new UTF8Encoding(false));
+            if (!quiet) Console.Error.WriteLine($"{label} written: {output}");
+        }
+        else
+        {
+            Console.WriteLine(content);
+        }
+    }
+
     private static EngineHostCommand Parse(string[] args)
     {
         if (args.Length == 0) return null;
 
-        var result = new EngineHostCommand();
-        for (var i = 0; i < args.Length; i++)
+        var result = new EngineHostCommand
+        {
+            Command = args[0].ToLowerInvariant()
+        };
+        if (result.Command != "scan" && result.Command != "compare")
+            return null;
+
+        for (var i = 1; i < args.Length; i++)
         {
             var arg = args[i];
             switch (arg.ToLowerInvariant())
             {
-                case "scan":
-                    break;
                 case "--game":
                     result.Game = Next(args, ref i).ToLowerInvariant();
                     break;
                 case "--folder":
                     result.GameFolder = Next(args, ref i);
+                    break;
+                case "--rdr2-folder":
+                    result.Rdr2Folder = Next(args, ref i);
+                    break;
+                case "--gta5-folder":
+                    result.Gta5Folder = Next(args, ref i);
                     break;
                 case "--creature":
                     result.Creature = Next(args, ref i);
@@ -117,9 +196,15 @@ internal static class Program
             }
         }
 
-        if (string.IsNullOrWhiteSpace(result.Game) ||
-            string.IsNullOrWhiteSpace(result.GameFolder) ||
-            string.IsNullOrWhiteSpace(result.Creature))
+        if (string.IsNullOrWhiteSpace(result.Creature))
+            return null;
+
+        if (result.Command == "scan" &&
+            (string.IsNullOrWhiteSpace(result.Game) || string.IsNullOrWhiteSpace(result.GameFolder)))
+            return null;
+
+        if (result.Command == "compare" &&
+            (string.IsNullOrWhiteSpace(result.Rdr2Folder) || string.IsNullOrWhiteSpace(result.Gta5Folder)))
             return null;
 
         return result;
@@ -139,19 +224,23 @@ internal static class Program
         Console.Error.WriteLine("Usage:");
         Console.Error.WriteLine("  CTB-CreatureBridge.EngineHost scan --game rdr2 --folder <path> --creature deer --output rdr-deer.json");
         Console.Error.WriteLine("  CTB-CreatureBridge.EngineHost scan --game gta5 --folder <path> --creature deer --output gta-deer.json");
+        Console.Error.WriteLine("  CTB-CreatureBridge.EngineHost compare --rdr2-folder <path> --gta5-folder <path> --creature deer --output deer-skeleton.json");
         Console.Error.WriteLine();
         Console.Error.WriteLine("Options:");
         Console.Error.WriteLine("  --token <text>             Add a discovery token (repeatable)");
         Console.Error.WriteLine("  --min-confidence <n>       Minimum dependency confidence (default 45)");
         Console.Error.WriteLine("  --max-candidates <n>       Maximum ranked candidates (default 2000)");
-        Console.Error.WriteLine("  --no-dependencies          Do not load the seed PiecePack dependency graph");
+        Console.Error.WriteLine("  --no-dependencies          Scan command only: skip seed PiecePack dependency graph");
         Console.Error.WriteLine("  --quiet                    Suppress progress logs");
     }
 
     private sealed class EngineHostCommand
     {
+        public string Command { get; set; }
         public string Game { get; set; }
         public string GameFolder { get; set; }
+        public string Rdr2Folder { get; set; }
+        public string Gta5Folder { get; set; }
         public string Creature { get; set; }
         public string Output { get; set; }
         public int MinimumConfidence { get; set; } = 45;
