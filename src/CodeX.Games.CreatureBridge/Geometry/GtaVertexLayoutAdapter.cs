@@ -2,15 +2,14 @@ using CodeX.Core.Engine;
 using CodeX.Games.GTA5.RSC7;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace CodeX.Games.CreatureBridge.Geometry
 {
     /// <summary>
     /// Converts CodeX/RDR engine vertex semantics into GTA V's fixed GTAV1 declaration slots.
-    /// RDR2 may use Half/Dec3N/etc. for a semantic that GTA stores as Float3/Float4/Float2.
-    /// Skin weights and indices are intentionally left zero here because the GTA skin writer
-    /// rewrites them after skeleton remapping.
+    /// RDR2 may expose up to four BLENDWEIGHTS / BLENDINDICES sets; GTA V GTAV1 exposes one.
+    /// Source skin sets are therefore omitted from the raw copy and replaced by one synthetic
+    /// GTA skin set that Gta5SkinWeightWriter fills after skeleton remapping.
     /// </summary>
     public static class GtaVertexLayoutAdapter
     {
@@ -24,6 +23,8 @@ namespace CodeX.Games.CreatureBridge.Geometry
             var counts = new int[8];
             var elements = new List<ElementPlan>();
             var sourceRunning = 0;
+            var skinWeightSets = 0;
+            var skinIndexSets = 0;
 
             for (var i = 0; i < sourceLayout.ElementCount; i++)
             {
@@ -34,8 +35,21 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 if (sourceFormat == VertexElementFormat.None || sourceSize <= 0)
                     throw new NotSupportedException($"Unsupported RDR2 vertex element format at element {i}: {sourceFormat}.");
 
+                var sourceBaseOffset = sourceLayout.NonInterleaved ? sourceRunning * source.VertexCount : sourceRunning;
+                sourceRunning += sourceSize;
+
+                if (semantic == VertexSkinAccessor.BlendWeightsSemantic)
+                {
+                    skinWeightSets++;
+                    continue;
+                }
+                if (semantic == VertexSkinAccessor.BlendIndicesSemantic)
+                {
+                    skinIndexSets++;
+                    continue;
+                }
+
                 var gtaSlot = GetGtaSlot(semantic, occurrence);
-                var targetFormat = GetGtaFormat(gtaSlot);
                 elements.Add(new ElementPlan
                 {
                     SourceElementIndex = i,
@@ -43,11 +57,41 @@ namespace CodeX.Games.CreatureBridge.Geometry
                     Occurrence = occurrence,
                     SourceFormat = sourceFormat,
                     SourceSize = sourceSize,
-                    SourceBaseOffset = sourceLayout.NonInterleaved ? sourceRunning * source.VertexCount : sourceRunning,
+                    SourceBaseOffset = sourceBaseOffset,
                     GtaSlot = gtaSlot,
-                    TargetFormat = targetFormat,
+                    TargetFormat = GetGtaFormat(gtaSlot),
                 });
-                sourceRunning += sourceSize;
+            }
+
+            if (skinWeightSets > 0 || skinIndexSets > 0)
+            {
+                if (skinWeightSets == 0 || skinIndexSets == 0)
+                    throw new InvalidOperationException(
+                        $"RDR2 skin semantic mismatch: {skinWeightSets} weight set(s), {skinIndexSets} index set(s).");
+                if (skinWeightSets != skinIndexSets)
+                    throw new InvalidOperationException(
+                        $"RDR2 skin set mismatch: {skinWeightSets} weight set(s), {skinIndexSets} index set(s).");
+                if (skinWeightSets > 4)
+                    throw new NotSupportedException($"RDR2 geometry exposes {skinWeightSets} skin sets; expected at most 4.");
+
+                elements.Add(new ElementPlan
+                {
+                    SourceElementIndex = -1,
+                    Semantic = VertexSkinAccessor.BlendWeightsSemantic,
+                    Occurrence = 0,
+                    IsSyntheticSkin = true,
+                    GtaSlot = 1,
+                    TargetFormat = GetGtaFormat(1),
+                });
+                elements.Add(new ElementPlan
+                {
+                    SourceElementIndex = -1,
+                    Semantic = VertexSkinAccessor.BlendIndicesSemantic,
+                    Occurrence = 0,
+                    IsSyntheticSkin = true,
+                    GtaSlot = 2,
+                    TargetFormat = GetGtaFormat(2),
+                });
             }
 
             elements.Sort((a, b) => a.GtaSlot.CompareTo(b.GtaSlot));
@@ -86,10 +130,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
 
             foreach (var e in elements)
             {
-                // These semantics are rewritten after source->target bone remapping.
-                if (e.Semantic == VertexSkinAccessor.BlendWeightsSemantic ||
-                    e.Semantic == VertexSkinAccessor.BlendIndicesSemantic)
-                    continue;
+                if (e.IsSyntheticSkin) continue;
 
                 var targetSize = VertexElementFormats.GetSizeInBytes(e.TargetFormat);
                 for (var v = 0; v < source.VertexCount; v++)
@@ -125,6 +166,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 VertexLayout = targetLayout,
                 Declaration = declaration,
                 DeclarationFlags = declarationFlags,
+                SourceSkinSetCount = skinWeightSets,
             };
         }
 
@@ -132,14 +174,12 @@ namespace CodeX.Games.CreatureBridge.Geometry
         {
             return semantic switch
             {
-                0 when occurrence == 0 => 0,  // POSITION
-                1 when occurrence == 0 => 1,  // BLENDWEIGHTS
-                2 when occurrence == 0 => 2,  // BLENDINDICES
-                3 when occurrence == 0 => 3,  // NORMAL
-                4 when occurrence < 2 => 4 + occurrence, // COLOR0..1
-                5 when occurrence < 8 => 6 + occurrence, // TEXCOORD0..7
-                6 when occurrence == 0 => 14, // TANGENT
-                7 when occurrence == 0 => 15, // BINORMAL
+                0 when occurrence == 0 => 0,
+                3 when occurrence == 0 => 3,
+                4 when occurrence < 2 => 4 + occurrence,
+                5 when occurrence < 8 => 6 + occurrence,
+                6 when occurrence == 0 => 14,
+                7 when occurrence == 0 => 15,
                 _ => throw new NotSupportedException(
                     $"RDR2 semantic {semantic} occurrence {occurrence} exceeds GTA V GTAV1 declaration capacity."),
             };
@@ -166,6 +206,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
             public VertexElementFormat SourceFormat { get; set; }
             public int SourceSize { get; set; }
             public int SourceBaseOffset { get; set; }
+            public bool IsSyntheticSkin { get; set; }
             public int GtaSlot { get; set; }
             public VertexElementFormat TargetFormat { get; set; }
             public int TargetElementIndex { get; set; }
@@ -179,5 +220,6 @@ namespace CodeX.Games.CreatureBridge.Geometry
         public VertexLayout VertexLayout { get; set; }
         public Rsc7VertexDeclaration Declaration { get; set; }
         public uint DeclarationFlags { get; set; }
+        public int SourceSkinSetCount { get; set; }
     }
 }
