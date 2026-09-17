@@ -7,21 +7,39 @@ using System.Numerics;
 namespace CodeX.Games.CreatureBridge.Geometry
 {
     /// <summary>
-    /// Reads/writes the canonical BLENDWEIGHTS and BLENDINDICES semantics from CodeX Mesh data.
-    /// Handles both RDR2 non-interleaved buffers and GTA V interleaved buffers.
+    /// Reads/writes BLENDWEIGHTS / BLENDINDICES semantics from CodeX Mesh data.
+    /// RDR2 can expose indexed sets (0..3); GTA V GTAV1 exposes one set.
     /// </summary>
     public static class VertexSkinAccessor
     {
         public const int BlendWeightsSemantic = 1;
         public const int BlendIndicesSemantic = 2;
 
+        public static int CountSemanticOccurrences(Mesh mesh, int semantic)
+        {
+            var layout = mesh?.VertexLayout;
+            if (layout == null) return 0;
+            var count = 0;
+            for (var i = 0; i < layout.ElementCount; i++)
+            {
+                var semanticValue = (int)((layout.Semantics >> (i * 4)) & 0x7);
+                if (semanticValue == semantic) count++;
+            }
+            return count;
+        }
+
         public static bool TryFindSemantic(Mesh mesh, int semantic, out VertexElementRef element)
+            => TryFindSemantic(mesh, semantic, 0, out element);
+
+        public static bool TryFindSemantic(Mesh mesh, int semantic, int occurrence, out VertexElementRef element)
         {
             element = default;
+            if (occurrence < 0) return false;
             var layout = mesh?.VertexLayout;
             if (layout == null) return false;
 
             var runningOffset = 0;
+            var found = 0;
             for (var i = 0; i < layout.ElementCount; i++)
             {
                 var semanticValue = (int)((layout.Semantics >> (i * 4)) & 0x7);
@@ -29,25 +47,30 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 var size = VertexElementFormats.GetSizeInBytes(format);
                 if (semanticValue == semantic)
                 {
-                    element = new VertexElementRef
+                    if (found == occurrence)
                     {
-                        ElementIndex = i,
-                        Semantic = semanticValue,
-                        Format = format,
-                        ElementSize = size,
-                        BaseOffset = layout.NonInterleaved ? runningOffset * mesh.VertexCount : runningOffset,
-                    };
-                    return true;
+                        element = new VertexElementRef
+                        {
+                            ElementIndex = i,
+                            Semantic = semanticValue,
+                            SemanticOccurrence = found,
+                            Format = format,
+                            ElementSize = size,
+                            BaseOffset = layout.NonInterleaved ? runningOffset * mesh.VertexCount : runningOffset,
+                        };
+                        return true;
+                    }
+                    found++;
                 }
                 runningOffset += size;
             }
             return false;
         }
 
-        public static Vector4 ReadWeights(Mesh mesh, int vertexIndex)
+        public static Vector4 ReadWeights(Mesh mesh, int vertexIndex, int occurrence = 0)
         {
-            if (!TryFindSemantic(mesh, BlendWeightsSemantic, out var e))
-                throw new InvalidOperationException("Mesh has no BLENDWEIGHTS semantic.");
+            if (!TryFindSemantic(mesh, BlendWeightsSemantic, occurrence, out var e))
+                throw new InvalidOperationException($"Mesh has no BLENDWEIGHTS semantic occurrence {occurrence}.");
             var offset = GetVertexOffset(mesh, vertexIndex, e);
             return e.Format switch
             {
@@ -55,14 +78,14 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 VertexElementFormat.UByte4 => ToNormalized(BufferUtil.ReadStruct<Colour>(mesh.VertexData, offset)),
                 VertexElementFormat.Float4 => BufferUtil.ReadVector4(mesh.VertexData, offset),
                 VertexElementFormat.Half4 => (Vector4)BufferUtil.ReadStruct<Half4>(mesh.VertexData, offset),
-                _ => throw new NotSupportedException($"Unsupported BLENDWEIGHTS format: {e.Format}."),
+                _ => throw new NotSupportedException($"Unsupported BLENDWEIGHTS format in set {occurrence}: {e.Format}."),
             };
         }
 
-        public static Int4 ReadIndices(Mesh mesh, int vertexIndex)
+        public static Int4 ReadIndices(Mesh mesh, int vertexIndex, int occurrence = 0)
         {
-            if (!TryFindSemantic(mesh, BlendIndicesSemantic, out var e))
-                throw new InvalidOperationException("Mesh has no BLENDINDICES semantic.");
+            if (!TryFindSemantic(mesh, BlendIndicesSemantic, occurrence, out var e))
+                throw new InvalidOperationException($"Mesh has no BLENDINDICES semantic occurrence {occurrence}.");
             var offset = GetVertexOffset(mesh, vertexIndex, e);
             switch (e.Format)
             {
@@ -75,13 +98,13 @@ namespace CodeX.Games.CreatureBridge.Geometry
                         BufferUtil.ReadUshort(mesh.VertexData, offset),
                         BufferUtil.ReadUshort(mesh.VertexData, offset + 2), 0, 0);
                 default:
-                    throw new NotSupportedException($"Unsupported BLENDINDICES format: {e.Format}.");
+                    throw new NotSupportedException($"Unsupported BLENDINDICES format in set {occurrence}: {e.Format}.");
             }
         }
 
         public static void WriteWeights(Mesh mesh, int vertexIndex, Vector4 weights)
         {
-            if (!TryFindSemantic(mesh, BlendWeightsSemantic, out var e))
+            if (!TryFindSemantic(mesh, BlendWeightsSemantic, 0, out var e))
                 throw new InvalidOperationException("Mesh has no BLENDWEIGHTS semantic.");
             var offset = GetVertexOffset(mesh, vertexIndex, e);
             weights = ClampNonNegative(weights);
@@ -97,9 +120,6 @@ namespace CodeX.Games.CreatureBridge.Geometry
                     BufferUtil.WriteVector4(mesh.VertexData, offset, ref weights);
                     break;
                 case VertexElementFormat.Half4:
-                    // CodeX Half4 exposes a four-float constructor plus an implicit
-                    // Vector4 conversion. There is no Half4(Vector4) constructor;
-                    // calling new Half4(weights) binds to Half4(Half) and fails compile.
                     var h = new Half4(weights.X, weights.Y, weights.Z, weights.W);
                     BufferUtil.WriteStruct(mesh.VertexData, offset, ref h);
                     break;
@@ -110,7 +130,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
 
         public static void WriteIndices(Mesh mesh, int vertexIndex, Int4 indices)
         {
-            if (!TryFindSemantic(mesh, BlendIndicesSemantic, out var e))
+            if (!TryFindSemantic(mesh, BlendIndicesSemantic, 0, out var e))
                 throw new InvalidOperationException("Mesh has no BLENDINDICES semantic.");
             var offset = GetVertexOffset(mesh, vertexIndex, e);
             switch (e.Format)
@@ -182,6 +202,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
     {
         public int ElementIndex;
         public int Semantic;
+        public int SemanticOccurrence;
         public VertexElementFormat Format;
         public int ElementSize;
         public int BaseOffset;
