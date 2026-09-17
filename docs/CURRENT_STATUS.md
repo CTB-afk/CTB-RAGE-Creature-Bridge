@@ -2,63 +2,33 @@
 
 Last updated: 2026-09-17
 
-For the full program-level plan and quality gates, see [`PROJECT_MASTER_PLAN.md`](PROJECT_MASTER_PLAN.md). For the chronological research history, see [`RESEARCH_LOG.md`](RESEARCH_LOG.md).
+For the full program-level plan and quality gates, see [`PROJECT_MASTER_PLAN.md`](PROJECT_MASTER_PLAN.md). For chronological history, see [`RESEARCH_LOG.md`](RESEARCH_LOG.md). For exact pass/fail attempts, see [`EXECUTION_LOG.md`](EXECUTION_LOG.md).
 
 ## Source-of-truth rule
 
-A feature is marked **verified** only when it has built/tested against the owner's real local CodeX tree. Source-only changes are marked **pending validation**.
+A feature is marked **verified** only when it has been tested against the owner's real local CodeX tree / RDR2 / GTA V environment. Source-only changes stay **pending validation**.
 
-Verification levels used by the project:
+Verification levels:
 
 - **source checkpoint** — code exists, not yet validated locally;
 - **build verified** — local CodeX compile succeeds;
-- **preflight verified** — test runs against the real RDR2/GTA installs;
-- **resource verified** — generated output reopens in CodeX/CodeWalker;
-- **runtime verified** — generated resource works in GTA/FiveM.
+- **preflight verified** — real test runs against the installed RDR2/GTA V data;
+- **resource verified** — output reopens in CodeX/CodeWalker;
+- **runtime verified** — output works in GTA V/FiveM.
 
-## Verified checkpoint — v0.6.5-alpha
+## Current checkpoint summary
 
-### Archive scanning
+- Latest real preflight run: **v0.6.6-alpha**
+- v0.6.6 overall result: **PARTIAL SUCCESS**
+- Current source checkpoint: **v0.6.7-alpha — pending validation**
+- Active area: **target-species deer locomotion selection, then authoritative MovementClipSet resolution**
 
-RDR2:
-
-- 89 physical RPF archives
-- 493,592 indexed files
-- 4,960 archive nodes
-
-GTA V:
-
-- 179 physical RPF archives
-- 394,508 indexed files
-- 5,378 archive nodes
-
-### Golden deer source
-
-RDR2 base seed:
-
-`packs_0.rpf\packs\base\models\metaped_fragments.rpf\meta_base_deer_01.yft`
-
-Important: this is not the complete visible body. It is a small base/helper fragment.
-
-Resolved logical chain:
-
-```text
-PED_METADATA_FILE
- -> A_C_Deer_01
- -> META_Base_Deer_01
- -> MetaPed
- -> outfits / explicitAssets
- -> AssetOwnerMap
- -> YDD / YTD / YLD
- -> assembled visible Piece
-```
-
-### Assembled deer
+## Golden Deer — proven geometry/skeleton state
 
 - logical ped: `A_C_Deer_01`
-- type: `MPT_ANIMAL`
+- MetaPed type: `MPT_ANIMAL`
 - outfits: 6
-- composite skeleton: 311 bones
+- runtime composite skeleton: 311 bones
 - source LODs: 4
 - models: 7
 - meshes: 9
@@ -68,170 +38,134 @@ PED_METADATA_FILE
 - texture references: 249
 - cloth references: 0
 
-## Geometry / skeleton checkpoints
-
-### GTA75 proof path
-
-- 9/9 mesh transfer success
-- 27,042 input influences
-- 15,013 output influences
-- 11,906 collapsed influences
-- 123 dropped influences
-- unresolved influences: 0
-- zero-weight target vertices: 0
-
-Conclusion: proves the transfer path, but loses too much RDR deformation detail.
-
-### Hybrid experiment
-
-- 195 target bones
-- GTA base bones: 75
-- RDR extras: 120
-- semantic collapse reduced to zero
-- 3,963 influences dropped because of the top-4 constraint
-- candidate opens in CodeWalker
-
-Conclusion: useful research path, not the preferred architecture.
-
 ### RDR-FULL preferred path
 
 - source bones: 311
 - exported bones: 311
-- source index -> exported index preserved 1:1
-- semantic collapse: 0
-- one duplicate tag retagged for GTA-safe lookup
-- skeleton mapping JSON preserves original/exported identity
-- 9,052 vertices
-- 2,127 vertices originally have >4 influences
+- source index -> exported index: 1:1
+- semantic skeleton collapse: 0
+- generated RDR-FULL YDR succeeds
+- skeleton manifest preserves original/exported identity
+
+### GTAV1 top-4 influence constraint
+
+- vertices with >4 source influences: 2,127 / 9,052
 - total omitted normalized source weight: 146.215691
 - average omitted weight per vertex: ~0.016153
-- maximum local per-vertex omitted weight: ~0.325490
+- maximum local per-vertex loss: ~0.325490
 - max local palette: 77
-- output candidate opens in CodeWalker
 
-Conclusion: **RDR-FULL is the preferred skeleton architecture**. GTA75 and Hybrid remain comparison/fallback experiments.
+This remains a measured quality constraint and must be visually validated under animation.
 
-## Generated deer research artifacts
+## v0.6.6-alpha real preflight result
 
-Current pipeline checkpoints include:
+The owner ran the v0.6.6 Engine on the real local game installs. The run ended with:
 
-```text
-CTB-deer-weight-preflight.json
-CTB-deer-weight-preflight.candidate.ydr
-CTB-deer-weight-preflight.candidate.hybrid.ydr
-CTB-deer-weight-preflight.candidate.rdrfull.ydr
-CTB-deer-weight-preflight.candidate.rdrfull.skeleton.json
-CTB-deer-weight-preflight.candidate.rdrfull.animations.json
-```
+`WEIGHT PREFLIGHT SUCCESS`
 
-## Animation decoder status
+### What succeeded
 
-The RDR2 decoder probe has successfully evaluated finite samples from real RSC8 animation data. The remaining problem is **source classification/resolution**, not basic ability to evaluate animation channels.
+- MetaPed assembly still produced the 311-bone / 9,052-vertex deer.
+- RDR-FULL candidate generation remained successful.
+- Locomotion discovery scanned 160 YCD candidates.
+- 62 YCDs loaded.
+- 60 detailed locomotion graphs were inspected.
+- scan errors: 0.
+- genuine deer movement sources were found.
 
-### Verified v0.6.3 discovery result
+Top target-species YCDs included:
 
-The first `ClipDictionaryName` discovery resolved:
+- `creatures_mammal@deer@agitated@walk@one_step@back.ycd`
+- `creatures_mammal@deer@agitated@walk@one_step@forward.ycd`
+- tired back/forward variants
 
-`anim_0.rpf\anim\ingame\clip_mech_skin.rpf\mech_skin@deer@pickup_body@lt.ycd`
+These reached a YCD score of 830.
 
-Dictionary:
+### New authoritative metadata evidence
 
-`mech_skin@deer@pickup_body@lt`
+The MetaPed run exposed:
 
-This is pickup/skinning choreography, not general deer locomotion.
+- `ClipDictionaryName = xkRBgQA_0x322DBB3B`
+- `MovementClipSet = NbzbDDA_0xBB22CDED`
+- `MotionTaskDataSetName = deer`
+- `GestureSettingsName = deer`
+- `AdditiveDamageClipSet = creatures@deer@dam_ad`
+- `FullBodyDamageClipSet = raElwPA_0x476483DA`
 
-Observed dictionary contents included deer `mammal_q5` and human `biped_q5` animation tracks.
+`MovementClipSet` is now the key exact-reference research target after species selection is corrected.
 
-A selected decoder candidate had:
+## v0.6.6 classification bug
 
-- 64 frames
-- 4.2 s duration
-- 6 tracks
-- 6 unique bone IDs
-- 6 matched skeleton tags
-- 0 missing skeleton tags
-- 18 / 18 finite decoder samples
+The final selected animation was incorrectly:
 
-Conclusion: the decoder works, but the selection demonstrated that **perfect decode/coverage can still choose the wrong actor/motion class**.
+`pack:/mammal_q3@dog@0_1.anim`
 
-### v0.6.4 compile blocker
+from:
 
-A local v0.6.4 build exposed:
+`creatures_mammal@dog_pers@searching@transition@trot_to_walk.ycd`
 
-```text
-CS1628: Cannot use ref, out, or in parameter 'requestedHash'
-inside an anonymous method, lambda expression, query expression,
-or local function
-```
+Metrics:
 
-Location:
+- score: 514
+- unique bone IDs: 48
+- matched deer skeleton tags: 46
+- missing: 2
+- skeleton coverage: ~0.9583
+- decode samples: 48 / 48 finite
 
-`Geometry/Rdr2AnimationDiscoveryProbe.cs`
+This proves the RSC8 decoder still works, but **does not prove the selected motion belongs to the deer**.
 
-This was an animation-source resolver compile issue, not a regression in the proven geometry/skeleton path.
+Root cause: v0.6.6 weighted generic locomotion text + skeleton coverage strongly enough that a dog clip could outrank deer content. `mammal/q3/q5` was accepted as an animal signal without requiring target-species identity.
 
-### v0.6.5 animation/hash checkpoint
+Observed gates:
 
-v0.6.5 records the CS1628 fix and progresses past the v0.6.4 compile blocker.
+- `DecoderReady = true`
+- v0.6.6 `LocomotionCandidateReady = true` — now classified as a false positive
+- `ReadyForRsc7Bake = false` — correctly blocked
 
-`ClipDictionaryName` hash resolution no longer blindly hashes the collision-label text, and ranked fallback is not accepted as an exact source.
+Detailed evidence: [`checkpoints/V0.6.6_PREFLIGHT_RESULT.md`](checkpoints/V0.6.6_PREFLIGHT_RESULT.md).
 
-A tested fallback could still select:
-
-`amb_creature_mammal@world_cougar_eat_deer_l@idle_a.ycd`
-
-This is an interaction context (cougar/deer), not proof of general deer locomotion.
-
-Conclusion: **source resolution and motion classification require separate gates**.
-
-## Current source checkpoint — v0.6.6-alpha
+## Current source checkpoint — v0.6.7-alpha
 
 Status: **pending local compile + preflight validation**
 
 Changes:
 
-- bounded multi-YCD creature/mammal locomotion discovery;
-- deer aliases: deer/buck/doe;
-- locomotion keyword weighting;
-- strong penalties for pickup/carry/skinning/carcass/cougar-prey/eat choreography;
-- dictionary/source context added to animation ranking;
-- 311-bone skeleton coverage included in ranking;
-- root-only helpers penalized;
-- additional CPedModelInfo motion/loco metadata captured for the next exact-reference pass;
-- separate `decoderReady`, `locomotionCandidateReady` and `readyForRsc7Bake` gates;
-- no change to the proven RDR-FULL geometry path.
+- explicit `TargetAnimalMatch` for animation candidates;
+- strong deer/buck/doe species preference;
+- target-species YCDs prioritized before generic mammal/dog/badger sources;
+- final locomotion selection hard-gated on target species;
+- `LocomotionCandidateReady` hard-gated on target species;
+- dog/badger/generic clips remain diagnostic only;
+- production RSC7 bake remains blocked until authoritative locomotion metadata is proven.
 
-## Active blocker
+Build kit:
 
-The active blocker is no longer geometry or skeleton conversion.
+`CTB-CreatureBridge-EngineBuild-v0.6.7-alpha.zip`
 
-It is:
+SHA-256:
 
-> deterministically identifying a **true deer locomotion source** (idle/walk/trot/run/sprint) rather than a synchronized pickup/skinning/predator-prey interaction dictionary.
+`fc114be824517bfd588ce744421a428cef32e843340adb83e37626bc0de5cf5e`
 
 ## Immediate next test
 
-1. Build v0.6.6 against the local CodeX source tree.
-2. Run the same deer weight-preflight test.
-3. Inspect:
-   - MetaPed animation/motion metadata
-   - locomotion YCD ranking
-   - selected animation actor/motion class
-   - selected animation skeleton coverage
-   - decode probe
-   - readiness gates
-4. If true locomotion is identified: implement first RSC8 -> RSC7 YCD bake.
-5. If discovery remains heuristic: resolve `MovementClipSet` / locomotion metadata relationships before baking.
+1. Build `v0.6.7-alpha` against `F:\Project_and_myfile\app\CodeX-main`.
+2. Run the same `CTB-Weight-Preflight-v0.4.2` test.
+3. Confirm top YCD output shows `target=YES` for deer sources.
+4. Confirm selected animation is deer/buck/doe, not dog/badger.
+5. Confirm `targetMatch=YES` in the final summary.
+6. Confirm the selected deer animation decodes with finite samples.
+7. Keep `ReadyForRsc7Bake=NO` until `MovementClipSet=NbzbDDA_0xBB22CDED` is resolved authoritatively.
 
-## Next major gates after locomotion discovery
+## Next major gate
 
-1. First real RDR2 -> GTA RSC7 YCD bake.
-2. Validate the animation on the 311-bone RDR-FULL deer.
-3. Expand to idle/walk/trot/run/sprint set.
-4. Materials / textures / fur translation.
-5. Fragment / collision / ragdoll.
-6. BehaviorIR / animal AI.
-7. Hunting / carcass / skinning lifecycle.
-8. Carry + horse synchronized interactions.
-9. FiveM runtime/network synchronization.
-10. Generalize to other RDR2 creatures.
+After v0.6.7 proves correct target-species selection:
+
+`MovementClipSet exact resolution`
+→ true deer locomotion source relationship
+→ first RDR2 AnimationIR / RSC7 YCD bake
+→ reopen/inspect YCD
+→ apply to 311-bone RDR-FULL deer
+→ visually validate deformation/root motion
+
+Only after that do we expand to idle/walk/trot/run/sprint, then materials/fur, physics/ragdoll, BehaviorIR, hunting/skinning, horse interactions and FiveM networking.
