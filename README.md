@@ -4,7 +4,9 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The current verified runtime checkpoint is **v0.6.5-alpha**. **v0.6.6-alpha** is the current source checkpoint and still requires a local CodeX build/test before it is considered verified.
+> **Repository status:** private research project. The current verified runtime/source checkpoint is **v0.6.5-alpha**. **v0.6.6-alpha** is the current source checkpoint and still requires a local CodeX build/test before it is considered verified.
+
+For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
 ## Project vision
 
@@ -64,11 +66,24 @@ The deer is the first end-to-end regression creature.
 
 The standard GTAV1 drawable layout exposes one blend-weight/index set, so the current path keeps the strongest four influences per vertex. The full 311-bone skeleton remains present; only per-vertex influences beyond four are reduced.
 
+### Verified animation-decoder result
+
+The bridge can enumerate and evaluate real RSC8 animation data. The first successful decoder probe came from deer pickup/skinning interaction content, which proved the decoder but also exposed a key rule: **decoder success is not proof that the selected dictionary is general deer locomotion**.
+
+Current animation work therefore separates:
+
+- source/hash resolution;
+- motion classification;
+- skeleton coverage;
+- decoder readiness;
+- locomotion readiness;
+- final RSC7-bake readiness.
+
 ## Current development focus
 
 ### v0.6.6-alpha — locomotion discovery
 
-The current source checkpoint continues from the successful v0.6.5 animation hash hotfix.
+The current source checkpoint continues from the verified v0.6.5 animation hash/compile hotfix.
 
 It changes animation discovery so `CPedModelInfo.ClipDictionaryName` is treated as one reference source, **not proof of general locomotion**. The probe now:
 
@@ -78,6 +93,7 @@ It changes animation discovery so `CPedModelInfo.ClipDictionaryName` is treated 
 - penalizes synchronized interaction dictionaries such as pickup, skinning, carcass and cougar/prey/eat scenes;
 - scores skeleton coverage against the 311-bone deer rig;
 - prevents root-only helper animation tracks from outranking full creature motion;
+- captures additional motion/loco metadata for deterministic relationship resolution;
 - separates decoder readiness, locomotion-candidate readiness and RSC7-bake readiness.
 
 **Important:** v0.6.6 is not marked build-verified until it is compiled against the owner's local CodeX source and the deer preflight is rerun.
@@ -99,7 +115,7 @@ tools/CTB-CreatureBridge.EngineHost/
     headless test/build host used with a local CodeX source tree
 
 docs/
-    architecture, roadmap, current status and development notes
+    architecture, master plan, roadmap, research history, current status and build notes
 ```
 
 ## Dependencies / references
@@ -134,7 +150,7 @@ The build script temporarily disables a known misplaced `CodeX.Core\BuildSystem\
 
 ## Roadmap
 
-The full plan is maintained in [`docs/ROADMAP.md`](docs/ROADMAP.md).
+The detailed sequence is maintained in [`docs/ROADMAP.md`](docs/ROADMAP.md), while [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md) contains the full program-level execution plan and quality gates.
 
 High-level sequence:
 
@@ -158,13 +174,16 @@ High-level sequence:
 - GTA75 and Hybrid skeleton paths are research/fallback paths, not the final architecture.
 - Never silently relabel unsupported vertex semantics; preserve them as auxiliary data when possible.
 - Report quality loss explicitly: collapsed/dropped influences, omitted normalized weight, missing animation tags, etc.
+- Decoder success is separate from animation-source correctness.
 - Do not mark a build successful until it compiles on the real CodeX source tree.
 - Do not mark runtime behavior successful until the resulting resource is actually inspected/tested.
 
 ## Documentation
 
+- [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md) — complete project plan, gates, risks and long-term target
+- [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md) — chronological breakthroughs, blockers and lessons
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — system design and data flow
-- [`docs/ROADMAP.md`](docs/ROADMAP.md) — complete implementation plan
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — milestone implementation plan
 - [`docs/CURRENT_STATUS.md`](docs/CURRENT_STATUS.md) — verified checkpoints and active blocker
 - [`docs/BUILDING.md`](docs/BUILDING.md) — local build/test workflow
 - [`CHANGELOG.md`](CHANGELOG.md) — version history
