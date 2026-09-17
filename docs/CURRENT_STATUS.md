@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.5-alpha**
-- v0.7.5 result: **PARTIAL SUCCESS — local TASK_LOCO selector graph confirmed; first-order external semantic-hash hypothesis rejected**
-- Current source checkpoint: **v0.7.6-alpha — pending local validation**
-- Active area: **second-order TASK_LOCO graph traversal + MOTION_SETS semantic profiling**
+- Latest real preflight run: **v0.7.6-alpha**
+- v0.7.6 result: **PARTIAL SUCCESS — second-order TASK_LOCO graph extracted; direct second-order resource-ID model rejected**
+- Current source checkpoint: **v0.7.7-alpha — pending local validation**
+- Active area: **motion-network resource discovery (`DeerIdles` / `MotionSwimming_Mammal`) + detailed MOTION_SETS schema capture**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -25,7 +25,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - source index -> exported index: **1:1**
 - semantic skeleton collapse: **0**
 - RDR-FULL YDR succeeds
-- target-species animation selection remains correct
+- selected target-deer animation remains correct
 - RSC8 decoder remains healthy
 
 ### Top-4 skin constraint
@@ -39,13 +39,14 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ```text
 selected = pack:/mammal_q5@deer@0_1.anim
+sourceYcd = amb_creature_mammal@world_deer_tree_rub@walk_exit.ycd
 TargetAnimalMatch = true
 Decode probe = 48/48 finite
 LocomotionCandidateReady = true
 ReadyForRsc7Bake = false
 ```
 
-The remaining blocker is authoritative metadata mapping to the selected candidate's exact YCD path, not species identity, geometry, skeleton preservation or decoder health.
+The remaining blocker is authoritative metadata mapping to the selected candidate's exact YCD path.
 
 ## Verified metadata anchors
 
@@ -56,7 +57,7 @@ MovementClipSet = NbzbDDA_0xBB22CDED
 MotionTaskDataSetName = deer
 ```
 
-Exact motion-task record:
+Exact DEER motion-task record:
 
 ```text
 Name = DEER
@@ -65,10 +66,12 @@ onFoot.QuadIdleNetworkName = DeerIdles
 onFoot.FallClipSetHash = CLIPSET@CREATURES_MAMMAL@DEER@NORMAL@FALL
 onFoot.IdleClipSets = DEER_TAIL / DEER_LEFT_EAR_IDLES / DEER_RIGHT_EAR_IDLES
 onFoot.EyeIdleClipSetHash = DEER_EYES
+inWater.SwimmingNetworkName = MotionSwimming_Mammal
+inWater.DivingNetworkName = MotionSwimming_Mammal
 inWater.SwimmingClipSetHash = CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE
 ```
 
-Binary/semantic TASK_LOCO evidence:
+TASK_LOCO:
 
 ```text
 deer hash = 0x31E50E10
@@ -76,127 +79,101 @@ FilterSetId = creature_mammal
 Loco__MotionReference[] = present
 ```
 
-Example first-order reference pairs:
-
-```text
-CollectionIdentifier = 0xAA72CC3D
-selector/reference    = 0x1EC01CE0
-
-CollectionIdentifier = 0xB791301D
-selector/reference    = 0x2187B493
-```
-
-The same authoritative TASK_LOCO record exposes gait/motion keys including `idle`, `walk`, `trot`, `canter`, `gallop` and controller groups for walk/jog/run/sprint.
-
-## v0.7.5 — verified real result
+## v0.7.6 — verified real result
 
 The local run completed with `WEIGHT PREFLIGHT SUCCESS`.
 
 ```text
-seeds = 24
-motionKeys = 754
-clipKeys = 11,991
-semanticTargets = 25
-localSelectorHits = 6
-motionScanned = 754
-motionSemanticHits = 0
-clipScanned = 78
-clipSemanticHits = 0
-links = 0
-authoritativeYcd = NO
-ycdMatches = 0
-errors = 0
+seeds=24
+motionKeys=754
+clipKeys=11,991
+semanticTargets=25
+localSelectorHits=6
+derivedSeeds=30
+derivedTopMotion=0
+derivedTopClip=0
+motionScanned=754
+motionSemanticHits=0
+derivedMotionHits=0
+clipScanned=78
+clipSemanticHits=0
+derivedClipHits=2
+motionProfiles=2
+links=0
+authoritativeYcd=NO
+ycdMatches=0
+errors=0
 ```
 
-### What v0.7.5 proves
+### What v0.7.6 proves
 
-Several selector hashes are internal identifiers inside the same TASK_LOCO record:
+The local TASK_LOCO selector traversal works: 30 second-order keys were extracted from real child/motion-type branches.
+
+However, none of those keys resolved to MOTION_SETS top-level keys or semantic values, and none resolved to CLIP_SETS top-level keys.
+
+The only two CLIP_SETS semantic hits were `0x83504C9C`, which is the literal state key `walk`, inside unrelated human wander clip sets. Therefore readable gait hashes such as `walk` are generic state labels rather than the missing creature resource identifier.
+
+Two MOTION_SETS profiles contained a generic `creature` signal, but both had:
 
 ```text
-0x1EC01CE0 -> local TASK_LOCO map keys
-0x2187B493 -> Controllers key
-0x4F485502 -> local normal-state hash
-0x86E63FC0 -> nested local map key
+clipKeyIntersections = 0
+firstOrderHits = 0
+derivedHits = 0
 ```
 
-This strengthens the model:
+Detailed evidence: [`checkpoints/V0.7.6_PREFLIGHT_RESULT.md`](checkpoints/V0.7.6_PREFLIGHT_RESULT.md).
 
-```text
-DEER TASK_LOCO
-  -> Loco__MotionReference
-  -> local selector/collection graph
-  -> descendant motion/state keys
-  -> next resource layer
-```
-
-### Rejected relation
-
-The verified first-order hashes and the Ped `MovementClipSet=0xBB22CDED` semantic target did **not** occur inside the semantic values of all 754 MOTION_SETS entries or the 78 bounded target-deer CLIP_SETS entries.
-
-So the tested relationship is rejected:
-
-```text
-first-order TASK_LOCO reference hash
-  != direct MOTION_SETS semantic value
-  != direct target-deer CLIP_SETS semantic value
-```
-
-No DataBag/archive/decoder error occurred; the result is a relationship-model negative result with `errors=0`.
-
-Detailed evidence: [`checkpoints/V0.7.5_PREFLIGHT_RESULT.md`](checkpoints/V0.7.5_PREFLIGHT_RESULT.md).
-
-## Current source checkpoint — v0.7.6-alpha
+## Current source checkpoint — v0.7.7-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.6 follows the now-proven local selector graph one step deeper:
-
-- collect descendant `Key` hashes under exact local selector branches;
-- separately collect TASK_LOCO motion-type/gait map keys;
-- test derived hashes against MOTION_SETS and CLIP_SETS top-level keys;
-- search all MOTION_SETS semantic values for derived hashes;
-- search target-deer CLIP_SETS semantic values for derived hashes;
-- rank real MOTION_SETS entries by deer/mammal/creature/gait text and exact CLIP_SETS key intersections;
-- persist derived seeds and motion profiles in the animation JSON report;
-- keep all derived/second-order results **diagnostic-only** in this checkpoint.
-
-Expected new diagnostics:
+v0.7.7 pivots away from generic gait hashes and follows the other authoritative edge from `motiontaskdata.meta`:
 
 ```text
-[RDR-ANIM] movement-xref-derived ...
-[RDR-ANIM] movement-xref-derived-top ...
-[RDR-ANIM] movement-xref-derived-semantic-hit ...
-[RDR-ANIM] movement-xref-motion-profile ...
-[RDR-ANIM] Movement reference xref result: ...
+DeerIdles
+MotionSwimming_Mammal
+DEER_ON_FOOT
 ```
 
-New xref summary fields:
+It:
+
+- computes exact Jenk hashes for these network/type identifiers;
+- enumerates enabled DataFileMgr families and paths that look like network/loco/graph/state/blend/move resources;
+- records exact direct file/path/name/hash matches;
+- DataBag-decodes a bounded set of relevant resources and searches semantic values for exact network string/hash hits;
+- records entry key, field paths and bounded semantic context for each hit;
+- persists `SignalScalars` and bounded `SemanticScalars` for the ranked `creature` MOTION_SETS profiles;
+- keeps all network results diagnostic-only.
+
+Expected diagnostics:
 
 ```text
-derivedSeeds
-derivedTopMotion
-derivedTopClip
-derivedMotionHits
-derivedClipHits
-motionProfiles
+[RDR-ANIM] Motion network probe:
+[RDR-ANIM] movement-network-token ...
+[RDR-ANIM] movement-network-type ...
+[RDR-ANIM] movement-network-direct ...
+[RDR-ANIM] movement-network-hit ...
+[RDR-ANIM] Motion network result: ...
+[RDR-ANIM] movement-xref-motion-profile-detail ...
+[RDR-ANIM] Summary: ...
 ```
 
 Build kit SHA-256:
 
-`f4b0ecde3c9c8087a2977cb6e3e42cd57d62d6da6f46fa805af2f76415c6d204`
+`dd811ddc61fd7aa654e340b522c2cbf0528b163f699a01e55735c69cf60b60a9`
 
 Source patch SHA-256:
 
-`54db67f9092eb92dd479a92a577df9f9acb2dc7fce36321bba5f06058aba4f8c`
+`522ed7b432a2e06f1b765ac285518bb3746e046fc18893d1d51fac37cc580080`
 
-Snapshot: `snapshots/v0.7.6-alpha/README.md`.
+Snapshot: `snapshots/v0.7.7-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.6 locally and run the same Golden Deer preflight.
+Build v0.7.7 against the local CodeX tree and run the same Golden Deer preflight.
 
 Decision rule:
 
-- if derived exact intersections appear, inspect the exact metadata field/entry meaning before promoting any edge;
-- if all derived intersections remain zero, stop direct hash-matching experiments and decode the collection/selector relationship itself;
-- do not start production RSC7 YCD bake until a deterministic authoritative chain is established.
+- if `DeerIdles` or `MotionSwimming_Mammal` resolves inside a concrete data-file family, decode that exact schema and follow its references;
+- if no network hit exists, use `movement-xref-motion-profile-detail` to decode the actual `creature` MOTION_SETS field structure;
+- do not open production RSC7 YCD bake until a deterministic authoritative chain reaches the exact selected YCD.
