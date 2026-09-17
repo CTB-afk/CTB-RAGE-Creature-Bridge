@@ -123,6 +123,37 @@ Detailed evidence: `docs/checkpoints/V0.6.8_PREFLIGHT_RESULT.md`.
 **Result:** **PENDING VALIDATION**  
 **Evidence:** build kit created; SHA-256 `3c6b26037fded4bcf591b2950b4f063ca976261cd5bad6f08874563caaa3fd82`; snapshot documented in `snapshots/v0.6.9-alpha/README.md`.  
 **What this is intended to prove:** which exact metadata resource/container/parser owns `MovementClipSet` / `MotionTaskDataSetName=deer`, so the next resolver can load the correct table instead of guessing a physical hash.  
-**Failure reason / uncertainty:** not yet compiled or preflight-tested on the owner's local CodeX tree.  
+**Failure reason / uncertainty:** source checkpoint only at this point.  
 **Unaffected proven work:** all v0.6.8/v0.6.7 RDR-FULL, species-selection and decoder evidence.  
-**Next action:** build v0.6.9, run the same deer preflight, and capture `movement-meta-type`, `movement-meta-entry`, `movement-parser-type`, and `movement-manager-method` diagnostics.
+**Next action:** build v0.6.9 and run the same real deer preflight.
+
+---
+
+## 2026-09-17 — v0.6.9-alpha real deer preflight
+
+**Checkpoint / version:** `v0.6.9-alpha`  
+**Area:** CodeX movement metadata / clip-set container discovery  
+**Action:** Run v0.6.9 introspection against the owner's real local CodeX / RDR2 / GTA V environment.  
+**Result:** **SUCCESS FOR METADATA-CONTAINER DISCOVERY; RSC7 BAKE STILL BLOCKED**  
+**Evidence:** `WEIGHT PREFLIGHT SUCCESS`; `enabledTypes=256`, `interestingTypes=12`; exact registered resources surfaced: `CLIP_SETS_FILE -> update_4.rpf\x64\data\anim\clip_sets\clip_sets.ymt`, `MOTION_SETS_FILE -> update_4.rpf\x64\data\anim\motion_sets\motion_sets.ymt`, `MOTION_TASK_DATA_FILE -> update_1.rpf\common\data\motiontaskdata.meta`, and `TASK_LOCO_FILE -> update_4.rpf\x64\data\loco\collections\archetypes\animal.ymt`. `MotionTaskDataSetName=deer` hashed to `0x31E50E10`.  
+**What this proves:** the movement system is represented by concrete registered metadata resources; the next resolver should inspect decoded metadata content instead of guessing another direct hash-to-YCD relation. CodeX exposes `GetFileData`, `GetFileUTF8Text`, `GetFileXml` and generic `LoadMetaNode<T>` for this work.  
+**Failure reason / uncertainty:** no dedicated movement/clip-set parser CLR type was discovered by name (`MovementMetadataParserTypes=[]`), and the authoritative `MovementClipSet/MotionTaskDataSet -> selected deer YCD` edge is still not proven.  
+**Unaffected proven work:** RDR-FULL remains 311 bones / 9,052 vertices; selected animation remains `pack:/mammal_q5@deer@0_1.anim`; target species remains correct; decoder remains 48/48 finite.  
+**Gate status:** `targetMatch=YES`; `decodeProbe=YES`; `LocomotionCandidateReady=YES`; `ReadyForRsc7Bake=NO`.  
+**Next action:** load and inspect decoded XML/meta contents of the effective `clip_sets.ymt`, `motion_sets.ymt`, `motiontaskdata.meta` and `animal.ymt` resources and reconstruct the authoritative movement relationship.
+
+Detailed evidence: `docs/checkpoints/V0.6.9_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-17 — v0.7.0-alpha source checkpoint
+
+**Checkpoint / version:** `v0.7.0-alpha`  
+**Area:** decoded movement metadata content graph  
+**Action:** Add a bounded CodeX metadata-content probe using `GetFileXml` with `GetFileUTF8Text` fallback. Search the effective movement resources for the exact MovementClipSet forms, `MotionTaskDataSetName=deer` / `0x31E50E10`, deer/animal context and discovered target deer YCD names, while recording XML node/parent context.  
+**Result:** **PENDING VALIDATION**  
+**Evidence:** build kit created; SHA-256 `90d4119b0ec64afe162a7c88364a7a9b9aa228d65feb0437d22e34208cb8b31b`; snapshot documented in `snapshots/v0.7.0-alpha/README.md`.  
+**What this is intended to prove:** whether the registered metadata content exposes a deterministic graph from the ped's movement identifiers to the real deer locomotion dictionaries/YCDs.  
+**Failure reason / uncertainty:** not yet compiled or run against the owner's local CodeX tree; XML/meta schemas may require another decoding step if CodeX materialization does not expose the relevant nodes directly.  
+**Unaffected proven work:** all v0.6.9 and earlier RDR-FULL, species-selection and decoder evidence remains valid. Production RSC7 bake remains intentionally blocked.  
+**Next action:** build v0.7.0, run the same Golden Deer preflight, and inspect `movement-xml`, `movement-xml-hit`, `movement-xml-error`, `Movement metadata content result`, and final summary diagnostics.
