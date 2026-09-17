@@ -81,14 +81,31 @@ Detailed evidence: `docs/checkpoints/V0.6.6_PREFLIGHT_RESULT.md`.
 
 ---
 
-## 2026-09-17 — v0.6.7-alpha source checkpoint
+## 2026-09-17 — v0.6.7-alpha real deer preflight
 
 **Checkpoint / version:** `v0.6.7-alpha`  
 **Area:** target-species locomotion ranking  
-**Action:** Add explicit `TargetAnimalMatch` handling so deer/buck/doe identity outranks generic mammal/dog/badger locomotion candidates.  
+**Action:** Validate the new target-species lock against the owner's real RDR2/GTA V installs.  
+**Result:** **SUCCESS FOR SPECIES/DECODER GATE; RSC7 BAKE STILL BLOCKED**  
+**Evidence:** preflight ended with `WEIGHT PREFLIGHT SUCCESS`; top locomotion YCDs reported `target=YES`; selected `pack:/mammal_q5@deer@0_1.anim` from `amb_creature_mammal@world_deer_tree_rub@walk_exit.ycd`; `TargetAnimalMatch=YES`; 43 unique bone IDs, 41 matched, 2 missing, skeleton coverage ~0.95349; decode probe 48/48 finite.  
+**What this proves:** the v0.6.6 dog-selection bug is fixed. The final selected animation is now deer-specific and the real RSC8 decoder remains healthy.  
+**Failure reason / uncertainty:** the selected deer source is still discovered heuristically from ambient movement content. `MovementClipSet=NbzbDDA_0xBB22CDED` has not yet been resolved to an authoritative source relationship.  
+**Unaffected proven work:** 311->311 RDR-FULL skeleton, 9,052 vertices, semanticCollapse=0, measured top-4 skin loss, YDR serialization, animation decode path.  
+**Gate status:** `DecoderReady=YES`; `LocomotionCandidateReady=YES`; `TargetAnimalMatch=YES`; `ReadyForRsc7Bake=NO`.  
+**Next action:** resolve the MovementClipSet hash and determine whether it points directly or indirectly to the selected true deer locomotion graph.
+
+Detailed evidence: `docs/checkpoints/V0.6.7_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-17 — v0.6.8-alpha source checkpoint
+
+**Checkpoint / version:** `v0.6.8-alpha`  
+**Area:** authoritative MovementClipSet resolution  
+**Action:** Add a bounded resolver/probe for `MovementClipSet=NbzbDDA_0xBB22CDED`, including archive/stream hash lookup, target-deer YCD internal hash inspection, and a bounded CodeX `EnabledDataFiles` hash search when direct resolution fails.  
 **Result:** **PENDING VALIDATION**  
-**Evidence:** source/build kit created; SHA-256 `fc114be824517bfd588ce744421a428cef32e843340adb83e37626bc0de5cf5e`; snapshot documented in `snapshots/v0.6.7-alpha/README.md`.  
-**What this is intended to prove:** the final locomotion candidate for `A_C_Deer_01` must be deer/buck/doe, while non-target animals remain diagnostic only.  
+**Evidence:** build kit created; SHA-256 `40b9054045cff3dd4922a0bcff3feadf81cd69d7a7341c68dcd68b585362026c`; snapshot documented in `snapshots/v0.6.8-alpha/README.md`.  
+**What this is intended to prove:** whether `0xBB22CDED` has a deterministic RDR2/CodeX edge to a locomotion resource/YCD and whether that edge can become the authoritative gate for the first RSC7 YCD bake.  
 **Failure reason / uncertainty:** not yet compiled or preflight-tested on the owner's local CodeX tree.  
-**Unaffected proven work:** all v0.6.6/v0.6.5 geometry and decoder evidence remains valid.  
-**Next action:** build `v0.6.7-alpha`, run the same deer preflight, verify `targetMatch=YES`, confirm the selected source is deer/buck/doe, then resolve `MovementClipSet=NbzbDDA_0xBB22CDED` authoritatively before first production RSC7 YCD bake.
+**Unaffected proven work:** all v0.6.7 target-species and earlier RDR-FULL evidence remains valid.  
+**Next action:** build v0.6.8, run the same deer preflight, and inspect the new `MovementClipSet probe/result`, `movement-direct`, `movement-ycd`, and `movement-datafile` diagnostics.
