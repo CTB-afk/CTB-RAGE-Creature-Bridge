@@ -114,12 +114,29 @@ Detailed evidence: `docs/checkpoints/V0.7.1_PREFLIGHT_RESULT.md`.
 
 ---
 
-## 2026-09-17 — v0.7.2-alpha source checkpoint
+## 2026-09-17 — v0.7.2-alpha real deer preflight
 
 **Area:** binary DataBag entry-context reconstruction  
-**Action:** parse the top-level DataBag index from v0.7.1 hits; reopen each exact entry; flatten bounded public scalar sibling values without the previous hash/name-only filter; correlate `DEER_ON_FOOT`, `DeerIdles`, exact deer clip-set identifiers and known target-deer locomotion YCD names.  
+**Result:** **PARTIAL SUCCESS — REAL FWCLIPSET + TASK_LOCO STRUCTURE RECOVERED; BAKE BLOCKED**  
+**Evidence:** `WEIGHT PREFLIGHT SUCCESS`; entry-context result `probed=15, contexts=15, highSignal=3, errors=0`; selected deer animation remained target=YES and decoder remained 48/48 finite.  
+**High-signal CLIP_SETS entries:** indices `1831`, `1921`, and `2476` correlate exactly with known deer grazing-wander walk-enter/walk-exit YCD names. Each decoded entry contains an `Item` of class `fwClipSet` with nine schema entries.  
+**TASK_LOCO evidence:** decoded animal-loco entries `40` and `68` contain `MotionTaskDataSetName=deer` (`0x31E50E10`), `FilterSetId=creature_mammal`, `MotionTypes` arrays, and a struct-array field typed `Loco__MotionReference`. Entry `68` has a `FallbackName` pointing to the name/hash used by entry `40`, proving a fallback/inheritance relationship between two deer loco records.  
+**What this proves:** the authoritative DEER motion-task chain now reaches real binary animal-locomotion structures and real `fwClipSet` objects. The remaining problem is semantic child-field extraction, not file access or YMT decoding.  
+**Failure reason / uncertainty:** the generic reflection flattener spends its bounded output budget on DataBag `Class/Schema/FieldsLookup/Objects` bookkeeping; it reaches the `Loco__MotionReference[]` declaration and `fwClipSet` class but not the meaningful nested children. `MovementClipSet=0xBB22CDED` still has no exact semantic edge.  
+**Unaffected:** 311-bone RDR-FULL, 9,052 vertices, species lock, decoder.  
+**Gate:** `ReadyForRsc7Bake=NO`.  
+**Next:** semantic DataBag walker that traverses `AllValues` by field name and skips schema bookkeeping.
+
+Detailed evidence: `docs/checkpoints/V0.7.2_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-17 — v0.7.3-alpha source checkpoint
+
+**Area:** semantic `fwClipSet` / `TASK_LOCO` DataBag field decoding  
+**Action:** add a focused semantic walker that follows `AllValues` using resolved field names, descends into real `Value` objects, skips Class/Schema/FieldsLookup/Objects bookkeeping, preserves hash wrappers as string/hash/hex/decimal evidence, and records `SemanticScalars`.  
 **Result:** **PENDING VALIDATION**  
-**Evidence:** build kit created; SHA-256 `b20af9ed3aa057e40cefaa2c3b856a437c7a7468e1b48027b4b4cc4d9ac2e297`; snapshot `snapshots/v0.7.2-alpha/README.md`.  
-**Intended proof:** expose sibling fields around the exact `TASK_LOCO_FILE` and `CLIP_SETS_FILE` entries so the authoritative motion/clip-set -> locomotion resource relationship can be followed rather than guessed.  
-**Unaffected:** all v0.7.1 and earlier proven work. Production RSC7 bake remains intentionally blocked.  
-**Next:** local build + Golden Deer preflight; inspect `movement-entry-context`, `Movement entry context result`, and final summary.
+**Evidence:** build kit created; SHA-256 `2bf03e3ab13cba46171f5c1bf81551531f31354edabf4b6f87a0a21d91105d1d`; source patch SHA-256 `d51d10dfc5b287f465fba288daa752a8bd19af891bbec21c465d628289d7336b`; snapshot `snapshots/v0.7.3-alpha/README.md`.  
+**Intended proof:** expose actual `fwClipSet`, `MotionTypes`, and `Loco__MotionReference` child values and determine whether `0xBB22CDED` or another deterministic deer locomotion reference exists in the semantic graph.  
+**Unaffected:** all v0.7.2 and earlier proven work. Production RSC7 bake remains intentionally blocked.  
+**Next:** local build + Golden Deer preflight; inspect `movement-entry-semantic`, `semanticHighSignal`, `movementSemanticExact`, and final summary.
