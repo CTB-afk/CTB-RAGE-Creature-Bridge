@@ -131,12 +131,28 @@ Detailed evidence: `docs/checkpoints/V0.7.2_PREFLIGHT_RESULT.md`.
 
 ---
 
-## 2026-09-17 — v0.7.3-alpha source checkpoint
+## 2026-09-17 — v0.7.3-alpha real deer preflight
 
-**Area:** semantic `fwClipSet` / `TASK_LOCO` DataBag field decoding  
-**Action:** add a focused semantic walker that follows `AllValues` using resolved field names, descends into real `Value` objects, skips Class/Schema/FieldsLookup/Objects bookkeeping, preserves hash wrappers as string/hash/hex/decimal evidence, and records `SemanticScalars`.  
-**Result:** **PENDING VALIDATION**  
-**Evidence:** build kit created; SHA-256 `2bf03e3ab13cba46171f5c1bf81551531f31354edabf4b6f87a0a21d91105d1d`; source patch SHA-256 `d51d10dfc5b287f465fba288daa752a8bd19af891bbec21c465d628289d7336b`; snapshot `snapshots/v0.7.3-alpha/README.md`.  
-**Intended proof:** expose actual `fwClipSet`, `MotionTypes`, and `Loco__MotionReference` child values and determine whether `0xBB22CDED` or another deterministic deer locomotion reference exists in the semantic graph.  
-**Unaffected:** all v0.7.2 and earlier proven work. Production RSC7 bake remains intentionally blocked.  
-**Next:** local build + Golden Deer preflight; inspect `movement-entry-semantic`, `semanticHighSignal`, `movementSemanticExact`, and final summary.
+**Area:** semantic `fwClipSet` / TASK_LOCO child-field decoding  
+**Result:** **SUCCESS FOR SEMANTIC DECODER / MOTION-REFERENCE DISCOVERY; BAKE BLOCKED**  
+**Evidence:** `WEIGHT PREFLIGHT SUCCESS`; context summary `probed=15, contexts=15, highSignal=4, semanticHighSignal=4, movementSemanticExact=NO, errors=0`; selected `pack:/mammal_q5@deer@0_1.anim`, target=YES, decoder 48/48 finite.  
+**CLIP_SETS proof:** semantic fields now expose real group item keys, `DictId`, `DictionaryIds`, flags, direction and fallback/streaming values. Target deer entries include drinking idle plus grazing-wander `walk_enter` / `walk_exit` dictionaries.  
+**TASK_LOCO proof:** semantic fields expose `deer=0x31E50E10`, `FilterSetId=creature_mammal`, concrete `Loco__MotionReference` `CollectionIdentifier` hashes and paired reference/selector hashes, plus gait/motion keys including `idle`, `walk`, `trot`, `canter`, and `gallop`. Controller groups for walk/jog/run/sprint are also decoded.  
+**What this proves:** semantic child decoding is no longer the blocker. The authoritative deer TASK_LOCO record now supplies concrete metadata-reference hashes that can be followed as graph edges.  
+**Failure / remaining gate:** `MovementClipSet=0xBB22CDED` still has no exact semantic occurrence (`movementSemanticExact=NO`), and the TASK_LOCO reference hashes have not yet been cross-linked to MOTION_SETS/CLIP_SETS keys. `ReadyForRsc7Bake=NO` remains correct.  
+**Unaffected:** 311-bone RDR-FULL, 9,052 vertices, species lock, RSC8 decoder.  
+**Next:** exact reference-hash cross-link resolver.
+
+Detailed evidence: `docs/checkpoints/V0.7.3_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-17 — v0.7.4-alpha source checkpoint
+
+**Area:** authoritative TASK_LOCO -> MOTION_SETS -> CLIP_SETS cross-link resolver  
+**Action:** extract `CollectionIdentifier` and paired selector hashes from verified deer `Loco__MotionReference` records; index exact top-level keys in `MOTION_SETS_FILE` and `CLIP_SETS_FILE`; follow exact hash intersections; correlate resolved clip sets to real target-deer locomotion YCDs.  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Evidence:** build kit SHA-256 `34c26b3993ad4d207e090f83b1920ccbc9f5fcabbbaf98e5019811ff0fc464ec`; source patch SHA-256 `40d12b8bd0775a6fd0d8effb30ce74f220de2f137e477dd169e041adfe59f501`; snapshot `snapshots/v0.7.4-alpha/README.md`.  
+**Safety gate:** the new authority route can set `ReadyForRsc7Bake=YES` only when the deterministic metadata chain resolves to the selected candidate's **exact YCD path**. Otherwise it remains false.  
+**Source review:** delimiter/lexer structure checked; no claim of CodeX compile success until the owner's local build runs.  
+**Next:** local build + Golden Deer preflight; inspect `movement-xref-seed`, `movement-xref-index`, `movement-xref-link`, `Movement reference xref result`, and final summary.
