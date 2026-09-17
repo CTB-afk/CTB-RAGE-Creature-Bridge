@@ -25,12 +25,6 @@ namespace CodeX.Games.CreatureBridge.Geometry
             for (var i = 0; i < paletteTags.Length; i++)
             {
                 var tag = paletteTags[i];
-
-                // CodeX's native RSC8 drawable rig builder resolves missing BoneMapping entries
-                // to bone index 0. In real RDR2 metaped fragments we have observed a one-entry
-                // palette containing 0x0000, which represents this root/default binding case.
-                // Keep the bridge conservative: only the explicit zero tag gets this fallback;
-                // a missing non-zero tag is still treated as data we do not understand safely.
                 if (tag == 0)
                 {
                     paletteToSkeleton[i] = 0;
@@ -42,16 +36,31 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 paletteToSkeleton[i] = bone.Index;
             }
 
+            var weightSets = VertexSkinAccessor.CountSemanticOccurrences(geometry, VertexSkinAccessor.BlendWeightsSemantic);
+            var indexSets = VertexSkinAccessor.CountSemanticOccurrences(geometry, VertexSkinAccessor.BlendIndicesSemantic);
+            if (weightSets == 0)
+                throw new InvalidOperationException("RDR2 skinned geometry has no BLENDWEIGHTS semantic.");
+            if (indexSets == 0)
+                throw new InvalidOperationException("RDR2 skinned geometry has no BLENDINDICES semantic.");
+            if (weightSets != indexSets)
+                throw new InvalidOperationException(
+                    $"RDR2 skin set mismatch: {weightSets} BLENDWEIGHTS set(s), {indexSets} BLENDINDICES set(s).");
+            if (weightSets > 4)
+                throw new NotSupportedException($"RDR2 geometry exposes {weightSets} skin sets; expected at most 4.");
+
             var result = new List<SkinVertexIR>(geometry.VertexCount);
             for (var v = 0; v < geometry.VertexCount; v++)
             {
-                var weights = VertexSkinAccessor.ReadWeights(geometry, v);
-                var indices = VertexSkinAccessor.ReadIndices(geometry, v);
                 var vertex = new SkinVertexIR { VertexIndex = v };
-                AddInfluence(vertex, indices.X, weights.X, paletteToSkeleton);
-                AddInfluence(vertex, indices.Y, weights.Y, paletteToSkeleton);
-                AddInfluence(vertex, indices.Z, weights.Z, paletteToSkeleton);
-                AddInfluence(vertex, indices.W, weights.W, paletteToSkeleton);
+                for (var set = 0; set < weightSets; set++)
+                {
+                    var weights = VertexSkinAccessor.ReadWeights(geometry, v, set);
+                    var indices = VertexSkinAccessor.ReadIndices(geometry, v, set);
+                    AddInfluence(vertex, indices.X, weights.X, paletteToSkeleton);
+                    AddInfluence(vertex, indices.Y, weights.Y, paletteToSkeleton);
+                    AddInfluence(vertex, indices.Z, weights.Z, paletteToSkeleton);
+                    AddInfluence(vertex, indices.W, weights.W, paletteToSkeleton);
+                }
                 result.Add(vertex);
             }
             return result;
