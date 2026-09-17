@@ -4,6 +4,35 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
+
+## v0.7.12-alpha — exact MovementClipSet fwClipSet expansion — pending validation
+
+- Built from the verified v0.7.11 result.
+- Raised the authoritative CLIP_SETS scan budget from 28,000 to 40,000 so exact entry 28,062 is inside the resolver window.
+- Deep-expand only the exact Ped `MovementClipSet=0xBB22CDED` fwClipSet entry.
+- Persist exact movement entry index/key and semantic scalar count.
+- Reuse existing exact `fwClipSet -> DictionaryId / Groups.DictId -> YCD` resolution.
+- Preserve verified TASK_LOCO -> motions collection graph.
+- Preserve the final production bake gate.
+
+Build kit SHA-256: `4801addcc2e087315a02113278a5a8617588519e4cbf67eeeae4b3ee3a5c0b3e`  
+Source patch SHA-256: `285e8aebb207a40dc3d20641353fb9c82cb65116d9316816ab41d6d5da314ca8`
+
+Snapshot: `snapshots/v0.7.12-alpha/README.md`.
+
+## v0.7.11-alpha — authoritative TASK_LOCO -> motions collection graph — verified preflight / major partial success
+
+- Real local build and Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL skeleton and 48/48 finite decoder.
+- Graph result: `taskEntries=2, seeds=14, motionsIndex=1,600, exactMatches=9, motionDefs=47, movementUses=12, clipRefs=29, clipKeyLinks=15, motionSetRefs=8, motionSetKeyLinks=4, errors=0`.
+- Exact normal deer chain: TASK_LOCO `0xC780FE33` -> `motions.ymt` entry 1277 -> 16 motions -> 11/11 exact CLIP_SETS key links.
+- Exact MotionSet `0x97F5DD77` resolves to MOTION_SETS entry 440.
+- Corrected the v0.7.10 bounded-scan conclusion: `MovementClipSet=0xBB22CDED` **is** an exact top-level CLIP_SETS key at entry 28,062.
+- The same movement ClipSet is used in exact deer idle/slope-idle Base/Variant branches.
+- Production bake remains blocked pending exact movement fwClipSet -> authoritative YCD resolution.
+
+Detailed evidence: `docs/checkpoints/V0.7.11_PREFLIGHT_RESULT.md`.
+
 ## v0.7.11-alpha — authoritative TASK_LOCO -> motions collection graph — pending validation
 
 - Built from the verified v0.7.10 result.
