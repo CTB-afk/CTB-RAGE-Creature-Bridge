@@ -2,6 +2,7 @@ using CodeX.Core.Engine;
 using CodeX.Core.Utilities;
 using CodeX.Games.CreatureBridge.Adapters;
 using CodeX.Games.CreatureBridge.IR;
+using CodeX.Games.RDR2;
 using CodeX.Games.RDR2.Prefabs;
 using CodeX.Games.RDR2.RPF8;
 using CodeX.Games.RDR2.RSC8;
@@ -13,13 +14,57 @@ using System.Linq;
 namespace CodeX.Games.CreatureBridge.Geometry
 {
     /// <summary>
-    /// Resolves a logical RDR2 ped/animal from PED_METADATA_FILE + MetaPed YMT data,
-    /// then lets CodeX assemble the actual visible outfit drawables into one Piece.
-    /// This follows the same path as RDR2Peds/RDR2Ped instead of treating the
-    /// meta_base_*.yft skeleton carrier as the complete visual model.
+    /// Resolves the real RDR2 MetaPed assembly:
+    /// PED_METADATA_FILE -> logical ped -> FragName -> MetaPed YMT -> outfit explicitAssets
+    /// -> AssetOwnerMap -> YDD/YTD/YLD -> assembled visible Piece.
     /// </summary>
     public sealed class Rdr2MetaPedAssemblyResolver
     {
+        public Rdr2MetaPedAssemblyResult ResolveFromGameFolder(
+            string gameFolder,
+            string seedPath,
+            string creatureId,
+            Action<string> log = null)
+        {
+            var game = new RDR2Game { GameFolder = NormalizeFolder(gameFolder) };
+            if (!game.CheckGameFolder(game.GameFolder))
+                throw new DirectoryNotFoundException($"RDR2 installation was not valid: {game.GameFolder}");
+
+            var manager = (Rpf8FileManager)game.CreateFileManager();
+            if (!manager.Init())
+                throw new InvalidOperationException("CodeX could not initialise RDR2 archive support for MetaPed assembly.");
+
+            var rootArchives = Directory
+                .EnumerateFiles(manager.Folder, "*.rpf", SearchOption.AllDirectories)
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            log?.Invoke($"[METAPED] Re-indexing {rootArchives.Length:N0} RDR2 archives for metadata relationship graph...");
+            manager.Clear();
+            manager.InitArchives(rootArchives);
+            BuildEntryIndex(manager);
+
+            var seed = manager.EntryDict.Values
+                .OfType<GameArchiveFileInfo>()
+                .FirstOrDefault(x => string.Equals(
+                    NormalizeArchivePath(x.Path),
+                    NormalizeArchivePath(seedPath),
+                    StringComparison.OrdinalIgnoreCase));
+
+            if (seed == null)
+            {
+                var seedName = Path.GetFileName(seedPath);
+                seed = manager.EntryDict.Values
+                    .OfType<GameArchiveFileInfo>()
+                    .FirstOrDefault(x => string.Equals(x.Name, seedName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (seed == null)
+                throw new InvalidOperationException($"Could not re-locate seed '{seedPath}' in the RDR2 archive index.");
+
+            return Resolve(manager, seed, creatureId, log);
+        }
+
         public Rdr2MetaPedAssemblyResult Resolve(
             Rpf8FileManager manager,
             GameArchiveFileInfo seedFile,
@@ -115,13 +160,40 @@ namespace CodeX.Games.CreatureBridge.Geometry
             if (dfm?.EnabledDataFiles != null && dfm.StreamEntries != null && dfm.AssetOwnerMap != null)
                 return;
 
-            log?.Invoke("[METAPED] Initialising RDR2 DataFileMgr for YMT/YTYP/stream relationship resolution...");
+            log?.Invoke("[METAPED] Initialising RDR2 DataFileMgr (YMT/YTYP/stream/asset-owner indexes)...");
             dfm = new Rpf8DataFileMgr(manager);
             manager.DataFileMgr = dfm;
             dfm.Init();
 
             if (dfm.EnabledDataFiles == null || dfm.StreamEntries == null)
                 throw new InvalidOperationException("RDR2 DataFileMgr did not initialise metadata/stream indexes.");
+        }
+
+        private static void BuildEntryIndex(FileManager manager)
+        {
+            manager.EntryDict.Clear();
+            if (manager.AllArchives == null) return;
+            foreach (var archive in manager.AllArchives)
+            {
+                if (archive?.AllEntries == null) continue;
+                foreach (var entry in archive.AllEntries)
+                {
+                    if (entry is not GameArchiveFileInfo file) continue;
+                    if (string.IsNullOrWhiteSpace(file.PathLower)) continue;
+                    manager.EntryDict[file.PathLower] = file;
+                }
+            }
+        }
+
+        private static string NormalizeFolder(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return path;
+            return Path.GetFullPath(path.Trim().Trim('"')).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+
+        private static string NormalizeArchivePath(string path)
+        {
+            return (path ?? string.Empty).Replace('/', '\\').TrimStart('\\').ToLowerInvariant();
         }
 
         private static bool ContainsCreatureToken(string value, string creatureId)
@@ -204,8 +276,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 item.NormalOwnerPath = ResolveOwnerPath(manager, asset.normal, Rpf8FileExt.ytd);
                 item.MaterialOwnerPath = ResolveOwnerPath(manager, asset.material, Rpf8FileExt.ytd);
                 item.PaletteOwnerPath = ResolveOwnerPath(manager, asset.palette, Rpf8FileExt.ytd);
-                result.TextureReferences += CountNonEmpty(
-                    asset.albedo, asset.normal, asset.material, asset.palette);
+                result.TextureReferences += CountNonEmpty(asset.albedo, asset.normal, asset.material, asset.palette);
 
                 item.ClothPath = ResolveDirectPath(manager, asset.drawable, Rpf8FileExt.yld);
                 if (!string.IsNullOrWhiteSpace(item.ClothPath)) result.ClothReferences++;
@@ -233,7 +304,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 return ResolveDirectPath(manager, assetName, extension);
 
             var owner = ownerEntry.owner;
-            if (owner == 0) owner = hash;
+            if (owner.Hash == 0) owner = hash;
             var entry = dfm.TryGetStreamEntry(owner, extension);
             return entry?.Path;
         }
