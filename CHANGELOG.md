@@ -2,6 +2,8 @@
 
 All versions are research/alpha checkpoints. "Verified" means a real build/test result was observed from the owner's local environment; source packages can exist before verification.
 
+For the full project history, see `docs/RESEARCH_LOG.md`. For the complete implementation plan, see `docs/PROJECT_MASTER_PLAN.md`.
+
 ## v0.6.6-alpha — locomotion discovery — pending validation
 
 - Continue from v0.6.5 hash/CS1628 fixes.
@@ -19,18 +21,25 @@ All versions are research/alpha checkpoints. "Verified" means a real build/test 
 
 - Fix CS1628 caused by capturing an `out` parameter inside LINQ.
 - Preserve exact/fallback animation hash-resolution logic.
-- Verified local build/preflight progressed past the compile blocker.
+- Verified local build/preflight progressed past the v0.6.4 compile blocker.
+- Important remaining issue: a fallback source can still be valid/decodable but belong to synchronized interaction choreography instead of general deer locomotion.
 
-## v0.6.4-alpha
+## v0.6.4-alpha — compile blocker observed locally
 
 - Parse authoritative hash from CodeX/Jenkins collision labels such as `xkRBgQA_0x322DBB3B`.
 - Try exact DataFile stream hash, then RPF FileHash/name resolution.
 - Make ranked YCD fallback diagnostic only.
 - Prefer animal/mammal/quadruped animation candidates and reject human/biped candidates.
+- Local build exposed `CS1628` in `Rdr2AnimationDiscoveryProbe.cs`: `requestedHash` (`out` parameter) was captured inside a LINQ/lambda expression.
+- Superseded by the v0.6.5 compile fix.
 
-## v0.6.3-alpha
+## v0.6.3-alpha — verified animation decoder proof
 
 - Fix ambiguous `Math.Max(int, ushort)` animation sequence-size compile errors by normalizing the sequence size to `int`.
+- Resolve and inspect `mech_skin@deer@pickup_body@lt.ycd`.
+- Enumerate deer `mammal_q5` and human `biped_q5` tracks from the interaction dictionary.
+- Decoder probe returned 18/18 finite samples.
+- Research lesson: decoder success and zero missing skeleton tags do not prove that the selected track is the correct deer locomotion actor/motion.
 
 ## v0.6.2-alpha — RDR animation discovery
 
@@ -45,12 +54,14 @@ All versions are research/alpha checkpoints. "Verified" means a real build/test 
 - Preserve full assembled 311-bone deer skeleton.
 - Produce source/exported skeleton map.
 - Record top-4 skin influence quality loss.
+- RDR-FULL candidate opens in CodeWalker.
 
 ## v0.5.8–v0.5.9 — Hybrid research path
 
 - Combine GTA host base with weighted RDR extras and parent closure.
 - Eliminate semantic collapse in the experiment.
 - Record increased top-4 influence loss.
+- Keep Hybrid as a comparison/fallback experiment rather than the preferred architecture.
 
 ## v0.5.7 — first serialized GTA YDR
 
@@ -76,6 +87,7 @@ All versions are research/alpha checkpoints. "Verified" means a real build/test 
 
 - Move from heuristic deer fragment selection to logical ped metadata/MetaPed relationship resolution.
 - Resolve explicit assets/YDD ownership for the visible deer.
+- Reproduce the correct CodeX archive/DataFileMgr initialization sequence required by `RDR2Peds`.
 
 ## v0.4.6 — indexed skin semantics
 
@@ -84,6 +96,7 @@ All versions are research/alpha checkpoints. "Verified" means a real build/test 
 ## v0.4.3 — real deer weight preflight
 
 - Prove skin-weight extraction from live RDR2 data.
+- Important later correction: the 25-vertex seed geometry is a MetaPed base/helper fragment, not the visible deer body.
 
 ## v0.2.x–v0.4.2 — scanner/tester foundation
 
