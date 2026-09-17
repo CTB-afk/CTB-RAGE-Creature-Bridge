@@ -10,11 +10,11 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.7-alpha**
-- v0.7.7 result: **PARTIAL SUCCESS — named motion-network probe completed cleanly; readable DataFile type/path selection did not expose the authoritative network edge**
-- Current source checkpoint: **v0.7.8-alpha — pending local validation**
-- Active area: **exact DEER task-record expansion + global raw enabled-DataFile string/hash scan**
-- Production RSC7 YCD bake: **still blocked intentionally**
+- Latest real preflight run: **v0.7.8-alpha**
+- v0.7.8 result: **PARTIAL SUCCESS — deterministic DEER motion-task clip-set hashes resolved downstream into CLIP_SETS_FILE; bake still blocked**
+- Current source checkpoint: **v0.7.9-alpha — pending local validation**
+- Active area: **Ped MovementClipSet raw/CLIP_SETS resolution + exact fwClipSet -> DictionaryId -> YCD chain**
+- Production RSC7 YCD bake: **still blocked until the exact MovementClipSet chain reaches the selected candidate YCD**
 
 ## Golden Deer — stable proven state
 
@@ -25,7 +25,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - source index -> exported index: **1:1**
 - semantic skeleton collapse: **0**
 - RDR-FULL YDR succeeds
-- selected target-deer animation remains correct
+- target-species animation selection remains correct
 - RSC8 decoder remains healthy
 
 ### Top-4 skin constraint
@@ -46,11 +46,9 @@ LocomotionCandidateReady = true
 ReadyForRsc7Bake = false
 ```
 
-The remaining blocker is authoritative metadata mapping to the selected candidate's exact YCD path.
+The remaining blocker is still authoritative metadata mapping to the selected candidate's exact YCD path.
 
-## Verified metadata anchors
-
-Ped metadata:
+## Verified Ped / task anchors
 
 ```text
 MovementClipSet = NbzbDDA_0xBB22CDED
@@ -62,119 +60,134 @@ Exact DEER motion-task record:
 ```text
 Name = DEER
 onFoot.Type = DEER_ON_FOOT
-onFoot.QuadIdleNetworkName = DeerIdles
 onFoot.FallClipSetHash = CLIPSET@CREATURES_MAMMAL@DEER@NORMAL@FALL
+onFoot.QuadIdleNetworkName = DeerIdles
 onFoot.IdleClipSets = DEER_TAIL / DEER_LEFT_EAR_IDLES / DEER_RIGHT_EAR_IDLES
 onFoot.EyeIdleClipSetHash = DEER_EYES
 inWater.SwimmingNetworkName = MotionSwimming_Mammal
 inWater.DivingNetworkName = MotionSwimming_Mammal
 inWater.SwimmingClipSetHash = CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE
+inWater.SwimmingClipSetBaseHash = CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE@BASE
 ```
 
-TASK_LOCO:
+Exact PED task record:
 
 ```text
-deer hash = 0x31E50E10
-FilterSetId = creature_mammal
-Loco__MotionReference[] = present
+Name = DEER
+TaskWanderConditionalAnimsGroup = WANDER_DEER
+FleeStyleSets.Base = Deer
+FleeStyleSets.OnMount = Deer
+FleeStyleSets.InVehicle = Deer
 ```
 
-## v0.7.7 — verified real result
+## v0.7.8 — verified real result
 
-The local run completed with `WEIGHT PREFLIGHT SUCCESS` and preserved target deer selection plus 48/48 finite decode.
+The local run completed with `WEIGHT PREFLIGHT SUCCESS`.
 
-Named network tokens:
-
-```text
-DeerIdles              = 0xC9B3D637
-MotionSwimming_Mammal  = 0x7CA58009
-DEER_ON_FOOT           = 0x15B7AC77
-```
-
-Network probe result:
+Global raw scan:
 
 ```text
-tokens=4
-types=4
-files=15
-entries=5,429
-directHits=0
-exactHits=0
+candidates=483
+files=482
+bytes=134,298,561
+skippedLarge=0
+rawHits=12
+downstreamHits=7
+semanticFiles=3
+semanticHits=53
+truncated=NO
 errors=0
 ```
 
-The two previous `creature` MOTION_SETS profiles were fully sampled and are actually:
+Seven exact DEER motion-task clip-set hashes occur downstream in `CLIP_SETS_FILE`:
 
 ```text
-@creatures_reptile@snake@normal
-@creatures_reptile_low_lod@snake@normal
+0x50447387  CLIPSET@CREATURES_MAMMAL@DEER@NORMAL@FALL
+0x4AC356EA  DEER_EYES
+0x5581A2DF  CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE
+0xA272991D  CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE@BASE
+0x6A11C893  DEER_TAIL
+0x529C649D  DEER_LEFT_EAR_IDLES
+0xA6FC2AD9  DEER_RIGHT_EAR_IDLES
 ```
 
-They are therefore rejected as deer-locomotion evidence.
-
-### What v0.7.7 proves
-
-The tested heuristic is not sufficient:
+This proves the deterministic edge:
 
 ```text
-readable network/loco/graph/state DataFile type/path selection
-  -> no exact DeerIdles / MotionSwimming_Mammal / DEER_ON_FOOT semantic hit
+DEER motiontaskdata.meta
+  -> exact clip-set identifier/hash
+  -> CLIP_SETS_FILE / fwClipSet key
 ```
 
-This is a clean relationship-model negative result, not a decoder/archive failure (`errors=0`). Relevant resources may use unresolved DataFile type labels or store identifiers only in raw binary form.
+Semantic examples already recovered:
 
-Detailed evidence: [`checkpoints/V0.7.7_PREFLIGHT_RESULT.md`](checkpoints/V0.7.7_PREFLIGHT_RESULT.md).
+```text
+DEER_EYES
+  -> creatures_mammal@deer@normal@idle@idle_additive@eyes
 
-## Current source checkpoint — v0.7.8-alpha
+DEER_LEFT_EAR_IDLES
+  -> creatures_mammal@deer@normal@idle@idle_additive@ears
+
+DEER_TAIL
+  -> creatures_mammal@deer@normal@idle@idle_additive@tail
+
+CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE
+  -> creatures_mammal@deer@swimming@surface
+
+CLIPSET@CREATURES_MAMMAL@DEER@NORMAL@FALL
+  -> DictionaryId collision hash 0x3624345F
+```
+
+Detailed evidence: [`checkpoints/V0.7.8_PREFLIGHT_RESULT.md`](checkpoints/V0.7.8_PREFLIGHT_RESULT.md).
+
+## Important v0.7.8 omission
+
+The all-DataFile raw scanner did not include the parsed Ped `MovementClipSet=0xBB22CDED` collision hash. Earlier probes tested that value under different hypotheses, but this new proven raw/CLIP_SETS path had not tested it.
+
+## Current source checkpoint — v0.7.9-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.8 removes the readable DataFile type/path assumption:
+v0.7.9:
 
-- capture **all leaf fields** from the exact DEER `MOTION_TASK_DATA_FILE` record;
-- resolve and capture the exact DEER `PED_TASK_DATA_FILE` record;
-- emit high-signal `motion-task-ref` and `ped-task-ref` fields;
-- keep the v0.7.7 semantic network probe and additionally print every candidate file path;
-- enumerate every enabled DataFile entry independent of type/path naming;
-- scan raw bytes for exact authoritative strings and Jenk hashes;
-- include motion-network identifiers plus deer clip-set/task anchors;
-- distinguish source/self hits from downstream hits;
-- DataBag-decode only raw-hit files and record exact field-level semantic context;
-- cap the diagnostic scan at 24,000 candidate files, 64 MiB per file and 1.5 GiB total;
-- keep all new evidence diagnostic-only.
+- adds `MovementClipSet=0xBB22CDED` to the global raw scan using the parsed collision hash directly;
+- adds the Ped ClipDictionary collision hash as a secondary raw diagnostic anchor;
+- indexes `CLIP_SETS_FILE` by exact fwClipSet key hash;
+- follows exact clip-set entries to `DictionaryIds`;
+- resolves DictionaryIds to exact streamed/file-hash/name YCDs, including collision-label dictionary IDs;
+- persists full `AuthoritativeClipSetLinks` in the animation report;
+- permits **only** the exact Ped MovementClipSet branch to set `MovementClipSetAuthoritativeYcd`;
+- preserves the final bake requirement that the authoritative MovementClipSet YCD path equal `SelectedCandidate.SourcePath`.
 
 Expected diagnostics:
 
 ```text
-[RDR-ANIM] motion-task-ref ...
-[RDR-ANIM] ped-task-exact ...
-[RDR-ANIM] ped-task-ref ...
-[RDR-ANIM] movement-network-file ...
-[RDR-ANIM] Global raw metadata probe: ...
-[RDR-ANIM] raw-reference-token ...
-[RDR-ANIM] raw-reference-hit ...
-[RDR-ANIM] raw-reference-semantic ...
-[RDR-ANIM] Global raw metadata result: ...
+[RDR-ANIM] raw-reference-token kind=ped-movement-clipset ...
+[RDR-ANIM] raw-reference-hit ... token=NbzbDDA_0xBB22CDED ...
+[RDR-ANIM] Authoritative clip-set chain probe: ...
+[RDR-ANIM] authoritative-clipset-anchor ...
+[RDR-ANIM] authoritative-clipset-link ...
+[RDR-ANIM] Authoritative clip-set chain result: ...
 [RDR-ANIM] Summary: ...
 ```
 
 Build kit SHA-256:
 
-`8615d1a57e9461cb86ac3727147834110cb424bf1262522687be3c0a69605e2c`
+`6776f6d4b62280d5c35965dde73042316abf6e4dd205502a90388e7bcb91d6c5`
 
 Source patch SHA-256:
 
-`c7d6ef885416811ea6eb0d3de6a0a1e92bb33057dcf56106accb5f4a69b38295`
+`25040bc709d4c9813e21cb893859a545f62d686f734593c896f0670820494b61`
 
-Snapshot: `snapshots/v0.7.8-alpha/README.md`.
+Snapshot: `snapshots/v0.7.9-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.8 against the local CodeX tree and run the same Golden Deer preflight.
+Build v0.7.9 against the local CodeX tree and run the same Golden Deer preflight.
 
 Decision rule:
 
-- source/self hits in `motiontaskdata.meta` or `taskdata.meta` are expected and do not prove a downstream edge;
-- if a downstream raw hit exists, inspect its exact DataBag field context before promoting the relationship;
-- if no downstream hits exist across all enabled DataFiles, stop DataFile hash guessing and move the resolver into the relevant stream/resource family;
-- do not open production RSC7 YCD bake until a deterministic authoritative chain reaches the exact selected YCD.
+- if `0xBB22CDED` appears as an exact `CLIP_SETS_FILE` key and resolves to a dictionary/YCD, inspect that chain first;
+- if its exact YCD equals the selected candidate source path, the existing gate may legitimately become `ReadyForRsc7Bake=YES`;
+- if it resolves to another deer YCD, treat that YCD as the authoritative movement source and integrate/rank its animations next rather than forcing the old heuristic candidate;
+- if `0xBB22CDED` still has no CLIP_SETS/raw hit, retain the proven fall/swim/idle chains as controls and move to the next reference layer without guessing.
