@@ -5,16 +5,17 @@ using System;
 namespace CodeX.Games.CreatureBridge.Geometry
 {
     /// <summary>
-    /// First static geometry bridge. Converts RDR2's engine-normalized vertex buffer into
-    /// GTA V's interleaved RSC7 vertex-buffer representation. Shader translation is handled later.
+    /// Converts RDR2 geometry into GTA V's fixed GTAV1 vertex declaration.
+    /// Vertex semantics are preserved, while storage formats are normalized to
+    /// the representation GTA expects for each semantic.
     /// </summary>
     public class Rdr2ToGtaGeometryConverter
     {
         public Rsc7DrawableGeometry Convert(Rsc8DrawableGeometry source)
         {
             if (source == null) throw new ArgumentNullException(nameof(source));
-            var data = VertexBufferTranscoder.ToInterleaved(source, out var layout);
 
+            var transcode = GtaVertexLayoutAdapter.Convert(source);
             var target = new Rsc7DrawableGeometry
             {
                 ShaderID = source.ShaderID,
@@ -22,14 +23,16 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 BoundingBox = source.BoundingBox,
                 BoundingSphere = source.BoundingSphere,
                 VertexCount = source.VertexCount,
-                VertexStride = layout.Stride,
-                VertexLayout = layout,
-                VertexData = data,
+                VertexStride = transcode.VertexLayout.Stride,
+                VertexLayout = transcode.VertexLayout,
+                VertexData = transcode.VertexData,
                 Indices = source.Indices == null ? null : (ushort[])source.Indices.Clone(),
                 IsSkin = source.IsSkin,
+                NonInterleaved = false,
             };
 
             target.IndexBuffer = new Rsc7Ptr<Rsc7IndexBuffer>(new Rsc7IndexBuffer(target.Indices));
+
             var vertexBuffer = new Rsc7VertexBuffer(
                 target.VertexCount,
                 target.VertexStride,
@@ -37,13 +40,21 @@ namespace CodeX.Games.CreatureBridge.Geometry
                 target.VertexData,
                 target.VertexLayout,
                 Rsc7VertexDeclarationTypes.GTAV1);
+
+            // The generic CodeX Rsc7VertexDeclaration(VertexLayout, type) constructor does
+            // not reliably choose the correct repeated COLOR/TEXCOORD slots for every
+            // engine layout. Use the explicit declaration produced by our semantic adapter.
+            vertexBuffer.Layout = new Rsc7Ptr<Rsc7VertexDeclaration>(transcode.Declaration);
+            target.VertexBuffer = new Rsc7Ptr<Rsc7VertexBuffer>(vertexBuffer);
+
             var roundTripLayout = vertexBuffer.Layout.Item?.GetEngineLayout();
-            if (roundTripLayout == null || roundTripLayout.Formats != target.VertexLayout.Formats ||
+            if (roundTripLayout == null ||
+                roundTripLayout.Formats != target.VertexLayout.Formats ||
                 roundTripLayout.Semantics != target.VertexLayout.Semantics)
             {
-                throw new InvalidOperationException("RDR2 vertex layout cannot be represented exactly by GTA V GTAV1 declaration.");
+                throw new InvalidOperationException("Generated GTA V vertex declaration failed semantic round-trip validation.");
             }
-            target.VertexBuffer = new Rsc7Ptr<Rsc7VertexBuffer>(vertexBuffer);
+
             return target;
         }
     }
