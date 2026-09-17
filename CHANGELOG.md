@@ -4,122 +4,121 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
-## v0.7.8-alpha — global raw metadata reference scan — pending validation
+## v0.7.11-alpha — authoritative TASK_LOCO -> motions collection graph — pending validation
 
-- Built from the real v0.7.7 result.
-- Capture all leaf fields from the exact DEER `MOTION_TASK_DATA_FILE` record.
-- Resolve and capture the exact DEER `PED_TASK_DATA_FILE` record.
-- Emit high-signal `motion-task-ref` and `ped-task-ref` diagnostics for network/clipset/motion/loco/wander/flee/animation/group/style references.
-- Preserve the v0.7.7 semantic network probe and print every candidate file path.
-- Enumerate **all enabled DataFile entries** independent of readable type/path naming.
-- Raw-scan exact authoritative strings plus their Jenk hashes.
-- Distinguish source/self hits from downstream hits.
-- DataBag-decode only raw-hit files and report exact semantic field context.
-- Bound the diagnostic scan to 24,000 candidate files, 64 MiB/file and 1.5 GiB total, with explicit truncation/error metrics.
-- Keep all new evidence diagnostic-only; this checkpoint cannot open `ReadyForRsc7Bake`.
+- Built from the verified v0.7.10 result.
+- Re-open only proven DEER TASK_LOCO entries with a deeper semantic budget.
+- Extract exact `Loco__MotionReference` CollectionIdentifier + selector pairs.
+- Locate `data/loco/collections/motions.ymt` independent of its obfuscated DataFile type.
+- Resolve exact TASK_LOCO CollectionIdentifier -> motions collection keys.
+- Deep-decode per-motion/base/variant `Name`, `Motion`, `MotionSet`, `ClipSet`, `MoveNetwork`, gait values and scores.
+- Record exact uses of Ped `MovementClipSet=0xBB22CDED` inside deer-linked motion collections.
+- Cross-link referenced ClipSet hashes to `CLIP_SETS_FILE` keys and MotionSet hashes to `MOTION_SETS_FILE` keys.
+- Persist structured `LocoCollectionSeeds` and `LocoCollectionGraphEntries`.
+- Diagnostic-only: does not open `ReadyForRsc7Bake`.
 
-Build kit SHA-256:
+Build kit SHA-256: `d59338483d9ed472cfa71a22b38d687e1103c7b0ad8b24149b20c9b906870394`  
+Source patch SHA-256: `f617b73ae009c3558ace6128611abe590c94a6f79f80fb84222b28080c2562c2`
 
-`8615d1a57e9461cb86ac3727147834110cb424bf1262522687be3c0a69605e2c`
+Snapshot: `snapshots/v0.7.11-alpha/README.md`.
 
-Source patch SHA-256:
+## v0.7.10-alpha — CS1628 fix + MovementClipSet relationship correction — verified preflight / partial success
 
-`c7d6ef885416811ea6eb0d3de6a0a1e92bb33057dcf56106accb5f4a69b38295`
+- Fixed v0.7.9 `CS1628` by copying `dictHash` to a normal local before LINQ.
+- Real local build and Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL skeleton and 48/48 finite decoder.
+- Global raw result: `rawHits=17`, `downstreamHits=12`, `semanticFiles=5`, `semanticHits=70`, `errors=0`.
+- Seven DEER task ClipSet controls resolved through exact CLIP_SETS -> DictionaryId -> YCD chains.
+- Proved `MovementClipSet=0xBB22CDED` is not a top-level CLIP_SETS key: it appears as `FallbackId` of CLIP_SETS entry `0x0AC25092` and as child Base/Variant ClipSet fields in `motions.ymt`.
+- Proved exact DEER TASK_LOCO `CollectionIdentifier=0xC780FE33` / selector `normal` has a matching `motions.ymt` top-level collection `0xC780FE33`.
+- Production bake remains blocked.
 
-Snapshot: `snapshots/v0.7.8-alpha/README.md`.
+Detailed evidence: `docs/checkpoints/V0.7.10_PREFLIGHT_RESULT.md`.
+
+## v0.7.9-alpha — authoritative ClipSet chain — compile failed
+
+- Added MovementClipSet to global raw scan and exact ClipSet -> DictionaryId -> YCD resolver.
+- Local build failed before preflight with `CS1628`: an `out` parameter was captured inside a LINQ lambda.
+- Fixed in v0.7.10.
+
+## v0.7.8-alpha — global raw metadata reference scan — verified preflight / partial success
+
+- Exact DEER task and PED task records expanded.
+- Scanned 482 enabled DataFile entries / 134,298,561 bytes with zero scan errors.
+- Proved seven exact DEER motion-task ClipSet hashes occur downstream as CLIP_SETS keys.
+- Established first deterministic `motiontaskdata.meta -> CLIP_SETS_FILE` edges.
+- Identified omission: MovementClipSet was not yet included in the new raw token set.
+
+Detailed evidence: `docs/checkpoints/V0.7.8_PREFLIGHT_RESULT.md`.
 
 ## v0.7.7-alpha — motion-network resolver probe — verified preflight / partial success
 
-- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
-- Stable gate preserved: selected `pack:/mammal_q5@deer@0_1.anim`, target=YES, decoder 48/48 finite, `ReadyForRsc7Bake=false`.
-- Exact network tokens: `DeerIdles=0xC9B3D637`, `MotionSwimming_Mammal=0x7CA58009`, `DEER_ON_FOOT=0x15B7AC77`.
-- Motion-network result: `tokens=4, types=4, files=15, entries=5,429, directHits=0, exactHits=0, errors=0`.
-- Rejected the bounded readable DataFile type/path selection model: no exact network name/hash hit was found in those semantic entries.
-- The two previous MOTION_SETS profiles that scored only on `creature` were decoded as `@creatures_reptile@snake@normal` and `@creatures_reptile_low_lod@snake@normal`; both are explicitly rejected as deer-locomotion evidence.
-- The two second-order CLIP_SETS hits remain the generic `walk` state key inside unrelated human wander clip sets.
-- Production RSC7 YCD bake remains blocked pending a deterministic authoritative chain.
+- Named-network probe completed cleanly but found no exact `DeerIdles`/`MotionSwimming_Mammal` edge in the bounded readable type/path set.
+- Two previous `creature` MOTION_SETS profiles decoded as snake and were rejected as deer evidence.
 
 Detailed evidence: `docs/checkpoints/V0.7.7_PREFLIGHT_RESULT.md`.
 
-## v0.7.6-alpha — second-order TASK_LOCO graph probe — verified preflight / partial success
+## v0.7.6-alpha — second-order TASK_LOCO graph — verified preflight / partial success
 
-- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
-- Stable gate preserved: selected `pack:/mammal_q5@deer@0_1.anim`, target=YES, decoder 48/48 finite, `ReadyForRsc7Bake=false`.
-- Derived 30 second-order TASK_LOCO child/motion-type keys.
-- Result: `derivedTopMotion=0`, `derivedTopClip=0`, `derivedMotionHits=0`, `derivedClipHits=2`, `motionProfiles=2`, `links=0`, `authoritativeYcd=NO`, `errors=0`.
-- The two derived CLIP_SETS hits were both literal `walk` hash `0x83504C9C` inside unrelated human wander clip sets.
-- Rejected the second-order `gait/state hash == creature resource identifier` hypothesis.
-- Only two MOTION_SETS profiles signaled `creature`; both had zero first-order hits, zero derived hits and zero clip-key intersections.
-- Next step moved to authoritative motion-network names from `motiontaskdata.meta`.
+- Extracted 30 second-order keys.
+- Rejected gait/state hashes as resource IDs after `walk` matched unrelated human clip sets.
 
 Detailed evidence: `docs/checkpoints/V0.7.6_PREFLIGHT_RESULT.md`.
 
 ## v0.7.5-alpha — nested semantic movement-reference resolver — verified preflight / partial success
 
-- Confirmed six local TASK_LOCO selector hits.
-- All 754 MOTION_SETS and 78 target-deer CLIP_SETS entries had zero first-order semantic hash hits.
+- Confirmed local TASK_LOCO selector graph.
 - Rejected first-order external semantic-hash model.
-- Preserved target deer + decoder gate.
 
 Detailed evidence: `docs/checkpoints/V0.7.5_PREFLIGHT_RESULT.md`.
 
 ## v0.7.4-alpha — first-order TASK_LOCO cross-link — verified preflight / hypothesis rejected
 
 - Indexed 754 MOTION_SETS keys and 11,991 CLIP_SETS keys.
-- Extracted 24 verified TASK_LOCO collection/selector seeds.
-- `links=0, authoritativeYcd=NO, ycdMatches=0, errors=0`.
-- Rejected direct top-level-key relationship.
+- `links=0`; direct top-level-key relationship rejected.
 
 Detailed evidence: `docs/checkpoints/V0.7.4_PREFLIGHT_RESULT.md`.
 
 ## v0.7.3-alpha — semantic DataBag child-field decode — verified preflight / partial success
 
-- Exposed real `fwClipSet` fields and TASK_LOCO `Loco__MotionReference` hashes.
-- Exposed gait keys `idle`, `walk`, `trot`, `canter`, `gallop` and controller groups.
-- Bake remained blocked.
+- Exposed real `fwClipSet` fields, TASK_LOCO motion references and gait keys.
 
 Detailed evidence: `docs/checkpoints/V0.7.3_PREFLIGHT_RESULT.md`.
 
 ## v0.7.2-alpha — DataBag entry reconstruction — verified preflight / partial success
 
-- Recovered real deer `fwClipSet` entries and TASK_LOCO entries 40/68.
-- Confirmed `deer=0x31E50E10`, `FilterSetId=creature_mammal`, `MotionTypes`, `Loco__MotionReference[]`, and fallback 68 -> 40.
+- Recovered real deer `fwClipSet` and TASK_LOCO entries 40/68 with fallback relation.
 
 Detailed evidence: `docs/checkpoints/V0.7.2_PREFLIGHT_RESULT.md`.
 
 ## v0.7.1-alpha — binary movement metadata — verified preflight
 
 - `GetFileDataBag()` decoded binary CLIP_SETS/TASK_LOCO resources.
-- Preserved exact `DEER / DEER_ON_FOOT / DeerIdles` task chain.
 
 Detailed evidence: `docs/checkpoints/V0.7.1_PREFLIGHT_RESULT.md`.
 
 ## v0.7.0-alpha — movement metadata content graph — verified preflight / partial success
 
-- Found exact DEER motion-task record.
-- Confirmed `DEER_ON_FOOT`, `DeerIdles`, and deer fall/idle/eye/swim clip-set identifiers.
+- Found exact DEER motion-task record and deer clip-set/network identifiers.
 - Binary YMTs required DataBag rather than XML.
 
 Detailed evidence: `docs/checkpoints/V0.7.0_PREFLIGHT_RESULT.md`.
 
 ## v0.6.9-alpha — metadata container introspection — verified preflight
 
-- Identified CLIP_SETS, MOTION_SETS, MOTION_TASK_DATA and TASK_LOCO resources and CodeX access APIs.
-
-Detailed evidence: `docs/checkpoints/V0.6.9_PREFLIGHT_RESULT.md`.
+- Identified CLIP_SETS, MOTION_SETS, MOTION_TASK_DATA and TASK_LOCO resources plus CodeX access APIs.
 
 ## v0.6.8-alpha — MovementClipSet direct resolver — partial success / hypothesis rejected
 
-- Parsed `0xBB22CDED`; direct/YCD/DataFile matches remained zero.
+- Parsed `0xBB22CDED`; direct physical-file/YCD/DataFile-hint relation absent.
 
 ## v0.6.7-alpha — target-species locomotion lock — verified
 
-- Fixed v0.6.6 dog-selection bug.
-- Selected `mammal_q5@deer@0_1.anim`; decode 48/48 finite.
+- Fixed dog-selection bug; selected deer animation and passed decode probe.
 
 ## v0.6.6-alpha — broader locomotion discovery — partial success
 
-- Found real deer YCDs but ranking incorrectly selected dog animation.
+- Found real deer YCDs but ranking selected dog animation.
 
 ## v0.6.5-alpha — compile fix — verified
 
@@ -127,7 +126,7 @@ Detailed evidence: `docs/checkpoints/V0.6.9_PREFLIGHT_RESULT.md`.
 
 ## v0.6.4-alpha — compile blocker
 
-- Local build failed with `CS1628`; fixed in v0.6.5.
+- Local build failed with `CS1628`; later fixed.
 
 ## v0.6.3-alpha — animation decoder proof
 
@@ -171,7 +170,7 @@ Detailed evidence: `docs/checkpoints/V0.6.9_PREFLIGHT_RESULT.md`.
 
 ## v0.4.3 — real deer weight preflight
 
-- Proved live RDR2 skin-weight extraction; later identified the 25-vertex seed as helper/base fragment rather than visible body.
+- Proved live RDR2 skin-weight extraction; later identified 25-vertex seed as helper/base fragment.
 
 ## v0.2.x–v0.4.2 — foundation
 
