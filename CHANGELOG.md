@@ -4,17 +4,43 @@ All versions are research/alpha checkpoints. "Verified" means a real build/test 
 
 For the full project history, see `docs/RESEARCH_LOG.md`. For the complete implementation plan, see `docs/PROJECT_MASTER_PLAN.md`.
 
-## v0.6.7-alpha — target-species locomotion lock — pending validation
+## v0.6.8-alpha — MovementClipSet reference probe — pending validation
+
+- Start from the successful v0.6.7 target-species gate.
+- Pass captured MetaPed animation metadata into the animation discovery probe.
+- Parse `MovementClipSet = NbzbDDA_0xBB22CDED` as hash `0xBB22CDED`.
+- Probe exact archive `FileHash` and CodeX stream-entry matches.
+- Probe target-deer YCD dictionary/internal public hash members for an exact MovementClipSet edge.
+- If direct/YCD matching fails, perform a bounded `EnabledDataFiles` hash search for diagnostic ownership hints.
+- Record all matches and probe errors in the animation JSON.
+- Keep production RSC7 bake blocked unless the selected deer source is authoritative through exact `ClipDictionaryName` or exact `MovementClipSet -> YCD` evidence.
+- Preserve the proven 311-bone RDR-FULL geometry/skin path unchanged.
+
+## v0.6.7-alpha — target-species locomotion lock — verified preflight
 
 - Created after the real v0.6.6 deer preflight exposed a wrong-animal selection bug.
 - Add `TargetAnimalMatch` to animation candidates.
 - Add target-species preference for `deer/buck/doe`.
 - Prioritize target-species YCDs before generic mammal/dog/badger sources.
-- Require target-species identity for the selected locomotion candidate.
-- Require target-species identity for `LocomotionCandidateReady`.
-- Keep non-target animal clips visible diagnostically but prevent them from becoming the deer locomotion candidate.
-- Preserve the production bake block until authoritative locomotion metadata is resolved.
-- Next metadata target: `MovementClipSet = NbzbDDA_0xBB22CDED`.
+- Require target-species identity for the selected locomotion candidate and `LocomotionCandidateReady`.
+- Keep non-target animal clips diagnostic only.
+- Preserve production bake block until authoritative locomotion metadata is resolved.
+
+### Real preflight result
+
+- `WEIGHT PREFLIGHT SUCCESS`.
+- Top locomotion YCDs reported `target=YES` for deer sources.
+- Selected: `pack:/mammal_q5@deer@0_1.anim`.
+- Source: `amb_creature_mammal@world_deer_tree_rub@walk_exit.ycd`.
+- score: 998.
+- 43 unique bone IDs / 41 matched / 2 missing.
+- skeleton coverage: ~0.95349.
+- decoder: 48/48 finite.
+- `TargetAnimalMatch = true`.
+- `LocomotionCandidateReady = true`.
+- `ReadyForRsc7Bake = false` because the authoritative movement-metadata edge is still unresolved.
+
+Conclusion: v0.6.7 fixes the wrong-species selection bug. The active blocker becomes exact `MovementClipSet` resolution.
 
 ## v0.6.6-alpha — locomotion discovery — partial success / preflight run completed
 
@@ -83,7 +109,7 @@ Conclusion: discovery improved and the decoder remained healthy, but target-spec
 
 ## v0.5.8–v0.5.9 — Hybrid research path
 
-- Combine GTA host base with weighted RDR extras and parent closure.
+- Combine GTA host base with weighted RDR extra bones and required parent closure.
 - Eliminate semantic collapse in the experiment.
 - Record increased top-4 influence loss.
 - Keep Hybrid as a comparison/fallback experiment rather than the preferred architecture.
