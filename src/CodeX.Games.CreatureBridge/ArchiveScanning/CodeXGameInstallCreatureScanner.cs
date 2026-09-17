@@ -4,8 +4,10 @@ using CodeX.Games.CreatureBridge.IR;
 using CodeX.Games.CreatureBridge.Scanning;
 using CodeX.Games.GTA5;
 using CodeX.Games.GTA5.RPF7;
+using CodeX.Games.GTA5.RSC7;
 using CodeX.Games.RDR2;
 using CodeX.Games.RDR2.RPF8;
+using CodeX.Games.RDR2.RSC8;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -130,12 +132,47 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                 return result;
             }
 
+            CaptureSkeleton(result, piece, sourceGame, log);
+
             request = BuildRequest(options, sourceGame, profile);
             request.SeedFile = seed;
             request.SeedPiecePack = piece;
             result.Bundle = scan(manager, request);
             log?.Invoke($"[{sourceGame}] Creature bundle contains {result.Bundle?.Dependencies?.Count ?? 0:N0} ranked dependencies.");
             return result;
+        }
+
+        private static void CaptureSkeleton(
+            GameInstallCreatureScanResult result,
+            PiecePack piece,
+            string sourceGame,
+            Action<string> log)
+        {
+            var skeleton = piece?.Piece?.Skeleton;
+            if (skeleton == null)
+            {
+                result.Diagnostics.Add("Loaded seed PiecePack has no root skeleton.");
+                log?.Invoke($"[{sourceGame}] Seed loaded, but no root skeleton was exposed by CodeX.");
+                return;
+            }
+
+            if (skeleton is Rsc8Skeleton rdrSkeleton)
+            {
+                result.Skeleton = Rdr2SkeletonAdapter.ToIR(rdrSkeleton, $"{result.SeedFile?.Name ?? "RDR2 creature"} skeleton");
+            }
+            else if (skeleton is Rsc7Skeleton gtaSkeleton)
+            {
+                result.Skeleton = Gta5SkeletonAdapter.ToIR(gtaSkeleton, $"{result.SeedFile?.Name ?? "GTA5 creature"} skeleton");
+            }
+            else
+            {
+                result.Diagnostics.Add($"Unsupported seed skeleton runtime type: {skeleton.GetType().FullName}");
+                log?.Invoke($"[{sourceGame}] Unsupported skeleton type: {skeleton.GetType().FullName}");
+                return;
+            }
+
+            result.Diagnostics.Add($"Captured root skeleton with {result.Skeleton?.Bones.Count ?? 0} bones.");
+            log?.Invoke($"[{sourceGame}] Captured root skeleton: {result.Skeleton?.Bones.Count ?? 0:N0} bones.");
         }
 
         private static CreatureScanRequest BuildRequest(
