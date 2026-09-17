@@ -13,6 +13,7 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
         public int IndexedEntryCount { get; set; }
         public GameArchiveFileInfo SeedFile { get; set; }
         public CreatureBundle Bundle { get; set; }
+        public SkeletonIR Skeleton { get; set; }
         public List<string> Diagnostics { get; } = new();
     }
 }
