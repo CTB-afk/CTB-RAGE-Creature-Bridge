@@ -180,3 +180,31 @@ Detailed evidence: `docs/checkpoints/V0.7.10_PREFLIGHT_RESULT.md`.
 **Source patch SHA-256:** `f617b73ae009c3558ace6128611abe590c94a6f79f80fb84222b28080c2562c2`.  
 **Snapshot:** `snapshots/v0.7.11-alpha/README.md`.  
 **Next:** local CodeX build + Golden Deer preflight; inspect `loco-task-collection`, `loco-motion`, `loco-clipset-key`, `loco-motionset-key`, `loco-collection-link`, and `Authoritative loco collection result`.
+
+---
+
+## 2026-09-18 — v0.7.11-alpha real deer preflight
+
+**Area:** authoritative DEER TASK_LOCO -> `motions.ymt` collection graph  
+**Result:** **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS**  
+**Evidence:** local build succeeded and Golden Deer finished `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL state and 48/48 finite decoder preserved.  
+**Graph result:** `taskEntries=2, seeds=14, motionsIndex=1,600, exactMatches=9, motionDefs=47, movementUses=12, clipRefs=29, clipKeyLinks=15, motionSetRefs=8, motionSetKeyLinks=4, errors=0`.  
+**Normal chain:** DEER TASK_LOCO `CollectionIdentifier=0xC780FE33` / selector `normal` -> exact `motions.ymt` entry 1277 -> 16 motion definitions -> 11/11 referenced ClipSets resolve to exact CLIP_SETS keys -> MotionSet `0x97F5DD77` resolves to exact MOTION_SETS entry 440.  
+**Critical correction:** Ped `MovementClipSet=0xBB22CDED` is an exact top-level CLIP_SETS key at entry **28,062**. The v0.7.10 negative result was caused by the previous authoritative resolver's 28,000-entry scan ceiling.  
+**Additional evidence:** the same `0xBB22CDED` is used in exact deer normal Base/Variant branches with `taskmotioncreature_locoidle` and `taskmotioncreature_locoidle_slope`.  
+**Gate:** `ReadyForRsc7Bake=NO` remains correct because the exact movement fwClipSet has not yet been followed to its authoritative streamed YCD.  
+
+Detailed evidence: `docs/checkpoints/V0.7.11_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.12-alpha source checkpoint
+
+**Area:** exact MovementClipSet fwClipSet -> DictionaryId / YCD resolution  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** raise the authoritative CLIP_SETS scan budget from 28,000 to 40,000; deep-expand exact entry 28,062; persist movement entry identity/scalar count; reuse the existing `fwClipSet -> DictionaryId / Groups.DictId -> exact YCD` resolver.  
+**Safety:** the final production bake rule is unchanged; an authoritative movement YCD must match the selected candidate source path before the bake gate can open.  
+**Build kit SHA-256:** `4801addcc2e087315a02113278a5a8617588519e4cbf67eeeae4b3ee3a5c0b3e`.  
+**Source patch SHA-256:** `285e8aebb207a40dc3d20641353fb9c82cb65116d9316816ab41d6d5da314ca8`.  
+**Snapshot:** `snapshots/v0.7.12-alpha/README.md`.  
+**Next:** local CodeX build + Golden Deer preflight; inspect `authoritative-movement-clipset-entry`, exact movement `authoritative-clipset-link`, final chain result and summary.
