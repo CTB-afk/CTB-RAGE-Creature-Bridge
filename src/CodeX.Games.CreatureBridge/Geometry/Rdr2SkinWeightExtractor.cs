@@ -17,13 +17,28 @@ namespace CodeX.Games.CreatureBridge.Geometry
             var paletteTags = model.BoneMapping.Items;
             if (paletteTags == null || paletteTags.Length == 0)
                 throw new InvalidOperationException("RDR2 skinned model has no BoneMapping palette.");
+            if (sourceSkeleton.Bones.Count == 0)
+                throw new InvalidOperationException("RDR2 source skeleton has no bones.");
 
             var skeletonByTag = sourceSkeleton.BuildTagMap();
             var paletteToSkeleton = new int[paletteTags.Length];
             for (var i = 0; i < paletteTags.Length; i++)
             {
-                if (!skeletonByTag.TryGetValue(paletteTags[i], out var bone))
-                    throw new InvalidOperationException($"RDR2 BoneMapping tag 0x{paletteTags[i]:X4} is absent from composed source skeleton.");
+                var tag = paletteTags[i];
+
+                // CodeX's native RSC8 drawable rig builder resolves missing BoneMapping entries
+                // to bone index 0. In real RDR2 metaped fragments we have observed a one-entry
+                // palette containing 0x0000, which represents this root/default binding case.
+                // Keep the bridge conservative: only the explicit zero tag gets this fallback;
+                // a missing non-zero tag is still treated as data we do not understand safely.
+                if (tag == 0)
+                {
+                    paletteToSkeleton[i] = 0;
+                    continue;
+                }
+
+                if (!skeletonByTag.TryGetValue(tag, out var bone))
+                    throw new InvalidOperationException($"RDR2 BoneMapping tag 0x{tag:X4} is absent from composed source skeleton.");
                 paletteToSkeleton[i] = bone.Index;
             }
 
