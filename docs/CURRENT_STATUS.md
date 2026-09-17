@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.4-alpha**
-- v0.7.4 result: **PARTIAL SUCCESS / top-level TASK_LOCO -> MOTION_SETS/CLIP_SETS key hypothesis rejected**
-- Current source checkpoint: **v0.7.5-alpha — pending local validation**
-- Active area: **nested semantic movement-reference resolution**
+- Latest real preflight run: **v0.7.5-alpha**
+- v0.7.5 result: **PARTIAL SUCCESS — local TASK_LOCO selector graph confirmed; first-order external semantic-hash hypothesis rejected**
+- Current source checkpoint: **v0.7.6-alpha — pending local validation**
+- Active area: **second-order TASK_LOCO graph traversal + MOTION_SETS semantic profiling**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -45,7 +45,7 @@ LocomotionCandidateReady = true
 ReadyForRsc7Bake = false
 ```
 
-The remaining gate is deterministic metadata authority for the selected candidate's exact YCD path.
+The remaining blocker is authoritative metadata mapping to the selected candidate's exact YCD path, not species identity, geometry, skeleton preservation or decoder health.
 
 ## Verified metadata anchors
 
@@ -76,7 +76,7 @@ FilterSetId = creature_mammal
 Loco__MotionReference[] = present
 ```
 
-Example verified reference pairs:
+Example first-order reference pairs:
 
 ```text
 CollectionIdentifier = 0xAA72CC3D
@@ -86,88 +86,117 @@ CollectionIdentifier = 0xB791301D
 selector/reference    = 0x2187B493
 ```
 
-The same TASK_LOCO semantic graph exposes movement/gait keys such as `idle`, `walk`, `trot`, `canter`, and `gallop`, plus walk/jog/run/sprint controller groups.
+The same authoritative TASK_LOCO record exposes gait/motion keys including `idle`, `walk`, `trot`, `canter`, `gallop` and controller groups for walk/jog/run/sprint.
 
-## v0.7.4 — verified real result
+## v0.7.5 — verified real result
 
-The real local run completed with `WEIGHT PREFLIGHT SUCCESS`.
-
-Exact xref result:
+The local run completed with `WEIGHT PREFLIGHT SUCCESS`.
 
 ```text
-TASK_LOCO seeds        = 24
-MOTION_SETS top keys   = 754
-CLIP_SETS top keys     = 11,991
-links                  = 0
-authoritativeYcd       = NO
-ycdMatches             = 0
-errors                 = 0
+seeds = 24
+motionKeys = 754
+clipKeys = 11,991
+semanticTargets = 25
+localSelectorHits = 6
+motionScanned = 754
+motionSemanticHits = 0
+clipScanned = 78
+clipSemanticHits = 0
+links = 0
+authoritativeYcd = NO
+ycdMatches = 0
+errors = 0
 ```
 
-This rejects the specific v0.7.4 relationship assumption:
+### What v0.7.5 proves
+
+Several selector hashes are internal identifiers inside the same TASK_LOCO record:
 
 ```text
-TASK_LOCO reference hash != direct MOTION_SETS top-level key
-TASK_LOCO reference hash != direct CLIP_SETS top-level key
+0x1EC01CE0 -> local TASK_LOCO map keys
+0x2187B493 -> Controllers key
+0x4F485502 -> local normal-state hash
+0x86E63FC0 -> nested local map key
 ```
 
-No archive/DataBag/decoder error occurred. The failure is at the relationship-model layer, so the next step is to inspect semantic child values rather than guess another physical hash mapping.
+This strengthens the model:
 
-Additional evidence from the same TASK_LOCO record shows that some selector hashes reappear locally inside the record itself, e.g. `0x1EC01CE0`, `0x2187B493`, and `0x86E63FC0`. This means at least part of `Loco__MotionReference` is an internal TASK_LOCO graph.
+```text
+DEER TASK_LOCO
+  -> Loco__MotionReference
+  -> local selector/collection graph
+  -> descendant motion/state keys
+  -> next resource layer
+```
 
-Detailed evidence: [`checkpoints/V0.7.4_PREFLIGHT_RESULT.md`](checkpoints/V0.7.4_PREFLIGHT_RESULT.md).
+### Rejected relation
 
-## Current source checkpoint — v0.7.5-alpha
+The verified first-order hashes and the Ped `MovementClipSet=0xBB22CDED` semantic target did **not** occur inside the semantic values of all 754 MOTION_SETS entries or the 78 bounded target-deer CLIP_SETS entries.
+
+So the tested relationship is rejected:
+
+```text
+first-order TASK_LOCO reference hash
+  != direct MOTION_SETS semantic value
+  != direct target-deer CLIP_SETS semantic value
+```
+
+No DataBag/archive/decoder error occurred; the result is a relationship-model negative result with `errors=0`.
+
+Detailed evidence: [`checkpoints/V0.7.5_PREFLIGHT_RESULT.md`](checkpoints/V0.7.5_PREFLIGHT_RESULT.md).
+
+## Current source checkpoint — v0.7.6-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.5 expands the resolver one layer deeper:
+v0.7.6 follows the now-proven local selector graph one step deeper:
 
-- preserve the rejected v0.7.4 top-level-key test as measurable history;
-- resolve selector hashes back inside the same TASK_LOCO semantic graph and report local selector hits;
-- include the exact Ped `MovementClipSet=0xBB22CDED` as a semantic target without assuming it is a file/YCD hash;
-- scan semantic values of all MOTION_SETS entries for exact verified reference hashes;
-- record exact field paths for semantic hits;
-- follow exact semantic hashes from matched MOTION_SETS entries into CLIP_SETS top-level keys;
-- correlate resolved target-deer `fwClipSet` dictionary names to discovered real deer YCD paths;
-- if the stronger motion route does not resolve, scan only target-deer CLIP_SETS entries for exact semantic hits;
-- keep `ReadyForRsc7Bake` false unless the chain reaches `SelectedCandidate.SourcePath` exactly.
+- collect descendant `Key` hashes under exact local selector branches;
+- separately collect TASK_LOCO motion-type/gait map keys;
+- test derived hashes against MOTION_SETS and CLIP_SETS top-level keys;
+- search all MOTION_SETS semantic values for derived hashes;
+- search target-deer CLIP_SETS semantic values for derived hashes;
+- rank real MOTION_SETS entries by deer/mammal/creature/gait text and exact CLIP_SETS key intersections;
+- persist derived seeds and motion profiles in the animation JSON report;
+- keep all derived/second-order results **diagnostic-only** in this checkpoint.
 
-Expected diagnostics:
+Expected new diagnostics:
 
 ```text
-[RDR-ANIM] movement-xref-local-selector ...
-[RDR-ANIM] movement-xref-semantic-hit ...
-[RDR-ANIM] movement-xref-link ...
+[RDR-ANIM] movement-xref-derived ...
+[RDR-ANIM] movement-xref-derived-top ...
+[RDR-ANIM] movement-xref-derived-semantic-hit ...
+[RDR-ANIM] movement-xref-motion-profile ...
 [RDR-ANIM] Movement reference xref result: ...
-[RDR-ANIM] Summary: ...
+```
+
+New xref summary fields:
+
+```text
+derivedSeeds
+derivedTopMotion
+derivedTopClip
+derivedMotionHits
+derivedClipHits
+motionProfiles
 ```
 
 Build kit SHA-256:
 
-`7cd32478942537f968a3ae1f2a30456a454a302332c5569bc62b42853ed375b6`
+`f4b0ecde3c9c8087a2977cb6e3e42cd57d62d6da6f46fa805af2f76415c6d204`
 
 Source patch SHA-256:
 
-`ff2396a96e935a15b3149c1a731625c8f11bd2763edf854870e86ad653b6c363`
+`54db67f9092eb92dd479a92a577df9f9acb2dc7fce36321bba5f06058aba4f8c`
 
-Snapshot: `snapshots/v0.7.5-alpha/README.md`.
+Snapshot: `snapshots/v0.7.6-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.5 against the local CodeX tree and run the same Golden Deer preflight.
+Build v0.7.6 locally and run the same Golden Deer preflight.
 
-Key result fields:
+Decision rule:
 
-```text
-semanticTargets=...
-localSelectorHits=...
-motionScanned=...
-motionSemanticHits=...
-clipScanned=...
-clipSemanticHits=...
-authoritativeYcd=YES|NO
-readyForRsc7Bake=YES|NO
-```
-
-If an exact metadata chain reaches the selected candidate's exact YCD path, the next stage is the first RDR2 AnimationIR -> GTA RSC7 YCD bake. If not, the logged semantic-hit layer determines the next resolver step without inventing a new hash relationship.
+- if derived exact intersections appear, inspect the exact metadata field/entry meaning before promoting any edge;
+- if all derived intersections remain zero, stop direct hash-matching experiments and decode the collection/selector relationship itself;
+- do not start production RSC7 YCD bake until a deterministic authoritative chain is established.
