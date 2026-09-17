@@ -98,7 +98,7 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             var firstPass = scan(manager, request);
             result.Bundle = firstPass;
 
-            var seed = ChooseSeed(firstPass, profile, sourceGame);
+            var seed = ChooseSeed(firstPass, profile, sourceGame, out var seedReason);
             if (seed == null)
             {
                 result.Diagnostics.Add("No likely creature model seed was found inside the indexed RPFs.");
@@ -107,7 +107,9 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             }
 
             result.SeedFile = seed;
+            result.Diagnostics.Add($"Seed selection: {seedReason}");
             log?.Invoke($"[{sourceGame}] Seed candidate: {seed.Path}");
+            log?.Invoke($"[{sourceGame}] Seed ranking: {seedReason}");
 
             if (!options.LoadSeedPieceDependencies)
                 return result;
@@ -188,32 +190,72 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
         private static GameArchiveFileInfo ChooseSeed(
             CreatureBundle bundle,
             CreatureSearchProfile profile,
-            string sourceGame)
+            string sourceGame,
+            out string reason)
         {
+            reason = "No candidate.";
             if (bundle?.Dependencies == null) return null;
 
-            var preferredTokens = profile?.GetTokens(sourceGame)
+            var preferredTokens = profile?.GetSeedTokens(sourceGame)
                 .Where(x => !string.IsNullOrWhiteSpace(x))
                 .Select(x => x.ToLowerInvariant())
                 .ToArray() ?? Array.Empty<string>();
 
-            return bundle.Dependencies
+            var rejectTokens = profile?.SeedRejectTokens
+                ?.Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.ToLowerInvariant())
+                .ToArray() ?? Array.Empty<string>();
+
+            var gtaHost = profile?.SuggestedGtaHost?.ToLowerInvariant();
+
+            var ranked = bundle.Dependencies
                 .Where(x => x.File != null &&
                     (x.Kind == CreatureAssetKind.Fragment ||
                      x.Kind == CreatureAssetKind.DrawableDictionary ||
                      x.Kind == CreatureAssetKind.Drawable))
-                .Select(x => new
+                .Select(x =>
                 {
-                    Dependency = x,
-                    PreferredTokenHits = preferredTokens.Count(t =>
-                        (x.File.PathLower ?? string.Empty).Contains(t, StringComparison.OrdinalIgnoreCase))
+                    var path = x.File.PathLower ?? x.File.Path?.ToLowerInvariant() ?? string.Empty;
+                    var name = (x.File.Name ?? Path.GetFileName(path) ?? string.Empty).ToLowerInvariant();
+                    var stem = Path.GetFileNameWithoutExtension(name);
+                    var rejected = rejectTokens.Any(t => path.Contains(t, StringComparison.OrdinalIgnoreCase));
+                    var tokenHits = preferredTokens.Count(t => path.Contains(t, StringComparison.OrdinalIgnoreCase));
+                    var livePedPrefix = stem.StartsWith("a_c_", StringComparison.OrdinalIgnoreCase);
+                    var exactGtaHost = !string.IsNullOrWhiteSpace(gtaHost) && stem.Equals(gtaHost, StringComparison.OrdinalIgnoreCase);
+                    var gtaHostVariant = !string.IsNullOrWhiteSpace(gtaHost) && stem.StartsWith(gtaHost + "_", StringComparison.OrdinalIgnoreCase);
+
+                    return new
+                    {
+                        Dependency = x,
+                        Rejected = rejected,
+                        PreferredTokenHits = tokenHits,
+                        LivePedPrefix = livePedPrefix,
+                        ExactGtaHost = exactGtaHost,
+                        GtaHostVariant = gtaHostVariant,
+                    };
                 })
-                .OrderByDescending(x => x.PreferredTokenHits)
+                // A carcass/pelt/skin model is useful as a dependency but must never
+                // beat an available live creature model as the primary skeleton seed.
+                .OrderBy(x => x.Rejected ? 1 : 0)
+                // GTA gets the canonical requested host first, then named variants.
+                .ThenByDescending(x => sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && x.ExactGtaHost)
+                .ThenByDescending(x => sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && x.GtaHostVariant)
+                // RDR/GTA live peds conventionally use the a_c_* stem; this cleanly
+                // separates them from p_* carcass/prop fragments when both match deer.
+                .ThenByDescending(x => x.LivePedPrefix)
+                .ThenByDescending(x => x.PreferredTokenHits)
                 .ThenBy(x => x.Dependency.Kind == CreatureAssetKind.Fragment ? 0 : x.Dependency.Kind == CreatureAssetKind.DrawableDictionary ? 1 : 2)
                 .ThenByDescending(x => x.Dependency.Confidence)
                 .ThenBy(x => x.Dependency.File.Path, StringComparer.OrdinalIgnoreCase)
-                .Select(x => x.Dependency.File)
-                .FirstOrDefault();
+                .ToList();
+
+            var winner = ranked.FirstOrDefault();
+            if (winner == null) return null;
+
+            reason = $"live={(winner.LivePedPrefix ? "yes" : "no")}, rejected={(winner.Rejected ? "yes" : "no")}, " +
+                     $"seed-token-hits={winner.PreferredTokenHits}, exact-gta-host={(winner.ExactGtaHost ? "yes" : "no")}, " +
+                     $"host-variant={(winner.GtaHostVariant ? "yes" : "no")}, kind={winner.Dependency.Kind}, confidence={winner.Dependency.Confidence}";
+            return winner.Dependency.File;
         }
 
         private static string NormalizeFolder(string value)
