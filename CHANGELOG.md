@@ -4,21 +4,48 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
-## v0.7.2-alpha — binary DataBag entry-context reconstruction — pending validation
+## v0.7.3-alpha — semantic DataBag child-field decode — pending validation
 
-- Built from the real v0.7.1 binary object-graph result.
-- Parse the exact top-level DataBag index from each binary deer hit.
-- Reopen the indexed parent entry and flatten bounded public scalar sibling values.
-- Remove the previous hash/name-only member filter for this focused context dump.
-- Persist structured `MovementMetadataEntryContexts` in the animation report.
-- Mark high-signal contexts containing `DEER_ON_FOOT`, `DeerIdles`, deer clip-set identifiers, or known target-deer locomotion YCD names.
-- Emit `movement-entry-context` and `Movement entry context result` diagnostics.
+- Built from the real v0.7.2 DataBag entry-context result.
+- Add a semantic walker that traverses CodeX `AllValues` by resolved schema field name.
+- Recurse into the actual `Value` tree instead of spending the diagnostic budget on DataBag `Class/Schema/FieldsLookup/Objects` bookkeeping.
+- Preserve CodeX hash wrappers as resolved string + hash/hex/decimal evidence.
+- Persist `SemanticScalars` for each movement entry context.
+- Add `SemanticHighSignal` and `ExactMovementClipSetSemanticHit` flags.
+- Emit `movement-entry-semantic` diagnostics.
+- Extend the final context summary with `semanticHighSignal` and `movementSemanticExact`.
+- Update one stale diagnostic label from v0.7.0 to v0.7.3.
 - Preserve RDR-FULL 311-bone geometry, target-species selection and RSC8 decoder behavior.
 - Keep production RSC7 YCD bake blocked until a deterministic locomotion resource edge is proven.
 
 Build kit SHA-256:
 
-`b20af9ed3aa057e40cefaa2c3b856a437c7a7468e1b48027b4b4cc4d9ac2e297`
+`2bf03e3ab13cba46171f5c1bf81551531f31354edabf4b6f87a0a21d91105d1d`
+
+Source patch SHA-256:
+
+`d51d10dfc5b287f465fba288daa752a8bd19af891bbec21c465d628289d7336b`
+
+Snapshot: `snapshots/v0.7.3-alpha/README.md`.
+
+## v0.7.2-alpha — binary DataBag entry-context reconstruction — verified preflight / partial success
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Entry-context summary: `probed=15, contexts=15, highSignal=3, errors=0`.
+- Recovered exact high-signal `CLIP_SETS_FILE` entries for genuine deer grazing-wander walk-enter/walk-exit YCD names at indices 1831, 1921 and 2476.
+- Confirmed those entries contain `Item` objects decoded as class `fwClipSet` with nine schema entries.
+- Recovered `TASK_LOCO_FILE` deer entries at indices 40 and 68.
+- Confirmed `MotionTaskDataSetName=deer` hash `0x31E50E10` inside those binary loco records.
+- Confirmed `FilterSetId=creature_mammal`.
+- Confirmed `MotionTypes` object arrays.
+- Confirmed a struct-array field typed `Loco__MotionReference`.
+- Confirmed entry 68 has `FallbackName` pointing to the name/hash of entry 40, establishing a fallback/inheritance edge between two deer loco records.
+- Selected animation remained `pack:/mammal_q5@deer@0_1.anim`.
+- Target species remained correct; decoder remained 48/48 finite.
+- `ReadyForRsc7Bake=false` remained correctly blocked.
+- Remaining issue: generic reflection flattening exposes class/schema metadata before the meaningful nested `fwClipSet` and `Loco__MotionReference` children, so the exact locomotion-resource edge is still not proven.
+
+Detailed evidence: `docs/checkpoints/V0.7.2_PREFLIGHT_RESULT.md`.
 
 ## v0.7.1-alpha — structured DEER task + binary metadata object graph — verified preflight
 
@@ -32,7 +59,6 @@ Build kit SHA-256:
 - Target species remained correct; decoder remained 48/48 finite.
 - `ReadyForRsc7Bake=false` remained correctly blocked.
 - Remaining issue: leaf matches do not expose full sibling entry context, and `MovementClipSet=0xBB22CDED` was still not an exact object hit.
-- Cosmetic only: one diagnostic message still said `v0.7.0`.
 
 Detailed evidence: `docs/checkpoints/V0.7.1_PREFLIGHT_RESULT.md`.
 
