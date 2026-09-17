@@ -4,28 +4,42 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
-## v0.7.7-alpha — motion-network resolver probe — pending validation
+## v0.7.8-alpha — global raw metadata reference scan — pending validation
 
-- Built from the real v0.7.6 result.
-- Stop treating readable gait/state hashes as likely resource IDs after `walk` matched unrelated human wander clip sets.
-- Add exact motion-network tokens from the DEER motion-task record: `DeerIdles`, `MotionSwimming_Mammal`, `DEER_ON_FOOT`.
-- Compute exact Jenk hashes for those identifiers.
-- Enumerate DataFileMgr type/path families containing network/loco/graph/state/blend/move signals.
-- Record direct file/path/name/hash matches.
-- DataBag-scan bounded relevant entries for exact network string/hash occurrences.
-- Persist entry key, matching field paths and bounded semantic context for network hits.
-- Persist `SignalScalars` and bounded `SemanticScalars` for ranked MOTION_SETS profiles.
-- Keep all network results diagnostic-only; no new path may open `ReadyForRsc7Bake` in this checkpoint.
+- Built from the real v0.7.7 result.
+- Capture all leaf fields from the exact DEER `MOTION_TASK_DATA_FILE` record.
+- Resolve and capture the exact DEER `PED_TASK_DATA_FILE` record.
+- Emit high-signal `motion-task-ref` and `ped-task-ref` diagnostics for network/clipset/motion/loco/wander/flee/animation/group/style references.
+- Preserve the v0.7.7 semantic network probe and print every candidate file path.
+- Enumerate **all enabled DataFile entries** independent of readable type/path naming.
+- Raw-scan exact authoritative strings plus their Jenk hashes.
+- Distinguish source/self hits from downstream hits.
+- DataBag-decode only raw-hit files and report exact semantic field context.
+- Bound the diagnostic scan to 24,000 candidate files, 64 MiB/file and 1.5 GiB total, with explicit truncation/error metrics.
+- Keep all new evidence diagnostic-only; this checkpoint cannot open `ReadyForRsc7Bake`.
 
 Build kit SHA-256:
 
-`dd811ddc61fd7aa654e340b522c2cbf0528b163f699a01e55735c69cf60b60a9`
+`8615d1a57e9461cb86ac3727147834110cb424bf1262522687be3c0a69605e2c`
 
 Source patch SHA-256:
 
-`522ed7b432a2e06f1b765ac285518bb3746e046fc18893d1d51fac37cc580080`
+`c7d6ef885416811ea6eb0d3de6a0a1e92bb33057dcf56106accb5f4a69b38295`
 
-Snapshot: `snapshots/v0.7.7-alpha/README.md`.
+Snapshot: `snapshots/v0.7.8-alpha/README.md`.
+
+## v0.7.7-alpha — motion-network resolver probe — verified preflight / partial success
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Stable gate preserved: selected `pack:/mammal_q5@deer@0_1.anim`, target=YES, decoder 48/48 finite, `ReadyForRsc7Bake=false`.
+- Exact network tokens: `DeerIdles=0xC9B3D637`, `MotionSwimming_Mammal=0x7CA58009`, `DEER_ON_FOOT=0x15B7AC77`.
+- Motion-network result: `tokens=4, types=4, files=15, entries=5,429, directHits=0, exactHits=0, errors=0`.
+- Rejected the bounded readable DataFile type/path selection model: no exact network name/hash hit was found in those semantic entries.
+- The two previous MOTION_SETS profiles that scored only on `creature` were decoded as `@creatures_reptile@snake@normal` and `@creatures_reptile_low_lod@snake@normal`; both are explicitly rejected as deer-locomotion evidence.
+- The two second-order CLIP_SETS hits remain the generic `walk` state key inside unrelated human wander clip sets.
+- Production RSC7 YCD bake remains blocked pending a deterministic authoritative chain.
+
+Detailed evidence: `docs/checkpoints/V0.7.7_PREFLIGHT_RESULT.md`.
 
 ## v0.7.6-alpha — second-order TASK_LOCO graph probe — verified preflight / partial success
 
