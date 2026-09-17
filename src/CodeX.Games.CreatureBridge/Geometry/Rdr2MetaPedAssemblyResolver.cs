@@ -17,6 +17,11 @@ namespace CodeX.Games.CreatureBridge.Geometry
     /// Resolves the real RDR2 MetaPed assembly:
     /// PED_METADATA_FILE -> logical ped -> FragName -> MetaPed YMT -> outfit explicitAssets
     /// -> AssetOwnerMap -> YDD/YTD/YLD -> assembled visible Piece.
+    ///
+    /// Important: the fragment-to-ped relationship is not always reversible by comparing
+    /// CPedModelInfo.FragName text. Some builds/metadata sets expose the logical model name
+    /// more reliably than the fragment name, so the resolver falls back to scored logical-ped
+    /// lookup (for example A_C_Deer_01) and then lets CodeX follow the metadata graph.
     /// </summary>
     public sealed class Rdr2MetaPedAssemblyResolver
     {
@@ -79,34 +84,29 @@ namespace CodeX.Games.CreatureBridge.Geometry
             var peds = new RDR2Peds();
             peds.Init(manager);
 
-            var seedStem = Path.GetFileNameWithoutExtension(seedFile.Name ?? seedFile.Path ?? string.Empty)
-                ?.ToLowerInvariant();
+            var seedStem = NormalizeAssetStem(seedFile.Name ?? seedFile.Path);
             if (string.IsNullOrWhiteSpace(seedStem))
                 throw new InvalidOperationException("RDR2 seed file has no usable stem for MetaPed lookup.");
 
-            var candidates = peds.InitDatas.Values
-                .Where(x => x != null && !string.IsNullOrWhiteSpace(x.Name) && !string.IsNullOrWhiteSpace(x.FragName))
-                .Where(x => string.Equals(
-                    Path.GetFileNameWithoutExtension(x.FragName)?.ToLowerInvariant(),
-                    seedStem,
-                    StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(x => ContainsCreatureToken(x.Name, creatureId))
-                .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-
-            if (candidates.Length == 0)
+            log?.Invoke($"[METAPED] PED_METADATA_FILE logical peds loaded: {peds.InitDatas.Count:N0}");
+            var init = ResolveInitData(peds, seedStem, creatureId, log);
+            if (init == null)
                 throw new InvalidOperationException(
-                    $"PED_METADATA_FILE contains no CPedModelInfo entry whose FragName resolves to '{seedStem}'.");
+                    $"PED_METADATA_FILE contains no usable logical ped for fragment '{seedStem}' / creature '{creatureId}'.");
 
-            var init = candidates[0];
             var pedName = init.Name.ToLowerInvariant();
             var prefab = peds.GetPrefab(pedName);
             if (prefab == null)
                 throw new InvalidOperationException($"CodeX could not create an RDR2PedPrefab for '{init.Name}'.");
 
+            log?.Invoke(
+                $"[METAPED] Selected logical ped metadata: Name={init.Name} | FragName={init.FragName ?? "(null)"} | " +
+                $"Pedtype={init.Pedtype ?? "(null)"} | CreatureMetadataName={init.CreatureMetadataName ?? "(null)"}");
+
             var ped = prefab.CreateInstance() as RDR2Ped;
             if (ped == null)
-                throw new InvalidOperationException($"CodeX could not instantiate MetaPed '{init.Name}'.");
+                throw new InvalidOperationException(
+                    $"CodeX could not instantiate MetaPed '{init.Name}'. Its MetaPed YMT may be missing or unresolved.");
             if (ped.Piece == null)
                 throw new InvalidOperationException($"MetaPed '{init.Name}' did not assemble a Piece.");
 
@@ -154,6 +154,149 @@ namespace CodeX.Games.CreatureBridge.Geometry
             return result;
         }
 
+        private static CPedModelInfo__InitData ResolveInitData(
+            RDR2Peds peds,
+            string seedStem,
+            string creatureId,
+            Action<string> log)
+        {
+            var all = peds.InitDatas.Values
+                .Where(x => x != null && !string.IsNullOrWhiteSpace(x.Name))
+                .ToArray();
+
+            // Preferred path: exact reverse relationship through CPedModelInfo.FragName.
+            var exactFragment = all
+                .Where(x => !string.IsNullOrWhiteSpace(x.FragName))
+                .Where(x => string.Equals(
+                    NormalizeAssetStem(x.FragName),
+                    seedStem,
+                    StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(x => ScoreLogicalPed(x, seedStem, creatureId))
+                .ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+
+            if (exactFragment != null)
+            {
+                log?.Invoke($"[METAPED] Reverse FragName match: {exactFragment.Name} -> {exactFragment.FragName}");
+                return exactFragment;
+            }
+
+            // Fallback: logical model metadata is often the reliable parent key even when the
+            // fragment's textual reverse edge is absent/hashed/aliased in PED_METADATA_FILE.
+            var ranked = all
+                .Select(x => new InitCandidate
+                {
+                    Init = x,
+                    Score = ScoreLogicalPed(x, seedStem, creatureId),
+                })
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .ThenBy(x => x.Init.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(30)
+                .ToArray();
+
+            log?.Invoke(
+                $"[METAPED] No exact FragName reverse edge for '{seedStem}'. " +
+                $"Falling back to logical-ped metadata ranking ({ranked.Length:N0} candidate(s)).");
+
+            foreach (var candidate in ranked.Take(20))
+            {
+                var x = candidate.Init;
+                log?.Invoke(
+                    $"[METAPED] candidate score={candidate.Score,3} Name={x.Name} | " +
+                    $"FragName={x.FragName ?? "(null)"} | Pedtype={x.Pedtype ?? "(null)"} | " +
+                    $"CreatureMetadataName={x.CreatureMetadataName ?? "(null)"}");
+            }
+
+            var best = ranked.FirstOrDefault();
+            if (best == null || best.Score < 40)
+                return null;
+
+            log?.Invoke(
+                $"[METAPED] Logical-ped fallback selected '{best.Init.Name}' (score {best.Score}) " +
+                $"for seed '{seedStem}'.");
+            return best.Init;
+        }
+
+        private static int ScoreLogicalPed(
+            CPedModelInfo__InitData init,
+            string seedStem,
+            string creatureId)
+        {
+            var score = 0;
+            var name = (init.Name ?? string.Empty).ToLowerInvariant();
+            var frag = NormalizeAssetStem(init.FragName);
+            var pedType = (init.Pedtype ?? string.Empty).ToLowerInvariant();
+            var creatureMeta = (init.CreatureMetadataName ?? string.Empty).ToLowerInvariant();
+
+            var tokens = BuildRelationshipTokens(seedStem, creatureId);
+            foreach (var token in tokens)
+            {
+                if (TokenBoundaryMatch(name, token)) score += 55;
+                else if (name.Contains(token, StringComparison.OrdinalIgnoreCase)) score += 25;
+
+                if (TokenBoundaryMatch(frag, token)) score += 35;
+                else if (frag.Contains(token, StringComparison.OrdinalIgnoreCase)) score += 15;
+
+                if (creatureMeta.Contains(token, StringComparison.OrdinalIgnoreCase)) score += 12;
+            }
+
+            if (name.StartsWith("a_c_", StringComparison.OrdinalIgnoreCase)) score += 12;
+            if (pedType.Contains("animal", StringComparison.OrdinalIgnoreCase)) score += 8;
+
+            if (!string.IsNullOrWhiteSpace(frag) &&
+                string.Equals(frag, seedStem, StringComparison.OrdinalIgnoreCase))
+                score += 100;
+
+            if (name.Contains("dead", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("carcass", StringComparison.OrdinalIgnoreCase))
+                score -= 80;
+
+            return score;
+        }
+
+        private static string[] BuildRelationshipTokens(string seedStem, string creatureId)
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(creatureId))
+                set.Add(creatureId.Trim().ToLowerInvariant());
+
+            foreach (var part in (seedStem ?? string.Empty)
+                .Split(new[] { '_', '-', '.', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var p = part.ToLowerInvariant();
+                if (p == "meta" || p == "base" || p == "skel" || p == "a" || p == "c") continue;
+                if (int.TryParse(p, out _)) continue;
+                if (p.Length < 3) continue;
+                set.Add(p);
+            }
+            return set.ToArray();
+        }
+
+        private static bool TokenBoundaryMatch(string value, string token)
+        {
+            if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(token)) return false;
+            var index = value.IndexOf(token, StringComparison.OrdinalIgnoreCase);
+            while (index >= 0)
+            {
+                var leftOk = index == 0 || !char.IsLetterOrDigit(value[index - 1]);
+                var end = index + token.Length;
+                var rightOk = end >= value.Length || !char.IsLetterOrDigit(value[end]);
+                if (leftOk && rightOk) return true;
+                index = value.IndexOf(token, index + 1, StringComparison.OrdinalIgnoreCase);
+            }
+            return false;
+        }
+
+        private static string NormalizeAssetStem(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return string.Empty;
+            var normalized = value.Trim().Trim('"').Replace('/', '\\');
+            var file = Path.GetFileName(normalized);
+            var stem = Path.GetFileNameWithoutExtension(file);
+            return (stem ?? string.Empty).Trim().ToLowerInvariant();
+        }
+
         private static void EnsureDataFileManager(Rpf8FileManager manager, Action<string> log)
         {
             var dfm = manager.DataFileMgr;
@@ -194,12 +337,6 @@ namespace CodeX.Games.CreatureBridge.Geometry
         private static string NormalizeArchivePath(string path)
         {
             return (path ?? string.Empty).Replace('/', '\\').TrimStart('\\').ToLowerInvariant();
-        }
-
-        private static bool ContainsCreatureToken(string value, string creatureId)
-        {
-            if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(creatureId)) return false;
-            return value.IndexOf(creatureId, StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static void CountPiece(Rdr2MetaPedAssemblyResult result)
@@ -314,6 +451,12 @@ namespace CodeX.Games.CreatureBridge.Geometry
             if (string.IsNullOrWhiteSpace(assetName)) return null;
             var entry = manager.DataFileMgr?.TryGetStreamEntry(new JenkHash(assetName), extension);
             return entry?.Path;
+        }
+
+        private sealed class InitCandidate
+        {
+            public CPedModelInfo__InitData Init { get; set; }
+            public int Score { get; set; }
         }
     }
 
