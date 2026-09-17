@@ -3,6 +3,7 @@ using CodeX.Games.CreatureBridge.Adapters;
 using CodeX.Games.CreatureBridge.IR;
 using CodeX.Games.CreatureBridge.Scanning;
 using CodeX.Games.GTA5;
+using CodeX.Games.GTA5.Files;
 using CodeX.Games.GTA5.RPF7;
 using CodeX.Games.GTA5.RSC7;
 using CodeX.Games.RDR2;
@@ -65,29 +66,94 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             var firstPass = scan(manager, request);
             result.Bundle = firstPass;
 
-            // Prefer a direct archive-index lookup for the live creature YFT. The
-            // dependency scanner intentionally sees carcasses, pelts and interaction
-            // assets too, so it is a poor place to decide the primary skeleton seed.
-            var seed = ChooseSeedFromArchiveIndex(manager, profile, sourceGame, options.CreatureId, out var seedReason, out var directCandidates);
-            if (seed != null)
+            var rankedSeeds = RankSeedsFromArchiveIndex(manager, profile, sourceGame, options.CreatureId, out var directDiagnostics);
+            log?.Invoke($"[{sourceGame}] Direct live-seed lookup matched {rankedSeeds.Count:N0} usable-name YFT candidate(s).");
+            foreach (var line in directDiagnostics.Take(5)) log?.Invoke($"[{sourceGame}] Candidate rank: {line}");
+
+            GameArchiveFileInfo seed = null;
+            PiecePack piece = null;
+            SkeletonIR skeleton = null;
+            string seedReason = null;
+
+            if (options.LoadSeedPieceDependencies)
             {
-                log?.Invoke($"[{sourceGame}] Direct live-seed lookup matched {directCandidates.Count:N0} YFT candidate(s).");
+                foreach (var candidate in rankedSeeds.Take(20))
+                {
+                    PiecePack candidatePiece = null;
+                    try
+                    {
+                        candidatePiece = manager.LoadPiecePack(candidate.File, null, true);
+                    }
+                    catch (Exception ex)
+                    {
+                        log?.Invoke($"[{sourceGame}] Candidate load failed: {candidate.File.Path} | {ex.Message}");
+                        continue;
+                    }
+
+                    if (candidatePiece == null)
+                    {
+                        log?.Invoke($"[{sourceGame}] Candidate load returned null: {candidate.File.Path}");
+                        continue;
+                    }
+
+                    if (!TryExtractSkeleton(candidatePiece, sourceGame, candidate.File, out var candidateSkeleton, out var skeletonReason))
+                    {
+                        log?.Invoke($"[{sourceGame}] Candidate has no usable skeleton: {candidate.File.Path} | {skeletonReason}");
+                        continue;
+                    }
+
+                    seed = candidate.File;
+                    piece = candidatePiece;
+                    skeleton = candidateSkeleton;
+                    seedReason = candidate.Reason + ", skeleton=yes";
+                    break;
+                }
             }
-            else
+            else if (rankedSeeds.Count > 0)
             {
-                // Fallback for species/profiles whose naming is not yet curated.
-                seed = ChooseSeed(firstPass, profile, sourceGame, out seedReason);
+                seed = rankedSeeds[0].File;
+                seedReason = rankedSeeds[0].Reason;
             }
 
             if (seed == null)
             {
-                result.Diagnostics.Add("No likely live creature model seed was found inside the indexed RPFs.");
-                log?.Invoke($"[{sourceGame}] No live creature model seed found for '{options.CreatureId}'.");
-                if (directCandidates.Count > 0)
+                var fallback = ChooseSeed(firstPass, profile, sourceGame, out var fallbackReason);
+                if (fallback != null)
                 {
-                    log?.Invoke($"[{sourceGame}] Top direct candidates (rejected/low confidence):");
-                    foreach (var candidate in directCandidates.Take(5)) log?.Invoke($"[{sourceGame}]   {candidate}");
+                    if (!options.LoadSeedPieceDependencies)
+                    {
+                        seed = fallback;
+                        seedReason = fallbackReason;
+                    }
+                    else
+                    {
+                        try
+                        {
+                            var fallbackPiece = manager.LoadPiecePack(fallback, null, true);
+                            if (fallbackPiece != null && TryExtractSkeleton(fallbackPiece, sourceGame, fallback, out var fallbackSkeleton, out var fallbackSkeletonReason))
+                            {
+                                seed = fallback;
+                                piece = fallbackPiece;
+                                skeleton = fallbackSkeleton;
+                                seedReason = fallbackReason + ", fallback-skeleton=yes";
+                            }
+                            else
+                            {
+                                log?.Invoke($"[{sourceGame}] Fallback candidate had no usable skeleton: {fallback.Path} | {fallbackSkeletonReason}");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            log?.Invoke($"[{sourceGame}] Fallback candidate load failed: {fallback.Path} | {ex.Message}");
+                        }
+                    }
                 }
+            }
+
+            if (seed == null)
+            {
+                result.Diagnostics.Add("No likely live creature YFT with a usable skeleton was found inside the indexed RPFs.");
+                log?.Invoke($"[{sourceGame}] No live creature model with usable skeleton found for '{options.CreatureId}'.");
                 return result;
             }
 
@@ -95,18 +161,16 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             result.Diagnostics.Add($"Seed selection: {seedReason}");
             log?.Invoke($"[{sourceGame}] Seed candidate: {seed.Path}");
             log?.Invoke($"[{sourceGame}] Seed ranking: {seedReason}");
+
             if (!options.LoadSeedPieceDependencies) return result;
 
-            PiecePack piece = null;
-            try { piece = manager.LoadPiecePack(seed, null, true); }
-            catch (Exception ex) { result.Diagnostics.Add($"Seed PiecePack load failed: {ex.Message}"); }
-            if (piece == null)
+            result.Skeleton = skeleton;
+            if (skeleton != null)
             {
-                result.Diagnostics.Add("Seed was found but CodeX could not load it as a PiecePack; keeping first-pass dependency results.");
-                return result;
+                result.Diagnostics.Add($"Captured root skeleton with {skeleton.Bones.Count} bones.");
+                log?.Invoke($"[{sourceGame}] Captured root skeleton: {skeleton.Bones.Count:N0} bones.");
             }
 
-            CaptureSkeleton(result, piece, sourceGame, log);
             request = BuildRequest(options, sourceGame, profile);
             request.SeedFile = seed;
             request.SeedPiecePack = piece;
@@ -115,26 +179,55 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             return result;
         }
 
-        private static void CaptureSkeleton(GameInstallCreatureScanResult result, PiecePack piece, string sourceGame, Action<string> log)
+        private static bool TryExtractSkeleton(PiecePack piece, string sourceGame, GameArchiveFileInfo seedFile, out SkeletonIR skeleton, out string reason)
         {
-            var skeleton = piece?.Piece?.Skeleton;
-            if (skeleton == null)
+            skeleton = null;
+            reason = "no skeleton object";
+
+            Skeleton rawSkeleton = piece?.Piece?.Skeleton;
+
+            // GTA ped YFTs are fragments. In some builds the generic Piece property
+            // does not surface the skeleton even though a fragment drawable does.
+            if (rawSkeleton == null && sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && piece is YftFile gtaYft)
             {
-                result.Diagnostics.Add("Loaded seed PiecePack has no root skeleton.");
-                log?.Invoke($"[{sourceGame}] Seed loaded, but no root skeleton was exposed by CodeX.");
-                return;
+                rawSkeleton = gtaYft.Fragment?.Drawable.Item?.Skeleton;
+
+                if (rawSkeleton == null)
+                {
+                    var drawables = gtaYft.Fragment?.DrawableArray.Items;
+                    if (drawables != null)
+                    {
+                        foreach (var drawable in drawables)
+                        {
+                            if (drawable?.Skeleton != null)
+                            {
+                                rawSkeleton = drawable.Skeleton;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (rawSkeleton == null)
+                    rawSkeleton = gtaYft.Fragment?.DrawableCloth.Item?.Skeleton;
             }
 
-            if (skeleton is Rsc8Skeleton rdrSkeleton) result.Skeleton = Rdr2SkeletonAdapter.ToIR(rdrSkeleton, $"{result.SeedFile?.Name ?? "RDR2 creature"} skeleton");
-            else if (skeleton is Rsc7Skeleton gtaSkeleton) result.Skeleton = Gta5SkeletonAdapter.ToIR(gtaSkeleton, $"{result.SeedFile?.Name ?? "GTA5 creature"} skeleton");
-            else
+            if (rawSkeleton is Rsc8Skeleton rdrSkeleton)
             {
-                result.Diagnostics.Add($"Unsupported seed skeleton runtime type: {skeleton.GetType().FullName}");
-                log?.Invoke($"[{sourceGame}] Unsupported skeleton type: {skeleton.GetType().FullName}");
-                return;
+                skeleton = Rdr2SkeletonAdapter.ToIR(rdrSkeleton, $"{seedFile?.Name ?? "RDR2 creature"} skeleton");
+                reason = $"RSC8 skeleton ({skeleton?.Bones.Count ?? 0} bones)";
+                return skeleton != null && skeleton.Bones.Count > 0;
             }
-            result.Diagnostics.Add($"Captured root skeleton with {result.Skeleton?.Bones.Count ?? 0} bones.");
-            log?.Invoke($"[{sourceGame}] Captured root skeleton: {result.Skeleton?.Bones.Count ?? 0:N0} bones.");
+
+            if (rawSkeleton is Rsc7Skeleton gtaSkeleton)
+            {
+                skeleton = Gta5SkeletonAdapter.ToIR(gtaSkeleton, $"{seedFile?.Name ?? "GTA5 creature"} skeleton");
+                reason = $"RSC7 skeleton ({skeleton?.Bones.Count ?? 0} bones)";
+                return skeleton != null && skeleton.Bones.Count > 0;
+            }
+
+            if (rawSkeleton != null) reason = $"unsupported skeleton runtime type {rawSkeleton.GetType().FullName}";
+            return false;
         }
 
         private static CreatureScanRequest BuildRequest(GameInstallCreatureScanOptions options, string sourceGame, CreatureSearchProfile profile)
@@ -162,11 +255,10 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             }
         }
 
-        private static GameArchiveFileInfo ChooseSeedFromArchiveIndex(FileManager manager, CreatureSearchProfile profile, string sourceGame, string creatureId, out string reason, out List<string> diagnostics)
+        private static List<SeedCandidate> RankSeedsFromArchiveIndex(FileManager manager, CreatureSearchProfile profile, string sourceGame, string creatureId, out List<string> diagnostics)
         {
-            reason = "No direct archive candidate.";
             diagnostics = new List<string>();
-            if (manager?.EntryDict == null || manager.EntryDict.Count == 0) return null;
+            if (manager?.EntryDict == null || manager.EntryDict.Count == 0) return new List<SeedCandidate>();
 
             var seedTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (profile != null)
@@ -174,6 +266,14 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                 foreach (var token in profile.GetSeedTokens(sourceGame)) if (!string.IsNullOrWhiteSpace(token)) seedTokens.Add(token.Trim().ToLowerInvariant());
             }
             if (!string.IsNullOrWhiteSpace(creatureId)) seedTokens.Add(creatureId.Trim().ToLowerInvariant());
+
+            var preferredNames = profile?.GetPreferredSeedNames(sourceGame)
+                ?.Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => Path.GetFileNameWithoutExtension(x.Trim().ToLowerInvariant()))
+                .ToArray() ?? Array.Empty<string>();
+            var preferredOrder = preferredNames
+                .Select((name, index) => new { name, index })
+                .ToDictionary(x => x.name, x => x.index, StringComparer.OrdinalIgnoreCase);
 
             var rejectTokens = profile?.SeedRejectTokens?.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim().ToLowerInvariant()).ToArray() ?? Array.Empty<string>();
             var gtaHost = profile?.SuggestedGtaHost?.Trim().ToLowerInvariant();
@@ -192,31 +292,44 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                     var stem = Path.GetFileNameWithoutExtension(name);
                     var rejected = rejectTokens.Any(t => path.Contains(t, StringComparison.OrdinalIgnoreCase));
                     var tokenHits = seedTokens.Count(t => path.Contains(t, StringComparison.OrdinalIgnoreCase));
-                    var exactSeedStem = seedTokens.Any(t => stem.Equals(Path.GetFileNameWithoutExtension(t), StringComparison.OrdinalIgnoreCase));
                     var livePedPrefix = stem.StartsWith("a_c_", StringComparison.OrdinalIgnoreCase);
                     var exactGtaHost = !string.IsNullOrWhiteSpace(gtaHost) && stem.Equals(gtaHost, StringComparison.OrdinalIgnoreCase);
                     var gtaHostVariant = !string.IsNullOrWhiteSpace(gtaHost) && stem.StartsWith(gtaHost + "_", StringComparison.OrdinalIgnoreCase);
+                    var preferredIndex = preferredOrder.TryGetValue(stem, out var pi) ? pi : int.MaxValue;
                     var creatureFolderHint = path.Contains("animal", StringComparison.OrdinalIgnoreCase) || path.Contains("ped", StringComparison.OrdinalIgnoreCase) || path.Contains("character", StringComparison.OrdinalIgnoreCase);
-                    return new { File = file, Path = path, Stem = stem, Rejected = rejected, TokenHits = tokenHits, ExactSeedStem = exactSeedStem, LivePedPrefix = livePedPrefix, ExactGtaHost = exactGtaHost, GtaHostVariant = gtaHostVariant, CreatureFolderHint = creatureFolderHint };
+                    return new SeedCandidate
+                    {
+                        File = file,
+                        Path = path,
+                        Stem = stem,
+                        Rejected = rejected,
+                        TokenHits = tokenHits,
+                        LivePedPrefix = livePedPrefix,
+                        ExactGtaHost = exactGtaHost,
+                        GtaHostVariant = gtaHostVariant,
+                        PreferredIndex = preferredIndex,
+                        CreatureFolderHint = creatureFolderHint,
+                    };
                 })
-                .Where(x => x.TokenHits > 0 || x.ExactGtaHost || x.GtaHostVariant || x.ExactSeedStem)
-                .OrderBy(x => x.Rejected ? 1 : 0)
-                .ThenByDescending(x => x.ExactSeedStem)
-                .ThenByDescending(x => sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && x.ExactGtaHost)
-                .ThenByDescending(x => sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && x.GtaHostVariant)
+                .Where(x => x.TokenHits > 0 || x.ExactGtaHost || x.GtaHostVariant || x.PreferredIndex != int.MaxValue)
+                .Where(x => !x.Rejected)
+                .OrderBy(x => x.PreferredIndex)
                 .ThenByDescending(x => x.LivePedPrefix)
+                .ThenByDescending(x => sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && x.GtaHostVariant)
+                .ThenByDescending(x => sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && x.ExactGtaHost)
                 .ThenByDescending(x => x.TokenHits)
                 .ThenByDescending(x => x.CreatureFolderHint)
                 .ThenBy(x => x.Path.Length)
                 .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            foreach (var x in ranked.Take(10)) diagnostics.Add($"{x.File.Path} | rejected={x.Rejected} exact={x.ExactSeedStem} live={x.LivePedPrefix} tokenHits={x.TokenHits}");
-            var winner = ranked.FirstOrDefault(x => !x.Rejected);
-            if (winner == null) return null;
+            foreach (var x in ranked)
+            {
+                x.Reason = $"direct-index, preferred={(x.PreferredIndex == int.MaxValue ? "no" : x.PreferredIndex.ToString())}, live={(x.LivePedPrefix ? "yes" : "no")}, seed-token-hits={x.TokenHits}, exact-gta-host={(x.ExactGtaHost ? "yes" : "no")}, host-variant={(x.GtaHostVariant ? "yes" : "no")}";
+            }
 
-            reason = $"direct-index, live={(winner.LivePedPrefix ? "yes" : "no")}, exact-seed={(winner.ExactSeedStem ? "yes" : "no")}, seed-token-hits={winner.TokenHits}, exact-gta-host={(winner.ExactGtaHost ? "yes" : "no")}, host-variant={(winner.GtaHostVariant ? "yes" : "no")}";
-            return winner.File;
+            foreach (var x in ranked.Take(10)) diagnostics.Add($"{x.File.Path} | {x.Reason}");
+            return ranked;
         }
 
         private static GameArchiveFileInfo ChooseSeed(CreatureBundle bundle, CreatureSearchProfile profile, string sourceGame, out string reason)
@@ -244,9 +357,9 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                         GtaHostVariant = !string.IsNullOrWhiteSpace(gtaHost) && stem.StartsWith(gtaHost + "_", StringComparison.OrdinalIgnoreCase),
                     };
                 })
-                .OrderBy(x => x.Rejected ? 1 : 0)
+                .Where(x => !x.Rejected)
+                .OrderByDescending(x => sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && x.GtaHostVariant)
                 .ThenByDescending(x => sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && x.ExactGtaHost)
-                .ThenByDescending(x => sourceGame.Equals("GTA5", StringComparison.OrdinalIgnoreCase) && x.GtaHostVariant)
                 .ThenByDescending(x => x.LivePedPrefix)
                 .ThenByDescending(x => x.PreferredTokenHits)
                 .ThenBy(x => x.Dependency.Kind == CreatureAssetKind.Fragment ? 0 : x.Dependency.Kind == CreatureAssetKind.DrawableDictionary ? 1 : 2)
@@ -256,7 +369,7 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
 
             var winner = ranked.FirstOrDefault();
             if (winner == null) return null;
-            reason = $"live={(winner.LivePedPrefix ? "yes" : "no")}, rejected={(winner.Rejected ? "yes" : "no")}, seed-token-hits={winner.PreferredTokenHits}, exact-gta-host={(winner.ExactGtaHost ? "yes" : "no")}, host-variant={(winner.GtaHostVariant ? "yes" : "no")}, kind={winner.Dependency.Kind}, confidence={winner.Dependency.Confidence}";
+            reason = $"fallback, live={(winner.LivePedPrefix ? "yes" : "no")}, seed-token-hits={winner.PreferredTokenHits}, exact-gta-host={(winner.ExactGtaHost ? "yes" : "no")}, host-variant={(winner.GtaHostVariant ? "yes" : "no")}, kind={winner.Dependency.Kind}, confidence={winner.Dependency.Confidence}";
             return winner.Dependency.File;
         }
 
@@ -264,6 +377,21 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
         {
             if (string.IsNullOrWhiteSpace(value)) return value;
             return Path.GetFullPath(value.Trim().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        }
+
+        private sealed class SeedCandidate
+        {
+            public GameArchiveFileInfo File { get; set; }
+            public string Path { get; set; }
+            public string Stem { get; set; }
+            public bool Rejected { get; set; }
+            public int TokenHits { get; set; }
+            public bool LivePedPrefix { get; set; }
+            public bool ExactGtaHost { get; set; }
+            public bool GtaHostVariant { get; set; }
+            public int PreferredIndex { get; set; }
+            public bool CreatureFolderHint { get; set; }
+            public string Reason { get; set; }
         }
     }
 }
