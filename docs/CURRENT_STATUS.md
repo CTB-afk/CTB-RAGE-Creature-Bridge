@@ -18,10 +18,11 @@ Verification levels:
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.6.6-alpha**
-- v0.6.6 overall result: **PARTIAL SUCCESS**
-- Current source checkpoint: **v0.6.7-alpha — pending validation**
-- Active area: **target-species deer locomotion selection, then authoritative MovementClipSet resolution**
+- Latest real preflight run: **v0.6.7-alpha**
+- v0.6.7 result: **SUCCESS for target-species locomotion + decoder gate**
+- Current source checkpoint: **v0.6.8-alpha — pending validation**
+- Active area: **authoritative `MovementClipSet` resolution**
+- Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — proven geometry/skeleton state
 
@@ -57,33 +58,49 @@ Verification levels:
 
 This remains a measured quality constraint and must be visually validated under animation.
 
-## v0.6.6-alpha real preflight result
+## Animation progression
 
-The owner ran the v0.6.6 Engine on the real local game installs. The run ended with:
+### v0.6.6 lesson
 
-`WEIGHT PREFLIGHT SUCCESS`
+v0.6.6 broadened locomotion discovery successfully but selected a dog transition because generic skeleton coverage outweighed species identity. The decoder still returned 48/48 finite samples, proving decode health but exposing a target-classification bug.
 
-### What succeeded
+### v0.6.7 verified preflight
 
-- MetaPed assembly still produced the 311-bone / 9,052-vertex deer.
-- RDR-FULL candidate generation remained successful.
-- Locomotion discovery scanned 160 YCD candidates.
-- 62 YCDs loaded.
-- 60 detailed locomotion graphs were inspected.
-- scan errors: 0.
-- genuine deer movement sources were found.
+v0.6.7 added a hard target-species lock and the owner reran the real deer preflight.
 
-Top target-species YCDs included:
+Observed:
 
-- `creatures_mammal@deer@agitated@walk@one_step@back.ycd`
-- `creatures_mammal@deer@agitated@walk@one_step@forward.ycd`
-- tired back/forward variants
+- `WEIGHT PREFLIGHT SUCCESS`
+- locomotion search still ranked 160 YCDs / loaded 62 / detailed 60 / scanErrors=0
+- top deer YCDs reported `target=YES`
+- selected animation: `pack:/mammal_q5@deer@0_1.anim`
+- selected source dictionary: `amb_creature_mammal@world_deer_tree_rub@walk_exit-0`
+- selected source YCD: `amb_creature_mammal@world_deer_tree_rub@walk_exit.ycd`
+- score: 998
+- frames: 256
+- duration: 17.0 s
+- tracks: 49
+- unique bone IDs: 43
+- matched skeleton tags: 41
+- missing skeleton tags: 2
+- skeleton coverage: ~0.95349
+- `TargetAnimalMatch = true`
+- decoder probe: 48 / 48 finite
 
-These reached a YCD score of 830.
+Final gates:
 
-### New authoritative metadata evidence
+- `DecoderReady = true`
+- `LocomotionCandidateReady = true`
+- `TargetAnimalMatch = true`
+- `ReadyForRsc7Bake = false`
 
-The MetaPed run exposed:
+Conclusion: **the wrong-animal selection bug is fixed.** The remaining blocker is authoritative metadata resolution, not species selection or decoder functionality.
+
+Detailed evidence: [`checkpoints/V0.6.7_PREFLIGHT_RESULT.md`](checkpoints/V0.6.7_PREFLIGHT_RESULT.md).
+
+## Authoritative metadata target
+
+MetaPed metadata exposes:
 
 - `ClipDictionaryName = xkRBgQA_0x322DBB3B`
 - `MovementClipSet = NbzbDDA_0xBB22CDED`
@@ -92,80 +109,55 @@ The MetaPed run exposed:
 - `AdditiveDamageClipSet = creatures@deer@dam_ad`
 - `FullBodyDamageClipSet = raElwPA_0x476483DA`
 
-`MovementClipSet` is now the key exact-reference research target after species selection is corrected.
+`MovementClipSet=0xBB22CDED` is now the active exact-reference target.
 
-## v0.6.6 classification bug
+## Current source checkpoint — v0.6.8-alpha
 
-The final selected animation was incorrectly:
-
-`pack:/mammal_q3@dog@0_1.anim`
-
-from:
-
-`creatures_mammal@dog_pers@searching@transition@trot_to_walk.ycd`
-
-Metrics:
-
-- score: 514
-- unique bone IDs: 48
-- matched deer skeleton tags: 46
-- missing: 2
-- skeleton coverage: ~0.9583
-- decode samples: 48 / 48 finite
-
-This proves the RSC8 decoder still works, but **does not prove the selected motion belongs to the deer**.
-
-Root cause: v0.6.6 weighted generic locomotion text + skeleton coverage strongly enough that a dog clip could outrank deer content. `mammal/q3/q5` was accepted as an animal signal without requiring target-species identity.
-
-Observed gates:
-
-- `DecoderReady = true`
-- v0.6.6 `LocomotionCandidateReady = true` — now classified as a false positive
-- `ReadyForRsc7Bake = false` — correctly blocked
-
-Detailed evidence: [`checkpoints/V0.6.6_PREFLIGHT_RESULT.md`](checkpoints/V0.6.6_PREFLIGHT_RESULT.md).
-
-## Current source checkpoint — v0.6.7-alpha
-
-Status: **pending local compile + preflight validation**
+Status: **pending local CodeX compile + deer preflight validation**
 
 Changes:
 
-- explicit `TargetAnimalMatch` for animation candidates;
-- strong deer/buck/doe species preference;
-- target-species YCDs prioritized before generic mammal/dog/badger sources;
-- final locomotion selection hard-gated on target species;
-- `LocomotionCandidateReady` hard-gated on target species;
-- dog/badger/generic clips remain diagnostic only;
-- production RSC7 bake remains blocked until authoritative locomotion metadata is proven.
+- passes captured MetaPed animation metadata directly into the animation resolver;
+- parses the `MovementClipSet` collision-label hash;
+- checks exact RPF `FileHash` matches;
+- probes CodeX `TryGetStreamEntry` across available RPF8 file-extension types;
+- probes target-deer YCD dictionary/internal hash members for an exact `MovementClipSet` edge;
+- if direct/YCD lookup fails, performs a bounded diagnostic scan of `EnabledDataFiles` for `0xBB22CDED`;
+- records direct/YCD/data-file matches and probe errors in the animation JSON;
+- only allows production bake readiness when the selected deer source has an authoritative exact metadata edge;
+- leaves RDR-FULL geometry/skin unchanged.
 
 Build kit:
 
-`CTB-CreatureBridge-EngineBuild-v0.6.7-alpha.zip`
+`CTB-CreatureBridge-EngineBuild-v0.6.8-alpha.zip`
 
 SHA-256:
 
-`fc114be824517bfd588ce744421a428cef32e843340adb83e37626bc0de5cf5e`
+`40b9054045cff3dd4922a0bcff3feadf81cd69d7a7341c68dcd68b585362026c`
 
 ## Immediate next test
 
-1. Build `v0.6.7-alpha` against `F:\Project_and_myfile\app\CodeX-main`.
+1. Build `v0.6.8-alpha` against `F:\Project_and_myfile\app\CodeX-main`.
 2. Run the same `CTB-Weight-Preflight-v0.4.2` test.
-3. Confirm top YCD output shows `target=YES` for deer sources.
-4. Confirm selected animation is deer/buck/doe, not dog/badger.
-5. Confirm `targetMatch=YES` in the final summary.
-6. Confirm the selected deer animation decodes with finite samples.
-7. Keep `ReadyForRsc7Bake=NO` until `MovementClipSet=NbzbDDA_0xBB22CDED` is resolved authoritatively.
+3. Capture:
+   - `[RDR-ANIM] MovementClipSet probe:`
+   - `[RDR-ANIM] MovementClipSet result:`
+   - any `movement-direct` lines
+   - any `movement-ycd` lines
+   - any `movement-datafile` lines
+   - final `readyForRsc7Bake` gate
+4. If an exact MovementClipSet -> selected deer YCD edge is proven, start the first AnimationIR / RSC7 YCD bake.
+5. If only a CodeX data-file owner/hint is found, implement the exact metadata graph resolver in the next checkpoint before baking.
 
-## Next major gate
-
-After v0.6.7 proves correct target-species selection:
+## Next major sequence
 
 `MovementClipSet exact resolution`
-→ true deer locomotion source relationship
+→ authoritative deer locomotion graph
 → first RDR2 AnimationIR / RSC7 YCD bake
 → reopen/inspect YCD
 → apply to 311-bone RDR-FULL deer
 → visually validate deformation/root motion
-
-Only after that do we expand to idle/walk/trot/run/sprint, then materials/fur, physics/ragdoll, BehaviorIR, hunting/skinning, horse interactions and FiveM networking.
+→ expand to idle/walk/trot/run/sprint
+→ materials/fur
+→ physics/ragdoll
+→ BehaviorIR / hunting / interactions / FiveM networking
