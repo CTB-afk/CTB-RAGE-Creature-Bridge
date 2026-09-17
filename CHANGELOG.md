@@ -4,21 +4,43 @@ All versions are research/alpha checkpoints. **Verified** means a real build/tes
 
 For the full project history see `docs/RESEARCH_LOG.md`. For the complete implementation plan see `docs/PROJECT_MASTER_PLAN.md`. For exact pass/fail attempts see `docs/EXECUTION_LOG.md`.
 
-## v0.6.9-alpha — movement metadata / clip-set introspection — pending validation
+## v0.7.0-alpha — decoded movement metadata content graph — pending validation
 
-- Created after v0.6.8 showed that `MovementClipSet=0xBB22CDED` is not directly exposed as a physical file/YCD hash in the tested paths.
-- Enumerate `EnabledDataFiles` families related to clip/motion/move/anim/task metadata.
-- Explicitly surface `CLIP_SETS_FILE`, `MOTION_TASK_DATA_FILE`, `DEFAULT_TASK_DATA_FILE`, `MOVE_NETWORK_DEFS` when present.
-- Record data-file container CLR type, entry CLR type, path/name/file hash and deer/animal/mammal-relevant entries.
-- Record `MotionTaskDataSetName=deer` and its Jenkins hash for correlation.
-- Enumerate CodeX RDR2 parser/manager CLR types related to clip sets, motion tasks, movement networks and locomotion.
-- Enumerate useful public `Rpf8FileManager` load/extract/file/data methods for the next exact parser checkpoint.
-- Keep RDR-FULL geometry and the verified v0.6.7 target-species lock unchanged.
-- Keep production RSC7 YCD bake intentionally blocked.
+- Start from the real v0.6.9 metadata-container discovery.
+- Load effective registered movement resources through CodeX `Rpf8FileManager.GetFileXml(path)`.
+- Fall back to `GetFileUTF8Text(path)` when XML materialization fails.
+- Focus on `CLIP_SETS_FILE`, `MOTION_SETS_FILE`, `MOTION_TASK_DATA_FILE`, `TASK_LOCO_FILE`, `ANIMAL_TUNING_FILE`, `DEFAULT_TASK_DATA_FILE`, `PED_TASK_DATA_FILE`, and `STRAFE_ANIMATION_FILE`.
+- Search the raw collision label plus hex/bare-hex/decimal forms of `MovementClipSet=0xBB22CDED`.
+- Search `MotionTaskDataSetName=deer` and `0x31E50E10`.
+- Capture deer/buck/doe/animal/mammal context and already-discovered target deer YCD/dictionary references.
+- Record bounded XML node path and parent context for meaningful metadata hits.
+- Add report fields for XML files probed/loaded/errors and exact movement/motion-task metadata hit gates.
+- Preserve the verified target-species selection, RSC8 decoder and 311-bone RDR-FULL path.
+- Keep production RSC7 YCD bake intentionally blocked until a deterministic metadata edge is proven.
 
 Build kit SHA-256:
 
-`3c6b26037fded4bcf591b2950b4f063ca976261cd5bad6f08874563caaa3fd82`
+`90d4119b0ec64afe162a7c88364a7a9b9aa228d65feb0437d22e34208cb8b31b`
+
+## v0.6.9-alpha — movement metadata / clip-set introspection — verified preflight
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Introspection found `enabledTypes=256`, `interestingTypes=12`.
+- `MotionTaskDataSetName=deer` hashes to `0x31E50E10`.
+- Confirmed effective registered metadata resources:
+  - `CLIP_SETS_FILE -> update_4.rpf\x64\data\anim\clip_sets\clip_sets.ymt` (`0x810F5B8F`)
+  - `MOTION_SETS_FILE -> update_4.rpf\x64\data\anim\motion_sets\motion_sets.ymt` (`0x87C70155`)
+  - `MOTION_TASK_DATA_FILE -> update_1.rpf\common\data\motiontaskdata.meta` (`0x41D02A30`)
+  - `TASK_LOCO_FILE -> update_4.rpf\x64\data\loco\collections\archetypes\animal.ymt` (`0xD12B643B`)
+- No dedicated movement/clip-set parser CLR type was surfaced by name.
+- Confirmed useful public CodeX APIs: `GetFileData`, `GetFileUTF8Text`, `GetFileXml`, and generic `LoadMetaNode<T>`.
+- Selected deer animation stayed `pack:/mammal_q5@deer@0_1.anim`.
+- Target species stayed correct and decoder stayed 48/48 finite.
+- `ReadyForRsc7Bake = false` remained correctly blocked.
+
+Conclusion: the correct next path is decoded metadata-content traversal, not another direct hash guess.
+
+Detailed evidence: `docs/checkpoints/V0.6.9_PREFLIGHT_RESULT.md`.
 
 ## v0.6.8-alpha — MovementClipSet reference probe — real preflight completed / partial success
 
