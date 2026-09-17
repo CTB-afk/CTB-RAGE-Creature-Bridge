@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.1-alpha**
-- v0.7.1 result: **SUCCESS for binary metadata object decoding / DEER task-chain discovery; RSC7 bake still blocked**
-- Current source checkpoint: **v0.7.2-alpha — pending local validation**
-- Active area: **reconstruct full sibling context around exact binary DataBag deer entries and close the authoritative locomotion graph**
+- Latest real preflight run: **v0.7.2-alpha**
+- v0.7.2 result: **PARTIAL SUCCESS — exact binary `fwClipSet` and TASK_LOCO structures recovered; RSC7 bake still blocked**
+- Current source checkpoint: **v0.7.3-alpha — pending local validation**
+- Active area: **semantic decode of `fwClipSet`, `MotionTypes`, and `Loco__MotionReference` child fields**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -70,99 +70,124 @@ onFoot.EyeIdleClipSetHash = DEER_EYES
 inWater.SwimmingClipSetHash = CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE
 ```
 
-## v0.7.1 — verified binary object graph
+## v0.7.2 — verified DataBag entry reconstruction
 
-The real v0.7.1 run completed with `WEIGHT PREFLIGHT SUCCESS`.
+The real v0.7.2 run completed with `WEIGHT PREFLIGHT SUCCESS`.
 
-Exact task record remained healthy:
-
-```text
-motion-task-exact
-name=DEER
-type=DEER_ON_FOOT
-idleNetwork=DeerIdles
-```
-
-Binary metadata object result:
+Entry-context summary:
 
 ```text
-sources=15
-roots=30
-hits=15
-movementExact=NO
-taskChain=YES
+probed=15
+contexts=15
+highSignal=3
 errors=0
 ```
 
-Important result: CodeX `GetFileDataBag()` successfully decoded the binary YMT resources that failed direct XML conversion.
-
-Examples found in `CLIP_SETS_FILE`:
+Three high-signal `CLIP_SETS_FILE` entries correlate directly with genuine deer locomotion-adjacent YCD names:
 
 ```text
-amb_creature_mammal@world_deer_drinking@idle0
+index=1831
 amb_creature_mammal@world_deer_grazing_wanders@wander_d@walk_exit
+
+index=1921
 amb_creature_mammal@world_deer_grazing_wanders@wander_a@walk_enter
+
+index=2476
 amb_creature_mammal@world_deer_grazing_wanders@wander_c@walk_exit
-face_creatures@deer@base
 ```
 
-`TASK_LOCO_FILE` also exposed decoded entries containing `deer`.
+Each contains an `Item` decoded as CodeX class `fwClipSet` with nine schema entries.
 
-### Interpretation
+More important, two decoded `TASK_LOCO_FILE` entries in `animal.ymt` now expose the actual animal-locomotion structure:
 
-- binary metadata decoding is now proven;
-- the exact DEER motion-task record and binary clip/loco resources are in the same diagnostic pipeline;
-- the remaining problem is structural, not file access;
-- the current walker only reported matching leaf values, so sibling fields that may contain the actual network/motion/clip references were not captured;
-- `MovementClipSet=0xBB22CDED` still did not appear as an exact object value.
+```text
+MotionTaskDataSetName hash = 0x31E50E10
+resolved string = deer
+FilterSetId = creature_mammal
+MotionTypes = array/object
+motion-reference field type = Loco__MotionReference[]
+```
 
-Detailed evidence: [`checkpoints/V0.7.1_PREFLIGHT_RESULT.md`](checkpoints/V0.7.1_PREFLIGHT_RESULT.md).
+Observed relevant TASK_LOCO entry indices:
 
-## Current source checkpoint — v0.7.2-alpha
+```text
+40
+68
+```
+
+Entry `68` has a `FallbackName` equal to the name/hash of entry `40`, giving us an explicit fallback/inheritance relation between two deer locomotion archetype records.
+
+### What v0.7.2 proves
+
+- binary `clip_sets.ymt` lookup reaches real `fwClipSet` objects;
+- binary `animal.ymt` lookup reaches real deer locomotion archetype records;
+- the exact `deer` motion-task identity is embedded in those records;
+- the records contain `MotionTypes` and `Loco__MotionReference[]` children;
+- remaining work is semantic child-value extraction rather than archive access or binary decoding.
+
+Detailed evidence: [`checkpoints/V0.7.2_PREFLIGHT_RESULT.md`](checkpoints/V0.7.2_PREFLIGHT_RESULT.md).
+
+## Current source checkpoint — v0.7.3-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.2 adds binary DataBag entry-context reconstruction:
+v0.7.3 replaces the generic reflection dump for focused movement entries with a semantic DataBag walker:
 
-- parse the exact top-level entry index from each v0.7.1 `movement-object-hit` path;
-- reopen the corresponding DataBag entry;
-- flatten all bounded public scalar sibling values, not only members whose names look like hashes/motion fields;
-- persist structured `MovementMetadataEntryContexts`;
-- mark high-signal entries that contain:
-  - `DEER_ON_FOOT`
-  - `DeerIdles`
-  - `CLIPSET@CREATURES_MAMMAL@DEER...`
-  - a known target-deer locomotion YCD name;
-- emit `movement-entry-context` diagnostics and a final `Movement entry context result` summary;
-- preserve the 311-bone RDR-FULL path, target-species lock and RSC8 decoder unchanged;
-- keep `ReadyForRsc7Bake=NO` until a deterministic resource edge is proven.
+- traverse `AllValues` using resolved schema field names;
+- recurse into the actual field `Value`;
+- skip `Class`, `Schema`, `FieldsLookup`, `Objects`, `IndexInfo`, offsets and unknown bookkeeping;
+- preserve CodeX hash wrappers as resolved string + hash/hex/decimal evidence;
+- persist `SemanticScalars` for each movement entry context;
+- add `SemanticHighSignal` and `ExactMovementClipSetSemanticHit` flags;
+- emit `[RDR-ANIM] movement-entry-semantic ...` diagnostics;
+- summary adds `semanticHighSignal` and `movementSemanticExact`;
+- update the stale diagnostic version label to v0.7.3;
+- keep the production bake gate closed.
 
 Build kit:
 
-`CTB-CreatureBridge-EngineBuild-v0.7.2-alpha.zip`
+`CTB-CreatureBridge-EngineBuild-v0.7.3-alpha.zip`
 
 SHA-256:
 
-`b20af9ed3aa057e40cefaa2c3b856a437c7a7468e1b48027b4b4cc4d9ac2e297`
+`2bf03e3ab13cba46171f5c1bf81551531f31354edabf4b6f87a0a21d91105d1d`
+
+Source patch SHA-256:
+
+`d51d10dfc5b287f465fba288daa752a8bd19af891bbec21c465d628289d7336b`
 
 ## Immediate next test
 
-Build v0.7.2 against the local CodeX tree and run the same Golden Deer preflight. Capture especially:
+Build v0.7.3 against the local CodeX tree and run the same Golden Deer preflight. Capture especially:
 
 ```text
-[RDR-ANIM] motion-task-exact ...
-[RDR-ANIM] movement-object-hit ...
-[RDR-ANIM] movement-entry-context ...
+[RDR-ANIM] movement-entry-semantic ...
 [RDR-ANIM] Movement entry context result: ...
 [RDR-ANIM] Summary: ...
 ```
 
-The useful exit condition is **not just finding another `deer` string**. The sibling context must reveal a deterministic referenced name/hash/network/motion set that can be followed to the true locomotion dictionaries/YCDs.
+The key fields in the context summary are now:
+
+```text
+semanticHighSignal=...
+movementSemanticExact=YES|NO
+```
+
+The useful exit condition is a deterministic chain such as:
+
+```text
+DEER / DEER_ON_FOOT
+-> TASK_LOCO deer archetype
+-> MotionType / Loco__MotionReference
+-> fwClipSet / dictionary reference
+-> genuine deer locomotion YCD
+```
 
 ## Next major sequence
 
 `DEER motion-task record`
-→ decoded binary TASK_LOCO / CLIP_SETS entry context
+→ semantic TASK_LOCO motion-reference decode
+→ semantic fwClipSet decode
 → deterministic movement/network/clip-set edge
 → authoritative deer locomotion resource graph
 → first RDR2 AnimationIR / RSC7 YCD bake
