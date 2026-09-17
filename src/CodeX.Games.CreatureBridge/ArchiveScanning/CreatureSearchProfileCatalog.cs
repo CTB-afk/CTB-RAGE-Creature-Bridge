@@ -11,6 +11,8 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
         public string[] CommonTokens { get; init; } = Array.Empty<string>();
         public string[] Rdr2Tokens { get; init; } = Array.Empty<string>();
         public string[] Gta5Tokens { get; init; } = Array.Empty<string>();
+        public string[] Rdr2PreferredSeedNames { get; init; } = Array.Empty<string>();
+        public string[] Gta5PreferredSeedNames { get; init; } = Array.Empty<string>();
         public string[] InteractionTokens { get; init; } = Array.Empty<string>();
         public string[] SeedRejectTokens { get; init; } = Array.Empty<string>();
 
@@ -20,6 +22,13 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
             var gameTokens = sourceGame.Equals("RDR2", StringComparison.OrdinalIgnoreCase) ? Rdr2Tokens : Gta5Tokens;
             foreach (var token in CommonTokens.Concat(gameTokens))
                 if (!string.IsNullOrWhiteSpace(token) && seen.Add(token)) yield return token;
+        }
+
+        public IEnumerable<string> GetPreferredSeedNames(string sourceGame)
+        {
+            return sourceGame.Equals("RDR2", StringComparison.OrdinalIgnoreCase)
+                ? Rdr2PreferredSeedNames
+                : Gta5PreferredSeedNames;
         }
 
         public IEnumerable<string> GetTokens(string sourceGame)
@@ -44,7 +53,9 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                     "a_c_deer_01", "a_c_buck_01", "a_c_deer", "a_c_buck",
                     "a_c_whitetail", "whitetail", "deer_01", "buck_01"
                 },
-                Gta5Tokens = new[] { "a_c_deer" },
+                Gta5Tokens = new[] { "a_c_deer_02", "a_c_deer" },
+                Rdr2PreferredSeedNames = new[] { "a_c_deer_01", "a_c_buck_01" },
+                Gta5PreferredSeedNames = new[] { "a_c_deer_02", "a_c_deer" },
                 InteractionTokens = new[]
                 {
                     "mech_skin", "skin@deer", "deer_skin", "carcass", "carcassgore",
@@ -54,7 +65,7 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                 SeedRejectTokens = new[]
                 {
                     "carcass", "dead", "pelt", "skin", "gore", "meat", "pickup", "carry",
-                    "stow", "satchel", "field_dress", "butcher"
+                    "stow", "satchel", "field_dress", "butcher", "meta_base"
                 }
             },
             ["wolf"] = new CreatureSearchProfile
@@ -64,8 +75,10 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                 CommonTokens = new[] { "wolf" },
                 Rdr2Tokens = new[] { "a_c_wolf", "wolf_medium", "wolf_small" },
                 Gta5Tokens = new[] { "a_c_coyote" },
+                Rdr2PreferredSeedNames = new[] { "a_c_wolf" },
+                Gta5PreferredSeedNames = new[] { "a_c_coyote" },
                 InteractionTokens = new[] { "skin@wolf", "carcass", "pelt", "pickup", "carry", "horse_satchel" },
-                SeedRejectTokens = new[] { "carcass", "dead", "pelt", "skin", "gore", "pickup", "carry", "satchel" }
+                SeedRejectTokens = new[] { "carcass", "dead", "pelt", "skin", "gore", "pickup", "carry", "satchel", "meta_base" }
             },
             ["cougar"] = new CreatureSearchProfile
             {
@@ -74,8 +87,10 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                 CommonTokens = new[] { "cougar", "mountainlion", "mountain_lion" },
                 Rdr2Tokens = new[] { "a_c_cougar" },
                 Gta5Tokens = new[] { "a_c_mtlion" },
+                Rdr2PreferredSeedNames = new[] { "a_c_cougar" },
+                Gta5PreferredSeedNames = new[] { "a_c_mtlion" },
                 InteractionTokens = new[] { "skin@cougar", "carcass", "pelt", "pickup", "carry" },
-                SeedRejectTokens = new[] { "carcass", "dead", "pelt", "skin", "gore", "pickup", "carry" }
+                SeedRejectTokens = new[] { "carcass", "dead", "pelt", "skin", "gore", "pickup", "carry", "meta_base" }
             },
             ["dog"] = new CreatureSearchProfile
             {
@@ -84,7 +99,8 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                 CommonTokens = new[] { "dog", "canine" },
                 Rdr2Tokens = new[] { "a_c_dog" },
                 Gta5Tokens = new[] { "a_c_shepherd", "a_c_rottweiler", "a_c_retriever" },
-                SeedRejectTokens = new[] { "carcass", "dead", "skin", "gore" }
+                Gta5PreferredSeedNames = new[] { "a_c_shepherd", "a_c_rottweiler", "a_c_retriever" },
+                SeedRejectTokens = new[] { "carcass", "dead", "skin", "gore", "meta_base" }
             },
             ["horse"] = new CreatureSearchProfile
             {
@@ -97,7 +113,7 @@ namespace CodeX.Games.CreatureBridge.ArchiveScanning
                     "mount", "dismount", "saddle", "satchel", "horse_satchel", "stow", "remove",
                     "trot", "canter", "gallop", "rear", "buck", "jump"
                 },
-                SeedRejectTokens = new[] { "carcass", "dead", "skin", "gore" }
+                SeedRejectTokens = new[] { "carcass", "dead", "skin", "gore", "meta_base" }
             }
         };
 
