@@ -822,3 +822,31 @@ Build ZIP SHA-256: `4860f8d4e8719509822ad3c5e857cb55f4e57e86bad419971ea302efd218
 Patch SHA-256: `bf520a65bd06333131d6815f2352495d543fdbe03e40c04e076e3abb50505569`
 
 Snapshot: `snapshots/v0.7.34-alpha/README.md`.
+
+
+---
+
+## v0.7.34-alpha — animation BoneId name census — verified
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- All 10,024 YFT skeletons inspected.
+- Known direct-tag anchors: 46/46 exact-name calibration.
+- Alternate IDs observed in YFT skeletons: 48/104.
+- Exact alternate -> deer seed-only name links: 0/104.
+- Ambiguity/collisions: 0, but all 104 alternate IDs remain unresolved.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.34_PREFLIGHT_RESULT.md`.
+
+## v0.7.35-alpha — RDR2 runtime BoneId -> bone-index proof — pending validation
+
+- Golden Deer preflight generates input JSON, a ScriptHookRDR2DotNet-V2 Story Mode probe script, and runtime instructions.
+- Live `A_C_Deer_01` is queried with `PED.GET_PED_BONE_INDEX` for all 150 canonical rotation IDs.
+- 46 known anchors are checked against expected composite indexes before alternate results can be trusted.
+- 104 alternates and sentinel IDs are recorded.
+- Runtime result is evidence-only; production bake remains blocked until the returned JSON is reviewed.
+
+Build ZIP SHA-256: `b56f1abba256ba390d3890065ef8247c13cdc8c22d31c56bc88b0f4ead7a6ee7`  
+Patch SHA-256: `43a3a39258b895fb2ce3abcc6cb9ce7f40d96dfd9b5fc1af42f43fdd26f24303`
+
+Snapshot: `snapshots/v0.7.35-alpha/README.md`.
