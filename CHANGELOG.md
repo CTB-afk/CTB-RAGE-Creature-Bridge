@@ -5,6 +5,35 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.22-alpha — gait dictionary resource identity probe — pending validation
+
+- Built from the verified v0.7.21 fallback-chain result.
+- Treats unresolved authoritative gait DictionaryIds as possible internal YCD/YAD identities instead of physical resource names/hashes.
+- Scans the complete `clip_creatures_mammal` YCD family for exact loaded `Clips` identity.
+- Scans the complete streamed YAD set for exact loaded `Anims` identity.
+- Tracks primary and fallback gait source context.
+- Records every exact resource match and promotes/hydrates only a unique match from complete scans.
+- Logs authoritative gait animation names for a uniquely matched YAD.
+- Production bake gate remains unchanged.
+
+Build kit SHA-256: `090883bf2fb29204ecc77a075498d36820db5e308c0e5f4c248b0dd6200c8e86`  
+Source patch SHA-256: `cd29f4efdcd40418219fbf223b1feb657f0dbd07da8e878333a832063347cdf8`
+
+Snapshot: `snapshots/v0.7.22-alpha/README.md`.
+
+## v0.7.21-alpha — explicit gait fallback ClipSets — verified preflight / major partial success
+
+- Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Trot fallback resolved exactly: `0x0978B445 -> CLIP_SETS entry 1472 -> creatures_mammal@deer@normal@trot (0x24F29F3A)`.
+- Canter fallback resolved exactly: `0xCBC5944A -> CLIP_SETS entry 30541 -> creatures_mammal@deer@normal@canter (0xF36640B6)`.
+- Both fallback entries terminate with no further fallback.
+- Neither fallback dictionary maps directly to a physical YCD.
+- `fallbackEntries=2, fallbackDicts=2, fallbackYcdLinks=0, errors=0`.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.21_PREFLIGHT_RESULT.md`.
+
+
 ## v0.7.21-alpha — gait FallbackId resolver — pending validation
 
 - Built from the verified v0.7.20 per-motion gait ClipSet result.
