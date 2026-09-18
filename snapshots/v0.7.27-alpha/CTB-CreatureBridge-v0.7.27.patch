@@ -1,0 +1,102 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index d7435b9..2629a2f 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.26
++title CTB Creature Bridge - CodeX Engine Builder v0.7.27
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.26
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.27
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index ebf3e1d..0470d9a 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -5600,6 +5600,17 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++        private static string NormalizeAnimationLeaf(string value)
++        {
++            if (string.IsNullOrWhiteSpace(value)) return null;
++            var s = value.Trim().Replace('\\', '/').ToLowerInvariant();
++            if (s.StartsWith("pack:/", StringComparison.Ordinal)) s = s.Substring(6);
++            if (s.EndsWith(".anim", StringComparison.Ordinal)) s = s.Substring(0, s.Length - 5);
++            var slash = s.LastIndexOf('/');
++            return slash >= 0 ? s.Substring(slash + 1) : s;
++        }
++
++
+         private static void WriteAuthoritativeGaitRsc7BakeManifest(
+             Rdr2AnimationDiscoveryReport report,
+             Action<string> log)
+@@ -5638,14 +5649,14 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                     foreach (var hash in refs)
+                     {
+                         animationReferences++;
+-                        var normalized = AnimLeaf(hash);
++                        var normalized = NormalizeAnimationLeaf(hash);
+                         var entry = report.AnimationEntries
+                             .Where(x => x != null &&
+                                 report.AuthoritativeGaitMegaPaths.Contains(
+                                     x.SourcePath,
+                                     StringComparer.OrdinalIgnoreCase) &&
+                                 string.Equals(
+-                                    AnimLeaf(x.Name),
++                                    NormalizeAnimationLeaf(x.Name),
+                                     normalized,
+                                     StringComparison.OrdinalIgnoreCase))
+                             .OrderByDescending(x => x.MatchedSkeletonTags)
+diff --git a/HOTFIX_v0.7.27_COMPILE_ANIMLEAF.txt b/HOTFIX_v0.7.27_COMPILE_ANIMLEAF.txt
+new file mode 100644
+index 0000000..7bc1a01
+--- /dev/null
++++ b/HOTFIX_v0.7.27_COMPILE_ANIMLEAF.txt
+@@ -0,0 +1,15 @@
++CTB Creature Bridge v0.7.27-alpha
++
++Compile-only hotfix for v0.7.26.
++
++Local v0.7.26 CodeX build failed before preflight with:
++- CS0103 at Rdr2AnimationDiscoveryProbe.cs(5641,42): AnimLeaf not found
++- CS0103 at Rdr2AnimationDiscoveryProbe.cs(5648,37): AnimLeaf not found
++
++Cause:
++AnimLeaf is a local function inside ProbeAuthoritativeGaitMegaContainer and is not visible to WriteAuthoritativeGaitRsc7BakeManifest.
++
++Fix:
++Add class-level NormalizeAnimationLeaf and use it only in the manifest writer.
++
++No runtime/algorithmic changes beyond fixing symbol visibility.
+diff --git a/README.txt b/README.txt
+index b7e402a..71d8787 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.26-alpha
++CTB Creature Bridge Engine Build Kit v0.7.27-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -66,4 +66,7 @@ v0.7.22-alpha follows the verified v0.7.20 Golden Deer preflight. v0.7.20 proved
+ v0.7.25-alpha follows the verified v0.7.24 Golden Deer preflight. v0.7.24 completed a full 36,296-YCD scan and found that all five unresolved normal-deer gait fwClipSet DictionaryIds are real Rsc8Clip.DictHash values inside the logical mega dictionary mega_gen@creatures_mammal@deer@normal@2 (file hash 0x3824D005), with two exact idle motion-name matches across equivalent base/DLC copies. v0.7.25 converts that discovery into a conservative authoritative mapping proof: it deduplicates equivalent mega-container copies by resource identity, requires all five gait dictionaries in one resource, chooses canonical idle.clip/move.clip entries, resolves every clip AnimationHash back to hydrated animations from the same resource, and runs finite decode smoke probes on every canonical animation reference. ReadyForRsc7Bake remains intentionally unchanged until this proof is locally verified.
+ 
+ 
+-v0.7.26-alpha follows the verified v0.7.25 Golden Deer preflight. v0.7.25 proved one unique complete normal-deer gait mega resource with canonicalMappings=5/5, animationRefs=10/10, uniqueAnimations=7, decode=10/10, finite=447/447, authoritative=YES and errors=0. This satisfies the project rule that ReadyForRsc7Bake must remain blocked until an actual authoritative animation mapping is proven. v0.7.26 therefore opens the bake-input gate when AuthoritativeGaitMegaAuthoritative is true and emits a deterministic RSC7 gait bake manifest containing the exact resource identity, five canonical clip mappings and seven resolved animations. It deliberately does not write a production RSC7 YCD yet; the manifest is the frozen input contract for the encoder checkpoint.
++v0.7.27-alpha follows the verified v0.7.25 Golden Deer preflight. v0.7.25 proved one unique complete normal-deer gait mega resource with canonicalMappings=5/5, animationRefs=10/10, uniqueAnimations=7, decode=10/10, finite=447/447, authoritative=YES and errors=0. This satisfies the project rule that ReadyForRsc7Bake must remain blocked until an actual authoritative animation mapping is proven. v0.7.27 therefore opens the bake-input gate when AuthoritativeGaitMegaAuthoritative is true and emits a deterministic RSC7 gait bake manifest containing the exact resource identity, five canonical clip mappings and seven resolved animations. It deliberately does not write a production RSC7 YCD yet; the manifest is the frozen input contract for the encoder checkpoint.
++
++
++v0.7.27-alpha is a compile-only hotfix for v0.7.26. The v0.7.26 manifest writer referenced AnimLeaf even though that helper was local to ProbeAuthoritativeGaitMegaContainer, causing CS0103 at the two manifest normalization calls. v0.7.27 adds a class-level NormalizeAnimationLeaf helper and routes only the manifest writer through it. No gait mapping, decode, bake-gate, geometry, skeleton, skin-weight, material, physics, or behavior logic changes.
+diff --git a/VERSION.txt b/VERSION.txt
+index 303042f..14a3eef 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.26-alpha
++v0.7.27-alpha
