@@ -13,7 +13,7 @@ The owner's real v0.7.23 run completed with `WEIGHT PREFLIGHT SUCCESS` and prese
 - decoder smoke = 48/48 finite
 - `ReadyForRsc7Bake=false`
 
-The new v0.7.23 clip-entry hypothesis was rejected by a complete family scan:
+The v0.7.23 clip-entry hypothesis was rejected by a complete family scan:
 
 ```text
 targets=5
@@ -64,21 +64,22 @@ Expected diagnostics:
 
 ## Artifacts
 
-Upgrade ZIP SHA-256:
+Build kit SHA-256:
 
-`878febe6f126e3d9f142ff5e3e0db2dfcadeb264b6b32c61923c64a8a0da88f1`
+`0c56421337700c43d26a61ee6855cf2c11b26792f17833b4b7f656d04df38aa1`
 
 Source patch SHA-256:
 
-`225905c3b85695e47b0b988f837651977d096d23ae1ce62841d050038e208984`
-
-The ZIP is an incremental upgrade kit for an existing v0.7.23 build-kit folder.
+`7baeba4c8fb09d2e4c569992180d411716e5a76eb89d9b6b77005e81958316f9`
 
 ## Source validation in assistant environment
 
-- patch hunk structure validated
-- `git apply --check --unidiff-zero` succeeded against a reconstructed v0.7.23 layout containing all touched contexts
-- patch applied successfully in that static validation layout
-- C# lexer errors: 0
-- braces / parentheses / brackets balanced
-- local CodeX/.NET compiler unavailable, so compile/preflight verification remains pending
+- the canonical v0.7.23 full build kit was materialized directly from the project Library;
+- the regenerated v0.7.24 patch passes `git apply --check` directly against that real v0.7.23 source;
+- applying the patch produces byte-for-byte identical changed files to the staged v0.7.24 source;
+- C# lexer errors: 0;
+- braces / parentheses / brackets balanced;
+- final ZIP integrity test: successful;
+- local CodeX/.NET compiler is unavailable here, so compile/preflight verification remains pending.
+
+Production `ReadyForRsc7Bake` remains blocked.
