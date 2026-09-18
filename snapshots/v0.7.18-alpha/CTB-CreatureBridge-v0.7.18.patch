@@ -1,0 +1,29 @@
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -365,7 +365,7 @@
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.17 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.18 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
+             }
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -4023,7 +4023,7 @@
+ 
+             // v0.7.16 proved that exact stream-file-hash lookup is not the right mapping
+             // for the authoritative MotionSet DictionaryIds (normal deer 0x30F6D52C,
+-            // injured 0xD838F35A, etc.). v0.7.17 therefore treats those values as
++            // injured 0xD838F35A, etc.). v0.7.18 therefore treats those values as
+             // logical/internal animation-dictionary identities and checks the actual
+             // RSC8 YAD dictionary NameHash instead of assuming DictionaryId == YAD file hash.
+             const int yadEntryBudget = 50000;
+@@ -4051,7 +4051,7 @@
+                     if (dict == null) continue;
+ 
+                     uint internalHash = 0;
+-                    TryGetHashLikeUInt(dict.NameHash, out internalHash);
++                    TryGetHashLikeUInt(dict.NameHash, out internalHash, out _);
+                     if (internalHash == 0 && !string.IsNullOrWhiteSpace(dict.Name))
+                     {
+                         if (!TryParseCollisionHash(dict.Name, out internalHash))
