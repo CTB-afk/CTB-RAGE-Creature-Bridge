@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.25-alpha** (verified authoritative gait mapping: 5/5 canonical mappings, 10/10 animation refs, 447/447 finite samples). **v0.7.26-alpha failed at compile before preflight**. **v0.7.27-alpha** is the current compile-hotfix checkpoint and requires the owner's local CodeX build/preflight.
+> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.27-alpha** (verified authoritative gait mapping + deterministic bake-input manifest). **v0.7.28-alpha** is the current source checkpoint and tightens production bake readiness by proving every canonical RSC8 animation BoneId against the preserved 311-bone skeleton.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -81,15 +81,24 @@ Current animation work therefore separates:
 
 ## Current development focus
 
-### v0.7.27-alpha — compile hotfix for RSC7 bake manifest checkpoint
+### v0.7.28-alpha — authoritative animation track-map preflight
 
-v0.7.25 remains the latest verified runtime/preflight checkpoint and already proved the authoritative normal-deer gait mapping.
+v0.7.27 locally verified the complete normal-deer gait source mapping and wrote the deterministic 5-mapping / 10-reference / 7-animation bake-input manifest.
 
-v0.7.26 attempted to open the bake-input gate and emit a deterministic manifest, but the owner's real local build failed before preflight because the manifest writer referenced `AnimLeaf`, a helper local to another method.
+A deeper manifest review exposed the next real blocker: several canonical body streams contain many non-zero animation BoneIds that do not directly match the preserved 311-bone source tags. The strongest example is the q2/q3 body stream with 151 unique BoneIds, 47 direct source-tag matches and 104 unresolved IDs.
 
-v0.7.27 fixes only that symbol-scope problem by adding class-level `NormalizeAnimationLeaf`. The gate/manifest algorithm from v0.7.26 is otherwise unchanged.
+v0.7.28 therefore does **not** write a production YCD. It first:
 
-**Important:** v0.7.27 is pending the owner's local CodeX build/preflight.
+- enumerates every track in the seven unique canonical RSC8 animations;
+- records BoneId / TypeId / TrackId;
+- promotes only exact BoneId == source skeleton tag mappings;
+- records numeric source-index coincidences as diagnostics only;
+- writes `rsc7-trackmap-preflight.json`;
+- keeps production `ReadyForRsc7Bake` closed if any non-zero canonical BoneId remains unresolved.
+
+This preserves the project's no-silent-animation-loss rule before the first RSC7 encoder checkpoint.
+
+**Important:** v0.7.28 is pending the owner's local CodeX build/preflight.
 
 ## Repository layout
 
