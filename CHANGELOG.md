@@ -5,6 +5,36 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.13-alpha — logical YCD clip-dictionary resolver — pending validation
+
+- Built from the verified v0.7.12 result.
+- Treats movement `DictionaryId=0x322DBB3B` as a possible internal logical clip-dictionary identity rather than a physical YCD filename/hash.
+- Raw-prefilters streamed YCD bytes for the dictionary hash before deserializing.
+- Compares loaded YCD internal `Clips.Name`, reflected `NameHash`, `DictionaryHash`, and `Hash`.
+- Persists exact logical-dictionary matches, scan coverage, ambiguity and truncation.
+- Promotes only a complete unique match to authoritative movement YCD.
+- Hydrates that YCD's clip/animation graph before ranking.
+- Keeps the existing exact selected-source-path production bake gate.
+
+Build kit SHA-256: `3e522fe47b5e0d5e8a9fb0f55875d39145a95f2dcc81dc67af4b180b0214e534`  
+Source patch SHA-256: `0eec9b66d16df4a7fbaf95144d42ecf675a6ecc21478fe3c1dc9391ea201c265`
+
+Snapshot: `snapshots/v0.7.13-alpha/README.md`.
+
+## v0.7.12-alpha — exact MovementClipSet fwClipSet expansion — verified preflight / major partial success
+
+- Real local build and Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL skeleton and 48/48 finite decoder.
+- Exact Ped `MovementClipSet=0xBB22CDED` resolved to CLIP_SETS entry 28,062.
+- Deep expansion exposed `DictionaryIds[0]=0x322DBB3B`, `StreamingPolicy=1`, and `GetupSet=nmbs_deer_getups`.
+- Control result: `anchors=8, exactEntries=8, dictionaries=8, exactYcdLinks=7, movementEntry=YES, movementYcd=NO, errors=0`.
+- Seven fall/eyes/swim/tail/ear control chains remain exact.
+- Remaining blocker is logical movement DictionaryId `0x322DBB3B` -> physical streamed YCD.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.12_PREFLIGHT_RESULT.md`.
+
+
 ## v0.7.12-alpha — exact MovementClipSet fwClipSet expansion — pending validation
 
 - Built from the verified v0.7.11 result.
