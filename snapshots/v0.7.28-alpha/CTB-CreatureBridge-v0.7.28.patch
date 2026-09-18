@@ -1,0 +1,505 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index 2629a2f7d96f26c287100bc967d256769726c422..4ad9999c8bafb8fd3b49da54126509f63ea2425a 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.27
++title CTB Creature Bridge - CodeX Engine Builder v0.7.28
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.27
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.28
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index 81500ec9a12acd78a83135c73435c9609df2b55e..87f69572a4f96d56bb04551bcdd82f1e09fe42e7 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -296,14 +296,21 @@ internal static class Program
+                                         if (animReport.ReadyForRsc7Bake)
+                                         {
+                                             Console.Error.WriteLine(
+-                                                $"[RDR-ANIM] SUCCESS: authoritative locomotion candidate " +
+-                                                $"'{animReport.SelectedCandidate?.Name}' is ready for the first RSC7 bake.");
++                                                "[RDR-ANIM] SUCCESS: authoritative gait source and animation track-to-skeleton mapping " +
++                                                "are ready for the first production RSC7 encoder checkpoint.");
++                                        }
++                                        else if (animReport.AuthoritativeGaitMegaAuthoritative && animReport.Rsc7TrackMapWritten)
++                                        {
++                                            Console.Error.WriteLine(
++                                                $"[RDR-ANIM] TRACK MAP PENDING: authoritative gait source + bake-input manifest are proven, " +
++                                                $"but {animReport.Rsc7TrackMapUnresolvedBoneIds:N0} non-zero animation BoneId(s) remain unresolved; " +
++                                                "production RSC7 bake stays blocked.");
+                                         }
+                                         else if (animReport.LocomotionCandidateReady)
+                                         {
+                                             Console.Error.WriteLine(
+                                                 $"[RDR-ANIM] LOCOMOTION FOUND: '{animReport.SelectedCandidate?.Name}' decoded successfully. " +
+-                                                "Exact metadata mapping is the remaining gate before production RSC7 bake.");
++                                                "Authoritative metadata/track mapping is the remaining gate before production RSC7 bake.");
+                                         }
+                                         else if (animReport.DecoderReady)
+                                         {
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index 0470d9a634fa568d1790726b143db8d43e90abb3..bb8f5cac8c6f216e029494611d4196d4ce48a64d 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -396,34 +396,53 @@ namespace CodeX.Games.CreatureBridge.Geometry
+ 
+             var gaitMegaAuthoritative = report.AuthoritativeGaitMegaAuthoritative;
+ 
++            Directory.CreateDirectory(
++                Path.GetDirectoryName(report.OutputPath) ?? ".");
++
++            // v0.7.28: authoritative source identity + finite decoding is necessary but not sufficient
++            // for a production RSC7 bake. Prove how every non-zero RSC8 animation BoneId maps to
++            // the preserved 311-bone source skeleton before allowing the writer gate to open.
++            WriteAuthoritativeGaitRsc7TrackMapPreflight(
++                report,
++                sourceSkeleton,
++                log);
++
++            var legacyAuthoritative =
++                report.LocomotionCandidateReady &&
++                report.SelectedCandidate?.MissingSkeletonTags == 0 &&
++                (clipDictionaryAuthoritative || movementClipSetAuthoritative || taskLocoAuthoritative);
++
+             report.ReadyForRsc7Bake =
+-                gaitMegaAuthoritative ||
+-                (report.LocomotionCandidateReady &&
+-                 (clipDictionaryAuthoritative || movementClipSetAuthoritative || taskLocoAuthoritative));
++                (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative) ||
++                legacyAuthoritative;
+ 
+             if (!report.ExactYcdReference)
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.26 therefore treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
++                    "v0.7.28 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+-            if (gaitMegaAuthoritative)
++            if (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative)
+             {
+                 log?.Invoke(
+-                    "[RDR-ANIM] AUTHORITATIVE GAIT MAPPING PROVEN: the complete normal-deer mega-container mapping " +
+-                    "and canonical animation decode set passed; the RSC7 bake input gate is OPEN.");
++                    "[RDR-ANIM] AUTHORITATIVE GAIT + TRACK MAP PROVEN: source identity, canonical decode set, " +
++                    "and non-zero animation BoneId -> 311-bone tag mapping all passed; the production RSC7 bake gate is OPEN.");
++            }
++            else if (gaitMegaAuthoritative)
++            {
++                log?.Invoke(
++                    "[RDR-ANIM] AUTHORITATIVE GAIT SOURCE PROVEN, BUT TRACK MAP IS INCOMPLETE: " +
++                    "the deterministic bake-input manifest remains valid, but production RSC7 encoding stays BLOCKED " +
++                    "until unresolved non-zero animation BoneIds are understood.");
+             }
+             else if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] LOCOMOTION CANDIDATE: decoder passed on a creature locomotion candidate, " +
+-                    "but authoritative metadata mapping is still required before writing the first production RSC7 YCD.");
++                    "but authoritative metadata/track mapping is still required before writing the first production RSC7 YCD.");
+             }
+ 
+-            Directory.CreateDirectory(
+-                Path.GetDirectoryName(report.OutputPath) ?? ".");
+-
+             WriteAuthoritativeGaitRsc7BakeManifest(report, log);
+ 
+             // Do not serialize runtime Rsc8Anim references.
+@@ -443,6 +462,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"decodeProbe={(report.EvaluationProbeSuccess ? "YES" : "NO")}, " +
+                 $"locomotionCandidate={(report.LocomotionCandidateReady ? "YES" : "NO")}, " +
+                 $"gaitMegaAuthoritative={(report.AuthoritativeGaitMegaAuthoritative ? "YES" : "NO")}, " +
++                $"trackMap={(report.Rsc7TrackMapWritten ? "YES" : "NO")}, " +
++                $"trackMapAuthoritative={(report.Rsc7TrackMapAuthoritative ? "YES" : "NO")}, " +
++                $"trackMapUnresolvedIds={report.Rsc7TrackMapUnresolvedBoneIds:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -5611,12 +5633,277 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++        private static void WriteAuthoritativeGaitRsc7TrackMapPreflight(
++            Rdr2AnimationDiscoveryReport report,
++            SkeletonIR sourceSkeleton,
++            Action<string> log)
++        {
++            if (report == null ||
++                sourceSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var trackMapPath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc7-trackmap-preflight.json"
++                    : outputPath + ".rsc7-trackmap-preflight.json";
++
++                var tagMap = sourceSkeleton.Bones
++                    .Where(x => x != null && x.Tag != 0)
++                    .GroupBy(x => x.Tag)
++                    .ToDictionary(x => x.Key, x => x.First());
++
++                var indexMap = sourceSkeleton.Bones
++                    .Where(x => x != null)
++                    .GroupBy(x => x.Index)
++                    .ToDictionary(x => x.Key, x => x.First());
++
++                var refs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var animations = new List<object>();
++                var unresolvedGlobal = new HashSet<ushort>();
++                var directGlobal = new HashSet<ushort>();
++                var indexCandidateGlobal = new HashSet<ushort>();
++                var zeroBoneTracks = 0;
++                var directTracks = 0;
++                var unresolvedTracks = 0;
++                var totalTracks = 0;
++                var errors = 0;
++                var resolvedAnimations = 0;
++
++                foreach (var reference in refs)
++                {
++                    var normalized = NormalizeAnimationLeaf(reference);
++                    var entry = report.AnimationEntries
++                        .Where(x => x != null &&
++                            report.AuthoritativeGaitMegaPaths.Contains(
++                                x.SourcePath,
++                                StringComparer.OrdinalIgnoreCase) &&
++                            string.Equals(
++                                NormalizeAnimationLeaf(x.Name),
++                                normalized,
++                                StringComparison.OrdinalIgnoreCase))
++                        .OrderByDescending(x => x.MatchedSkeletonTags)
++                        .ThenBy(x => x.MissingSkeletonTags)
++                        .ThenByDescending(x => x.Tracks)
++                        .FirstOrDefault();
++
++                    if (entry?.RuntimeAnimation == null ||
++                        entry.RuntimeAnimation.BoneIds.Items == null)
++                    {
++                        errors++;
++                        animations.Add(new
++                        {
++                            Reference = reference,
++                            ResolvedAnimation = false,
++                            Error = "Runtime animation or BoneIds were unavailable.",
++                        });
++                        continue;
++                    }
++
++                    resolvedAnimations++;
++                    var anim = entry.RuntimeAnimation;
++                    var rows = new List<object>();
++                    var animDirect = new HashSet<ushort>();
++                    var animUnresolved = new HashSet<ushort>();
++                    var animIndexCandidates = new HashSet<ushort>();
++                    var animZeroTracks = 0;
++                    var animDirectTracks = 0;
++                    var animUnresolvedTracks = 0;
++
++                    for (var trackIndex = 0; trackIndex < anim.BoneIds.Items.Length; trackIndex++)
++                    {
++                        var id = anim.BoneIds.Items[trackIndex];
++                        totalTracks++;
++
++                        BoneIR directBone = null;
++                        BoneIR indexCandidate = null;
++                        var mapping = "unresolved";
++
++                        if (id.BoneId == 0)
++                        {
++                            mapping = "zero/special";
++                            zeroBoneTracks++;
++                            animZeroTracks++;
++                        }
++                        else if (tagMap.TryGetValue(id.BoneId, out directBone))
++                        {
++                            mapping = "source-tag";
++                            directTracks++;
++                            animDirectTracks++;
++                            directGlobal.Add(id.BoneId);
++                            animDirect.Add(id.BoneId);
++                        }
++                        else
++                        {
++                            unresolvedTracks++;
++                            animUnresolvedTracks++;
++                            unresolvedGlobal.Add(id.BoneId);
++                            animUnresolved.Add(id.BoneId);
++
++                            // Diagnostic only. A numeric equality with SourceIndex is NOT promoted
++                            // to an animation mapping without independent format evidence.
++                            if (indexMap.TryGetValue((int)id.BoneId, out indexCandidate))
++                            {
++                                indexCandidateGlobal.Add(id.BoneId);
++                                animIndexCandidates.Add(id.BoneId);
++                            }
++                        }
++
++                        rows.Add(new
++                        {
++                            TrackIndex = trackIndex,
++                            BoneId = $"0x{id.BoneId:X4}",
++                            id.TypeId,
++                            id.TrackId,
++                            Mapping = mapping,
++                            SourceIndex = directBone?.Index,
++                            SourceBoneName = directBone?.Name,
++                            SourceBoneTag = directBone != null ? $"0x{directBone.Tag:X4}" : null,
++                            IndexCandidate = indexCandidate != null,
++                            IndexCandidateSourceIndex = indexCandidate?.Index,
++                            IndexCandidateBoneName = indexCandidate?.Name,
++                            IndexCandidateBoneTag = indexCandidate != null ? $"0x{indexCandidate.Tag:X4}" : null,
++                        });
++                    }
++
++                    animations.Add(new
++                    {
++                        Reference = reference,
++                        ResolvedAnimation = true,
++                        entry.Name,
++                        entry.DictionaryName,
++                        entry.SourcePath,
++                        entry.Signature,
++                        entry.FrameCount,
++                        entry.Duration,
++                        Tracks = anim.BoneIds.Items.Length,
++                        ZeroBoneIdTracks = animZeroTracks,
++                        DirectTagTracks = animDirectTracks,
++                        UnresolvedTracks = animUnresolvedTracks,
++                        UniqueDirectTagBoneIds = animDirect
++                            .OrderBy(x => x)
++                            .Select(x => $"0x{x:X4}")
++                            .ToList(),
++                        UniqueUnresolvedBoneIds = animUnresolved
++                            .OrderBy(x => x)
++                            .Select(x => $"0x{x:X4}")
++                            .ToList(),
++                        IndexCandidateBoneIds = animIndexCandidates
++                            .OrderBy(x => x)
++                            .Select(x => $"0x{x:X4}")
++                            .ToList(),
++                        TrackRows = rows,
++                    });
++                }
++
++                report.Rsc7TrackMapPath = trackMapPath;
++                report.Rsc7TrackMapUniqueAnimations = refs.Count;
++                report.Rsc7TrackMapResolvedAnimations = resolvedAnimations;
++                report.Rsc7TrackMapTracks = totalTracks;
++                report.Rsc7TrackMapZeroBoneTracks = zeroBoneTracks;
++                report.Rsc7TrackMapDirectTagTracks = directTracks;
++                report.Rsc7TrackMapUnresolvedTracks = unresolvedTracks;
++                report.Rsc7TrackMapDirectTagBoneIds = directGlobal.Count;
++                report.Rsc7TrackMapUnresolvedBoneIds = unresolvedGlobal.Count;
++                report.Rsc7TrackMapIndexCandidateBoneIds = indexCandidateGlobal.Count;
++                report.Rsc7TrackMapErrors = errors;
++                report.Rsc7TrackMapAuthoritative =
++                    errors == 0 &&
++                    resolvedAnimations == refs.Count &&
++                    refs.Count == report.AuthoritativeGaitMegaUniqueCanonicalAnimations &&
++                    unresolvedGlobal.Count == 0;
++
++                var preflight = new
++                {
++                    Format = "CTB-RSC7-TRACKMAP-PREFLIGHT-v1",
++                    report.PedName,
++                    SourceSkeletonBones = sourceSkeleton.Bones.Count,
++                    SourceSkeletonUniqueNonZeroTags = tagMap.Count,
++                    AuthoritativeMega = new
++                    {
++                        FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
++                        report.AuthoritativeGaitMegaDictionaryName,
++                        Paths = report.AuthoritativeGaitMegaPaths,
++                    },
++                    UniqueAnimations = refs.Count,
++                    ResolvedAnimations = resolvedAnimations,
++                    TotalTracks = totalTracks,
++                    ZeroBoneIdTracks = zeroBoneTracks,
++                    DirectTagTracks = directTracks,
++                    UnresolvedTracks = unresolvedTracks,
++                    UniqueDirectTagBoneIds = directGlobal.Count,
++                    UniqueUnresolvedBoneIds = unresolvedGlobal.Count,
++                    IndexCandidateBoneIds = indexCandidateGlobal.Count,
++                    UnresolvedBoneIds = unresolvedGlobal
++                        .OrderBy(x => x)
++                        .Select(x => $"0x{x:X4}")
++                        .ToList(),
++                    IndexCandidateUnresolvedBoneIds = indexCandidateGlobal
++                        .OrderBy(x => x)
++                        .Select(x => $"0x{x:X4}")
++                        .ToList(),
++                    Authoritative = report.Rsc7TrackMapAuthoritative,
++                    Errors = errors,
++                    Animations = animations,
++                };
++
++                File.WriteAllText(
++                    trackMapPath,
++                    JsonSerializer.Serialize(
++                        preflight,
++                        new JsonSerializerOptions { WriteIndented = true }));
++
++                report.Rsc7TrackMapWritten = true;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC7 track-map preflight: animations={resolvedAnimations:N0}/{refs.Count:N0}, " +
++                    $"tracks={totalTracks:N0}, zero={zeroBoneTracks:N0}, directTagTracks={directTracks:N0}, " +
++                    $"unresolvedTracks={unresolvedTracks:N0}, directTagIds={directGlobal.Count:N0}, " +
++                    $"unresolvedIds={unresolvedGlobal.Count:N0}, indexCandidates={indexCandidateGlobal.Count:N0}, " +
++                    $"authoritative={(report.Rsc7TrackMapAuthoritative ? "YES" : "NO")}, errors={errors:N0}");
++
++                if (unresolvedGlobal.Count > 0)
++                {
++                    log?.Invoke(
++                        "[RDR-ANIM] rsc7-trackmap-unresolved-sample: " +
++                        string.Join(",", unresolvedGlobal
++                            .OrderBy(x => x)
++                            .Take(24)
++                            .Select(x => $"0x{x:X4}")) +
++                        (unresolvedGlobal.Count > 24 ? ",..." : string.Empty));
++                }
++
++                log?.Invoke($"[RDR-ANIM] RSC7 TRACK MAP REPORT: {trackMapPath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc7TrackMapWritten = false;
++                report.Rsc7TrackMapAuthoritative = false;
++                report.Rsc7TrackMapErrors++;
++                report.Rsc7TrackMapError = ex.Message;
++                log?.Invoke($"[RDR-ANIM] RSC7 TRACK MAP ERROR: {ex.Message}");
++            }
++        }
++
++
+         private static void WriteAuthoritativeGaitRsc7BakeManifest(
+             Rdr2AnimationDiscoveryReport report,
+             Action<string> log)
+         {
+             if (report == null ||
+-                !report.ReadyForRsc7Bake ||
+                 !report.AuthoritativeGaitMegaAuthoritative)
+                 return;
+ 
+@@ -5741,7 +6028,24 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                     Format = "CTB-RSC7-GAIT-BAKE-MANIFEST-v1",
+                     report.PedName,
+                     report.SourceSkeletonBones,
+-                    ReadyForRsc7Bake = true,
++                    report.ReadyForRsc7Bake,
++                    TrackMap = new
++                    {
++                        report.Rsc7TrackMapPath,
++                        report.Rsc7TrackMapWritten,
++                        report.Rsc7TrackMapAuthoritative,
++                        report.Rsc7TrackMapUniqueAnimations,
++                        report.Rsc7TrackMapResolvedAnimations,
++                        report.Rsc7TrackMapTracks,
++                        report.Rsc7TrackMapZeroBoneTracks,
++                        report.Rsc7TrackMapDirectTagTracks,
++                        report.Rsc7TrackMapUnresolvedTracks,
++                        report.Rsc7TrackMapDirectTagBoneIds,
++                        report.Rsc7TrackMapUnresolvedBoneIds,
++                        report.Rsc7TrackMapIndexCandidateBoneIds,
++                        report.Rsc7TrackMapErrors,
++                        report.Rsc7TrackMapError,
++                    },
+                     AuthoritativeGaitMega = new
+                     {
+                         FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
+@@ -5766,9 +6070,11 @@ namespace CodeX.Games.CreatureBridge.Geometry
+ 
+                 report.Rsc7BakeManifestWritten = true;
+                 log?.Invoke(
+-                    $"[RDR-ANIM] RSC7 BAKE MANIFEST READY: path={manifestPath}, " +
++                    $"[RDR-ANIM] RSC7 BAKE INPUT MANIFEST READY: path={manifestPath}, " +
+                     $"mappings={mappings.Count:N0}/5, refs={resolvedReferences:N0}/{animationReferences:N0}, " +
+-                    $"uniqueAnimations={uniqueAnimations.Count:N0}");
++                    $"uniqueAnimations={uniqueAnimations.Count:N0}, " +
++                    $"trackMapAuthoritative={(report.Rsc7TrackMapAuthoritative ? "YES" : "NO")}, " +
++                    $"readyForProductionBake={(report.ReadyForRsc7Bake ? "YES" : "NO")}");
+             }
+             catch (Exception ex)
+             {
+@@ -8205,6 +8511,20 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public int Rsc7BakeManifestResolvedAnimationReferences { get; set; }
+         public int Rsc7BakeManifestUniqueAnimations { get; set; }
+         public string Rsc7BakeManifestError { get; set; }
++        public string Rsc7TrackMapPath { get; set; }
++        public bool Rsc7TrackMapWritten { get; set; }
++        public bool Rsc7TrackMapAuthoritative { get; set; }
++        public int Rsc7TrackMapUniqueAnimations { get; set; }
++        public int Rsc7TrackMapResolvedAnimations { get; set; }
++        public int Rsc7TrackMapTracks { get; set; }
++        public int Rsc7TrackMapZeroBoneTracks { get; set; }
++        public int Rsc7TrackMapDirectTagTracks { get; set; }
++        public int Rsc7TrackMapUnresolvedTracks { get; set; }
++        public int Rsc7TrackMapDirectTagBoneIds { get; set; }
++        public int Rsc7TrackMapUnresolvedBoneIds { get; set; }
++        public int Rsc7TrackMapIndexCandidateBoneIds { get; set; }
++        public int Rsc7TrackMapErrors { get; set; }
++        public string Rsc7TrackMapError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/HOTFIX_v0.7.28_RSC7_TRACKMAP_PREFLIGHT.txt b/HOTFIX_v0.7.28_RSC7_TRACKMAP_PREFLIGHT.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..de15e8e8f8e98d51c4117e7a62f169607c5f28bd
+--- /dev/null
++++ b/HOTFIX_v0.7.28_RSC7_TRACKMAP_PREFLIGHT.txt
+@@ -0,0 +1,11 @@
++CTB Creature Bridge v0.7.28-alpha
++
++- Follows verified v0.7.27 authoritative gait mapping + bake-input manifest generation.
++- Adds deterministic RSC8 animation BoneId -> preserved 311-bone skeleton track-map preflight.
++- Records every canonical track's BoneId, TypeId and TrackId.
++- Direct BoneId == source skeleton tag matches are authoritative.
++- BoneId == source index is recorded only as a diagnostic hypothesis; it is never silently promoted.
++- Any unresolved non-zero canonical BoneId keeps ReadyForRsc7Bake false.
++- Bake-input manifest is still written and now embeds track-map status.
++- Does not write a production RSC7 YCD.
++- No geometry, skin-weight, material, physics or behavior changes.
+diff --git a/README.txt b/README.txt
+index 71d8787245924120c93538f88cc1dead7b9deed9..0d9b884b57d72aaef9457f392c9d588b2fdb985b 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.27-alpha
++CTB Creature Bridge Engine Build Kit v0.7.28-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -70,3 +70,6 @@ v0.7.27-alpha follows the verified v0.7.25 Golden Deer preflight. v0.7.25 proved
+ 
+ 
+ v0.7.27-alpha is a compile-only hotfix for v0.7.26. The v0.7.26 manifest writer referenced AnimLeaf even though that helper was local to ProbeAuthoritativeGaitMegaContainer, causing CS0103 at the two manifest normalization calls. v0.7.27 adds a class-level NormalizeAnimationLeaf helper and routes only the manifest writer through it. No gait mapping, decode, bake-gate, geometry, skeleton, skin-weight, material, physics, or behavior logic changes.
++
++
++v0.7.28-alpha follows the verified v0.7.27 bake-input manifest checkpoint. v0.7.27 proved the five canonical gait mappings and wrote a deterministic manifest, but the manifest also exposed canonical body animation streams with many non-zero BoneIds that do not directly equal any of the 311 source skeleton tags (for example 47 matched / 104 missing on the q2/q3 body stream). v0.7.28 therefore tightens the production bake gate: authoritative source identity alone is not enough. It emits a full RSC8 BoneId track-map preflight for the seven unique canonical animations, records every BoneId/TypeId/TrackId, direct source-tag matches, unresolved IDs, and numeric source-index candidates as diagnostics only. ReadyForRsc7Bake is true only if every non-zero canonical BoneId is authoritatively mapped. The bake-input manifest is still written even when the stricter production gate is closed.
+diff --git a/VERSION.txt b/VERSION.txt
+index 14a3eefb1b3972d8e6580590b43d37aec46721d2..2b46a2751578a6dbe6f22186535e1f0e78775d41 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.27-alpha
++v0.7.28-alpha
