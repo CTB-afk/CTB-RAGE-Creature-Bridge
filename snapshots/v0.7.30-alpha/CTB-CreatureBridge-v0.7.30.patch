@@ -1,0 +1,549 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index 6a0ee8b7b77bc1ab07e564d9d9d8baadf8ad435d..ae89ea3085aac34d58ca6dd3ec1ca74fa7d3757a 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.29
++title CTB Creature Bridge - CodeX Engine Builder v0.7.30
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.29
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.30
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index b8bd0f93f51724576c2a83b9fc8173e2ffff0f61..752e8309e7abf056c7d086ca6659f29e779d9b5e 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -293,7 +293,9 @@ internal static class Program
+                                             text => Console.Error.WriteLine(text),
+                                             assembly.AnimationMetadata,
+                                             assembly.Piece.Skeleton as CodeX.Games.RDR2.RSC8.Rsc8Skeleton,
+-                                            assembly.Piece);
++                                            assembly.Piece,
++                                            rdr2.Skeleton,
++                                            sourceYft.Piece?.Skeleton as CodeX.Games.RDR2.RSC8.Rsc8Skeleton);
+ 
+                                         if (animReport.ReadyForRsc7Bake)
+                                         {
+@@ -307,6 +309,9 @@ internal static class Program
+                                                 $"[RDR-ANIM] TRACK MAP PENDING: authoritative gait source + bake-input manifest are proven, " +
+                                                 $"but {animReport.Rsc7TrackMapUnresolvedBoneIds:N0} non-zero animation BoneId(s) remain unresolved; " +
+                                                 $"semanticProbe={(animReport.Rsc8BoneIdSemanticProbeWritten ? "YES" : "NO")}; " +
++                                                $"seedBonesMap={(animReport.Rsc8SeedBoneMapProbeWritten ? "YES" : "NO")}; " +
++                                                $"seedNativeHits={animReport.Rsc8SeedBoneMapPriorUnresolvedHits:N0}; " +
++                                                $"seedRemaining={animReport.Rsc8SeedBoneMapRemainingUnresolvedIds:N0}; " +
+                                                 "production RSC7 bake stays blocked.");
+                                         }
+                                         else if (animReport.LocomotionCandidateReady)
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index dd97074f059217852860e9c456dd2e7d331ad083..cecd23922bd073c34f0d18f5eddeda360d1de900 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -40,7 +40,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             Action<string> log = null,
+             IReadOnlyDictionary<string, string> animationMetadata = null,
+             Rsc8Skeleton runtimeSkeleton = null,
+-            object runtimePiece = null)
++            object runtimePiece = null,
++            SkeletonIR seedSourceSkeleton = null,
++            Rsc8Skeleton seedRuntimeSkeleton = null)
+         {
+             if (sourceSkeleton == null) throw new ArgumentNullException(nameof(sourceSkeleton));
+ 
+@@ -419,6 +421,16 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 runtimePiece,
+                 log);
+ 
++            // v0.7.30: compare canonical animation BoneIds against the original seed
++            // RSC8 skeleton's native BonesMap before the MetaPed composite rebuild.
++            // This is an exact namespace test; it does not promote heuristic mappings.
++            WriteRsc8SeedBonesMapProbe(
++                report,
++                sourceSkeleton,
++                seedSourceSkeleton,
++                seedRuntimeSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -432,7 +444,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.29 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
++                    "v0.7.30 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+             if (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative)
+@@ -482,6 +494,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"trackMapUnresolvedIds={report.Rsc7TrackMapUnresolvedBoneIds:N0}, " +
+                 $"boneIdSemanticProbe={(report.Rsc8BoneIdSemanticProbeWritten ? "YES" : "NO")}, " +
+                 $"boneIdRuntimeHits={report.Rsc8BoneIdSemanticRuntimeHits:N0}, " +
++                $"seedBonesMap={(report.Rsc8SeedBoneMapProbeWritten ? "YES" : "NO")}, " +
++                $"seedBonesMapHits={report.Rsc8SeedBoneMapPriorUnresolvedHits:N0}, " +
++                $"seedBonesMapRemaining={report.Rsc8SeedBoneMapRemainingUnresolvedIds:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -6372,6 +6387,370 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++
++        private static void WriteRsc8SeedBonesMapProbe(
++            Rdr2AnimationDiscoveryReport report,
++            SkeletonIR sourceSkeleton,
++            SkeletonIR seedSourceSkeleton,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Action<string> log)
++        {
++            if (report == null ||
++                sourceSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc7TrackMapWritten ||
++                report.Rsc7TrackMapUnresolvedBoneIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var probePath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-seed-bonesmap-probe.json"
++                    : outputPath + ".rsc8-seed-bonesmap-probe.json";
++
++                var compositeByTag = sourceSkeleton.Bones
++                    .Where(x => x != null && x.Tag != 0)
++                    .GroupBy(x => x.Tag)
++                    .ToDictionary(x => x.Key, x => x.ToList());
++
++                var compositeByName = sourceSkeleton.Bones
++                    .Where(x => x != null && !string.IsNullOrWhiteSpace(x.Name))
++                    .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
++                    .ToDictionary(x => x.Key, x => x.ToList(), StringComparer.OrdinalIgnoreCase);
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = new List<Rdr2AnimationEntry>();
++                foreach (var reference in canonicalRefs)
++                {
++                    var normalized = NormalizeAnimationLeaf(reference);
++                    var entry = report.AnimationEntries
++                        .Where(x => x?.RuntimeAnimation != null &&
++                            report.AuthoritativeGaitMegaPaths.Contains(
++                                x.SourcePath,
++                                StringComparer.OrdinalIgnoreCase) &&
++                            string.Equals(
++                                NormalizeAnimationLeaf(x.Name),
++                                normalized,
++                                StringComparison.OrdinalIgnoreCase))
++                        .OrderByDescending(x => x.MatchedSkeletonTags)
++                        .ThenBy(x => x.MissingSkeletonTags)
++                        .ThenByDescending(x => x.Tracks)
++                        .FirstOrDefault();
++
++                    if (entry != null)
++                        canonicalEntries.Add(entry);
++                }
++
++                var canonicalIds = canonicalEntries
++                    .SelectMany(x => x.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>())
++                    .Where(x => x.BoneId != 0)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .OrderBy(x => x)
++                    .ToList();
++
++                var currentTagMap = sourceSkeleton.Bones
++                    .Where(x => x != null && x.Tag != 0)
++                    .GroupBy(x => x.Tag)
++                    .ToDictionary(x => x.Key, x => x.First());
++
++                var priorUnresolved = canonicalIds
++                    .Where(x => !currentTagMap.ContainsKey(x))
++                    .OrderBy(x => x)
++                    .ToList();
++                var priorUnresolvedSet = priorUnresolved.ToHashSet();
++
++                var nativeMap = seedRuntimeSkeleton?.BonesMap;
++                var nativeEntries = new List<object>();
++                var resolutions = new List<object>();
++                var nativeKeys = new HashSet<ushort>();
++                var keyEqualsTag = 0;
++                var priorUnresolvedHits = 0;
++                var linkedPriorUnresolvedHits = 0;
++                var ambiguousLinks = 0;
++                var unlinkedNativeHits = 0;
++
++                BoneIR ResolveCompositeBone(
++                    Rsc8SkeletonBone nativeBone,
++                    out string method,
++                    out int candidateCount)
++                {
++                    method = null;
++                    candidateCount = 0;
++                    if (nativeBone == null) return null;
++
++                    if (nativeBone.Tag != 0 &&
++                        compositeByTag.TryGetValue(nativeBone.Tag, out var byTag))
++                    {
++                        candidateCount = byTag.Count;
++                        if (byTag.Count == 1)
++                        {
++                            method = "native-bone-tag";
++                            return byTag[0];
++                        }
++
++                        var tagAndName = byTag
++                            .Where(x => string.Equals(
++                                x.Name,
++                                nativeBone.Name,
++                                StringComparison.OrdinalIgnoreCase))
++                            .ToList();
++                        if (tagAndName.Count == 1)
++                        {
++                            candidateCount = 1;
++                            method = "native-bone-tag+name";
++                            return tagAndName[0];
++                        }
++                    }
++
++                    if (!string.IsNullOrWhiteSpace(nativeBone.Name) &&
++                        compositeByName.TryGetValue(nativeBone.Name, out var byName))
++                    {
++                        candidateCount = byName.Count;
++                        if (byName.Count == 1)
++                        {
++                            method = "native-bone-name";
++                            return byName[0];
++                        }
++                    }
++
++                    return null;
++                }
++
++                if (nativeMap != null)
++                {
++                    foreach (var pair in nativeMap.OrderBy(x => x.Key))
++                    {
++                        var key = pair.Key;
++                        var bone = pair.Value;
++                        nativeKeys.Add(key);
++
++                        if (bone != null && key == bone.Tag)
++                            keyEqualsTag++;
++
++                        var compositeBone = ResolveCompositeBone(
++                            bone,
++                            out var linkMethod,
++                            out var linkCandidates);
++
++                        nativeEntries.Add(new
++                        {
++                            Key = $"0x{key:X4}",
++                            IsCanonicalAnimationId = canonicalIds.Contains(key),
++                            WasPriorUnresolved = priorUnresolvedSet.Contains(key),
++                            NativeBoneIndex = bone?.Index,
++                            NativeBoneTag = bone != null ? $"0x{bone.Tag:X4}" : null,
++                            NativeBoneName = bone?.Name,
++                            NativeParentIndex = bone?.ParentIndex,
++                            KeyEqualsNativeTag = bone != null && key == bone.Tag,
++                            CompositeLinked = compositeBone != null,
++                            CompositeLinkMethod = linkMethod,
++                            CompositeLinkCandidates = linkCandidates,
++                            CompositeSourceIndex = compositeBone?.Index,
++                            CompositeBoneTag = compositeBone != null ? $"0x{compositeBone.Tag:X4}" : null,
++                            CompositeBoneName = compositeBone?.Name,
++                        });
++                    }
++                }
++
++                foreach (var id in canonicalIds)
++                {
++                    if (currentTagMap.TryGetValue(id, out var direct))
++                    {
++                        resolutions.Add(new
++                        {
++                            BoneId = $"0x{id:X4}",
++                            Resolution = "composite-source-tag",
++                            NativeMapHit = nativeKeys.Contains(id),
++                            NativeBoneIndex = (int?)null,
++                            NativeBoneTag = (string)null,
++                            NativeBoneName = (string)null,
++                            CompositeSourceIndex = direct.Index,
++                            CompositeBoneTag = $"0x{direct.Tag:X4}",
++                            CompositeBoneName = direct.Name,
++                            CompositeLinkMethod = "direct-tag",
++                            CompositeLinkCandidates = 1,
++                        });
++                        continue;
++                    }
++
++                    if (nativeMap != null &&
++                        nativeMap.TryGetValue(id, out var nativeBone))
++                    {
++                        priorUnresolvedHits++;
++
++                        var compositeBone = ResolveCompositeBone(
++                            nativeBone,
++                            out var linkMethod,
++                            out var linkCandidates);
++
++                        if (compositeBone != null)
++                            linkedPriorUnresolvedHits++;
++                        else if (linkCandidates > 1)
++                            ambiguousLinks++;
++                        else
++                            unlinkedNativeHits++;
++
++                        resolutions.Add(new
++                        {
++                            BoneId = $"0x{id:X4}",
++                            Resolution = compositeBone != null
++                                ? "seed-native-bonesmap"
++                                : (linkCandidates > 1 ? "seed-native-bonesmap-ambiguous" : "seed-native-bonesmap-unlinked"),
++                            NativeMapHit = true,
++                            NativeBoneIndex = nativeBone?.Index,
++                            NativeBoneTag = nativeBone != null ? $"0x{nativeBone.Tag:X4}" : null,
++                            NativeBoneName = nativeBone?.Name,
++                            CompositeSourceIndex = compositeBone?.Index,
++                            CompositeBoneTag = compositeBone != null ? $"0x{compositeBone.Tag:X4}" : null,
++                            CompositeBoneName = compositeBone?.Name,
++                            CompositeLinkMethod = linkMethod,
++                            CompositeLinkCandidates = linkCandidates,
++                        });
++                        continue;
++                    }
++
++                    resolutions.Add(new
++                    {
++                        BoneId = $"0x{id:X4}",
++                        Resolution = "unresolved",
++                        NativeMapHit = false,
++                        NativeBoneIndex = (int?)null,
++                        NativeBoneTag = (string)null,
++                        NativeBoneName = (string)null,
++                        CompositeSourceIndex = (int?)null,
++                        CompositeBoneTag = (string)null,
++                        CompositeBoneName = (string)null,
++                        CompositeLinkMethod = (string)null,
++                        CompositeLinkCandidates = 0,
++                    });
++                }
++
++                var remaining = priorUnresolved
++                    .Where(x => nativeMap == null || !nativeMap.ContainsKey(x))
++                    .OrderBy(x => x)
++                    .ToList();
++
++                var seedMapKeysNotCanonical = nativeKeys
++                    .Where(x => !canonicalIds.Contains(x))
++                    .OrderBy(x => x)
++                    .ToList();
++
++                var canonicalNotSeedMap = canonicalIds
++                    .Where(x => !nativeKeys.Contains(x))
++                    .OrderBy(x => x)
++                    .ToList();
++
++                var seedIrTags = seedSourceSkeleton?.Bones?
++                    .Where(x => x != null && x.Tag != 0)
++                    .Select(x => x.Tag)
++                    .Distinct()
++                    .ToHashSet() ?? new HashSet<ushort>();
++
++                report.Rsc8SeedBoneMapProbePath = probePath;
++                report.Rsc8SeedBoneMapEntries = nativeMap?.Count ?? 0;
++                report.Rsc8SeedBoneMapKeyEqualsTag = keyEqualsTag;
++                report.Rsc8SeedBoneMapCanonicalIds = canonicalIds.Count;
++                report.Rsc8SeedBoneMapPriorUnresolvedIds = priorUnresolved.Count;
++                report.Rsc8SeedBoneMapPriorUnresolvedHits = priorUnresolvedHits;
++                report.Rsc8SeedBoneMapLinkedPriorUnresolvedHits = linkedPriorUnresolvedHits;
++                report.Rsc8SeedBoneMapRemainingUnresolvedIds = remaining.Count;
++                report.Rsc8SeedBoneMapAmbiguousLinks = ambiguousLinks;
++                report.Rsc8SeedBoneMapUnlinkedHits = unlinkedNativeHits;
++                report.Rsc8SeedBoneMapErrors = 0;
++                report.Rsc8SeedBoneMapProofComplete =
++                    priorUnresolved.Count > 0 &&
++                    priorUnresolvedHits == priorUnresolved.Count &&
++                    linkedPriorUnresolvedHits == priorUnresolved.Count &&
++                    ambiguousLinks == 0 &&
++                    unlinkedNativeHits == 0 &&
++                    remaining.Count == 0;
++
++                var probe = new
++                {
++                    Format = "CTB-RSC8-SEED-BONESMAP-PROBE-v1",
++                    report.PedName,
++                    CompositeSkeletonBones = sourceSkeleton.Bones.Count,
++                    SeedIrBones = seedSourceSkeleton?.Bones?.Count ?? 0,
++                    SeedRuntimeBones = seedRuntimeSkeleton?.Bones?.Length ?? 0,
++                    SeedBonesMapEntries = nativeMap?.Count ?? 0,
++                    SeedBonesMapKeyEqualsNativeTag = keyEqualsTag,
++                    CanonicalUniqueNonZeroBoneIds = canonicalIds.Count,
++                    CompositeDirectTagIds = canonicalIds.Count(x => currentTagMap.ContainsKey(x)),
++                    PriorUnresolvedIds = priorUnresolved.Count,
++                    SeedBonesMapHitsAmongPriorUnresolved = priorUnresolvedHits,
++                    SeedBonesMapLinkedHitsAmongPriorUnresolved = linkedPriorUnresolvedHits,
++                    RemainingUnresolvedIds = remaining.Count,
++                    AmbiguousCompositeLinks = ambiguousLinks,
++                    UnlinkedNativeHits = unlinkedNativeHits,
++                    SeedIrUniqueNonZeroTags = seedIrTags.Count,
++                    CanonicalVsSeedMapCardinalityDelta = canonicalIds.Count - (nativeMap?.Count ?? 0),
++                    ProofComplete = report.Rsc8SeedBoneMapProofComplete,
++                    PriorUnresolvedBoneIds = priorUnresolved.Select(x => $"0x{x:X4}").ToList(),
++                    RemainingUnresolvedBoneIds = remaining.Select(x => $"0x{x:X4}").ToList(),
++                    CanonicalIdsNotInSeedBonesMap = canonicalNotSeedMap.Select(x => $"0x{x:X4}").ToList(),
++                    SeedBonesMapKeysNotCanonical = seedMapKeysNotCanonical.Select(x => $"0x{x:X4}").ToList(),
++                    NativeMapEntries = nativeEntries,
++                    CanonicalResolutions = resolutions,
++                    Note = "Exact seed RSC8 BonesMap evidence only. A native map hit is linked to the 311-bone composite by the native bone's exact tag/name; production gating is intentionally unchanged in v0.7.30.",
++                };
++
++                File.WriteAllText(
++                    probePath,
++                    JsonSerializer.Serialize(
++                        probe,
++                        new JsonSerializerOptions { WriteIndented = true }));
++
++                report.Rsc8SeedBoneMapProbeWritten = true;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 seed BonesMap probe: seedIrBones={seedSourceSkeleton?.Bones?.Count ?? 0:N0}, " +
++                    $"seedRuntimeBones={seedRuntimeSkeleton?.Bones?.Length ?? 0:N0}, mapEntries={nativeMap?.Count ?? 0:N0}, " +
++                    $"keyEqTag={keyEqualsTag:N0}, canonicalIds={canonicalIds.Count:N0}, priorUnresolved={priorUnresolved.Count:N0}, " +
++                    $"nativeHits={priorUnresolvedHits:N0}, linkedHits={linkedPriorUnresolvedHits:N0}, " +
++                    $"remaining={remaining.Count:N0}, ambiguous={ambiguousLinks:N0}, unlinked={unlinkedNativeHits:N0}, " +
++                    $"proofComplete={(report.Rsc8SeedBoneMapProofComplete ? "YES" : "NO")}, errors=0");
++
++                if (remaining.Count > 0)
++                {
++                    log?.Invoke(
++                        "[RDR-ANIM] rsc8-seed-bonesmap-remaining: " +
++                        string.Join(",", remaining.Take(32).Select(x => $"0x{x:X4}")) +
++                        (remaining.Count > 32 ? ",..." : string.Empty));
++                }
++
++                if (canonicalNotSeedMap.Count > 0)
++                {
++                    log?.Invoke(
++                        "[RDR-ANIM] rsc8-seed-bonesmap-canonical-not-in-map: " +
++                        string.Join(",", canonicalNotSeedMap.Take(32).Select(x => $"0x{x:X4}")) +
++                        (canonicalNotSeedMap.Count > 32 ? ",..." : string.Empty));
++                }
++
++                log?.Invoke($"[RDR-ANIM] RSC8 SEED BONESMAP REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc8SeedBoneMapProbeWritten = false;
++                report.Rsc8SeedBoneMapErrors++;
++                report.Rsc8SeedBoneMapError = ex.Message;
++                log?.Invoke($"[RDR-ANIM] RSC8 SEED BONESMAP ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
++
+         private static void WriteAuthoritativeGaitRsc7BakeManifest(
+             Rdr2AnimationDiscoveryReport report,
+             Action<string> log)
+@@ -6533,6 +6912,23 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                         report.Rsc8BoneIdSemanticErrors,
+                         report.Rsc8BoneIdSemanticError,
+                     },
++                    SeedBonesMapProbe = new
++                    {
++                        report.Rsc8SeedBoneMapProbePath,
++                        report.Rsc8SeedBoneMapProbeWritten,
++                        report.Rsc8SeedBoneMapEntries,
++                        report.Rsc8SeedBoneMapKeyEqualsTag,
++                        report.Rsc8SeedBoneMapCanonicalIds,
++                        report.Rsc8SeedBoneMapPriorUnresolvedIds,
++                        report.Rsc8SeedBoneMapPriorUnresolvedHits,
++                        report.Rsc8SeedBoneMapLinkedPriorUnresolvedHits,
++                        report.Rsc8SeedBoneMapRemainingUnresolvedIds,
++                        report.Rsc8SeedBoneMapAmbiguousLinks,
++                        report.Rsc8SeedBoneMapUnlinkedHits,
++                        report.Rsc8SeedBoneMapProofComplete,
++                        report.Rsc8SeedBoneMapErrors,
++                        report.Rsc8SeedBoneMapError,
++                    },
+                     AuthoritativeGaitMega = new
+                     {
+                         FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
+@@ -9023,6 +9419,20 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public int Rsc8BoneIdSemanticByteSwapClearHighBitTagMatches { get; set; }
+         public int Rsc8BoneIdSemanticErrors { get; set; }
+         public string Rsc8BoneIdSemanticError { get; set; }
++        public string Rsc8SeedBoneMapProbePath { get; set; }
++        public bool Rsc8SeedBoneMapProbeWritten { get; set; }
++        public int Rsc8SeedBoneMapEntries { get; set; }
++        public int Rsc8SeedBoneMapKeyEqualsTag { get; set; }
++        public int Rsc8SeedBoneMapCanonicalIds { get; set; }
++        public int Rsc8SeedBoneMapPriorUnresolvedIds { get; set; }
++        public int Rsc8SeedBoneMapPriorUnresolvedHits { get; set; }
++        public int Rsc8SeedBoneMapLinkedPriorUnresolvedHits { get; set; }
++        public int Rsc8SeedBoneMapRemainingUnresolvedIds { get; set; }
++        public int Rsc8SeedBoneMapAmbiguousLinks { get; set; }
++        public int Rsc8SeedBoneMapUnlinkedHits { get; set; }
++        public bool Rsc8SeedBoneMapProofComplete { get; set; }
++        public int Rsc8SeedBoneMapErrors { get; set; }
++        public string Rsc8SeedBoneMapError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/HOTFIX_v0.7.30_RSC8_SEED_BONESMAP_PROBE.txt b/HOTFIX_v0.7.30_RSC8_SEED_BONESMAP_PROBE.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..d75c94979fe132ccefc2766ee3efae394a07cc0c
+--- /dev/null
++++ b/HOTFIX_v0.7.30_RSC8_SEED_BONESMAP_PROBE.txt
+@@ -0,0 +1,11 @@
++CTB Creature Bridge v0.7.30-alpha
++
++- Follows verified v0.7.29 semantic-probe result.
++- Tests the original 150-bone seed RSC8 skeleton's native BonesMap directly.
++- Compares all canonical non-zero animation BoneIds to native BonesMap keys.
++- Links native map values back to the preserved 311-bone composite by exact native bone tag/name.
++- Reports map cardinality, key==tag count, hits among the 104 prior unresolved IDs, ambiguous/unlinked hits, and any remaining IDs.
++- Writes .rsc8-seed-bonesmap-probe.json.
++- Does not promote the result into ReadyForRsc7Bake in this checkpoint.
++- Does not write a production RSC7 YCD.
++- No geometry, skin-weight, material, physics, or behavior changes.
+diff --git a/README.txt b/README.txt
+index 1bda3a3a6efe232f29e5bf0d5c751625f38c3b92..f71a3c7448ff9bde41e20f6aa0ccec7e80032558 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.29-alpha
++CTB Creature Bridge Engine Build Kit v0.7.30-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -76,3 +76,6 @@ v0.7.28-alpha follows the verified v0.7.27 bake-input manifest checkpoint. v0.7.
+ 
+ 
+ v0.7.29-alpha follows the verified v0.7.28 track-map preflight. v0.7.28 proved that the authoritative source/manifest layer is stable but the canonical body streams expose 104 non-zero RSC8 BoneIds that do not equal any preserved 311-bone source tag; numeric source-index equality also produced zero candidates. v0.7.29 is diagnostic-only: it groups unresolved IDs by contiguous range, signature, TypeId and TrackId; tests only reversible byte-order/high-bit encodings as non-authoritative diagnostics; passes the actual MetaPed runtime Rsc8Skeleton/Piece into animation discovery; inventories public runtime members; and searches semantically relevant runtime object graphs for those unresolved IDs outside the known anim.BoneIds arrays. It writes an rsc8-boneid-semantic-probe.json. No guessed mapping is promoted and no production RSC7 YCD is written.
++
++
++v0.7.30-alpha follows the verified v0.7.29 semantic probe. v0.7.29 proved that the 104 unresolved canonical RSC8 BoneIds are not source tags, SourceIndex values, byte-swapped/high-bit variants, or values exposed elsewhere in the composite runtime graph. A strong cardinality clue remains: the large body animation signature carries 151 unique non-zero BoneIds while the original seed deer skeleton has 150 bones, and every currently direct-matched animation bone belongs to that original base skeleton. v0.7.30 therefore passes the original seed Rsc8Skeleton into animation discovery and compares canonical BoneIds directly against the seed's native BonesMap before MetaPed composite rebuilding. Native map hits are linked back to the preserved 311-bone composite through the native bone's exact tag/name. This is proof-only: ReadyForRsc7Bake remains governed by the existing strict track-map gate and no production YCD is written.
+diff --git a/VERSION.txt b/VERSION.txt
+index 809c118070c44dba5c0ef1a809ebac269b9a5f55..bad2cffc2052b71273b50089c59c5447aecd6cb1 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.29-alpha
++v0.7.30-alpha
