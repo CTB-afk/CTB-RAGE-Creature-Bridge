@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.23-alpha** (verified preflight; gait clip-entry hypothesis rejected). **v0.7.24-alpha** is the current source checkpoint and requires the owner's local CodeX build/preflight before it can be considered verified.
+> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.24-alpha** (verified; all five gait DictionaryIds located in the deer normal mega dictionary). **v0.7.25-alpha** is the current source checkpoint and requires the owner's local CodeX build/preflight before it can be considered verified.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -81,20 +81,19 @@ Current animation work therefore separates:
 
 ## Current development focus
 
-### v0.7.24-alpha — global raw-assisted gait clip-entry cross-reference
+### v0.7.25-alpha — authoritative gait mega-container proof
 
-v0.7.23 completed the full `clip_creatures_mammal` semantic clip-entry scan: 1,314/1,314 YCDs, 4,895 clips, zero authoritative gait `DictHash` matches, no truncation and no scan errors.
+v0.7.24 completed the full 36,296-YCD global scan and located all five unresolved normal-deer gait fwClipSet DictionaryIds as real individual RSC8 clip DictHash values inside `mega_gen@creatures_mammal@deer@normal@2` (file hash `0x3824D005`).
 
-v0.7.24 combines that result with earlier full-YCD raw evidence:
+v0.7.25 now proves the complete mapping conservatively:
 
-- scan every streamed RDR2 YCD for all five unresolved authoritative gait DictionaryIds;
-- load only raw-hit YCDs;
-- inspect individual `Rsc8Clip.DictHash` and `NameHash`;
-- persist raw-hit paths and observed clip identities even when no exact match exists;
-- hydrate only exact semantic matches for diagnostic animation inspection;
-- keep production `ReadyForRsc7Bake` blocked until the authoritative animation chain is actually proven.
+- require all five gait dictionaries in one unique logical mega resource;
+- select canonical `idle.clip` / `move.clip` entries;
+- resolve every canonical AnimationHash to hydrated animations from that resource;
+- run finite decode smoke probes on every canonical animation reference;
+- keep `ReadyForRsc7Bake` blocked until this proof is locally verified.
 
-**Important:** v0.7.24 remains pending until it compiles and runs against the owner's local CodeX/RDR2 environment.
+**Important:** v0.7.25 is pending the owner's local CodeX build/preflight.
 
 ## Repository layout
 
