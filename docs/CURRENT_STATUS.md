@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.35-alpha + verified Story Mode runtime proof**
+- Latest real preflight run: **v0.7.36-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **v0.7.36-alpha — pending local validation**ntime proof pending**nding local compile/preflight + Story Mode runtime proof**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**
-- Active area: **animation Type0/Track0 position-signature bridge for the 104 alternate BoneIds**nimation BoneIds**ntime GET_PED_BONE_INDEX bridge for the 150 animation BoneIds**n animation BoneId -> exact bone-name semantic bridge**nimation-rig skeleton namespace census**ngBlock/BoneTags index-permutation proof for 150-entry animation rotation namespace**ntry RSC8 animation rotation namespace -> skeleton remap table proof**nal seed RSC8 BonesMap -> canonical animation BoneId proof**nimation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
+- Current source checkpoint: **v0.7.37-alpha — pending local validation**nding local validation**ntime proof pending**nding local compile/preflight + Story Mode runtime proof**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**
+- Active area: **global one-to-one assignment of 103 static animation position signatures to 104 seed-only bones**nimation Type0/Track0 position-signature bridge for the 104 alternate BoneIds**nimation BoneIds**ntime GET_PED_BONE_INDEX bridge for the 150 animation BoneIds**n animation BoneId -> exact bone-name semantic bridge**nimation-rig skeleton namespace census**ngBlock/BoneTags index-permutation proof for 150-entry animation rotation namespace**ntry RSC8 animation rotation namespace -> skeleton remap table proof**nal seed RSC8 BonesMap -> canonical animation BoneId proof**nimation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -519,3 +519,30 @@ Build ZIP SHA-256: `83b286bf68a890775834cc0f5845bdb6e3d430fca6aca9c3a619103a855d
 Patch SHA-256: `2d70956e8c41e24665cebe09307ad39cbe5111868d03efe233cbe616e0d0a3f6`
 
 Snapshot: `snapshots/v0.7.36-alpha/README.md`.
+
+
+---
+
+## v0.7.36-alpha — animation position-signature probe — verified
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- 113 Type0/Track0 rows.
+- Strict 1 mm calibration: 5/8 anchors.
+- 103/104 alternate IDs have position rows, and all 103 are static at the sampled frames.
+- Independent nearest-neighbour bridge produced no promotable mapping.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.36_PREFLIGHT_RESULT.md`.
+
+## v0.7.37-alpha — global position assignment probe — pending local validation
+
+- Excludes root motion from position calibration.
+- Calibrates seven non-root anchors at 2.5 mm.
+- Solves the full 103x104 position set as a one-to-one Hungarian assignment.
+- Reports residuals, nearest-vs-forced assignments, geometric ambiguity, missing alternate and unmatched seed bones.
+- No mapping is promoted; no production YCD is written.
+
+Build ZIP SHA-256: `379fa8954fb290abd1be0ca7396b3f072941fd8c83c2047d36d147e736677767`  
+Patch SHA-256: `0bc24d856a8c12f194041a00147acaa7d2a67be5581e526f1d72d5f2ae60f5af`
+
+Snapshot: `snapshots/v0.7.37-alpha/README.md`.
