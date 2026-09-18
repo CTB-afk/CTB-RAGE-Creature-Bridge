@@ -618,3 +618,33 @@ Build kit SHA-256: `a468b6bf79a739586fe7c5e34850174a3f4615b36355fabfc0ed2429dd8d
 Source patch SHA-256: `543b5fa8e37a0c0bd522276894f99f4bddb1f92350c366c847d25dfb5761ff23`
 
 Snapshot: `snapshots/v0.7.27-alpha/README.md`.
+
+
+---
+
+## v0.7.27-alpha — authoritative bake-input manifest — verified preflight
+
+- Local build/preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Authoritative gait mega proof remained green: 5/5 canonical mappings, 10/10 refs, 7 unique animations, 10/10 decode, 447/447 finite, zero errors.
+- Deterministic `.rsc7-bake-manifest.json` was written successfully.
+- RDR-FULL remained 311 -> 311, SourceIndex -> ExportedIndex 1:1.
+- Follow-up manifest inspection found incomplete direct BoneId -> source-tag coverage in canonical body streams, including 47 matched / 104 missing on q2/q3 body animations.
+- Therefore v0.7.27 proves the source/manifest layer, but its coarse `ReadyForRsc7Bake=YES` is not yet sufficient for production-safe track encoding.
+
+Detailed evidence: `docs/checkpoints/V0.7.27_PREFLIGHT_RESULT.md`.
+
+## v0.7.28-alpha — RSC8 BoneId track-map preflight — pending local validation
+
+- Enumerates every track across the 7 unique authoritative canonical animations.
+- Records BoneId, TypeId and TrackId.
+- Exact BoneId == preserved source tag is the only authoritative mapping in this checkpoint.
+- Numeric BoneId == SourceIndex is recorded only as a diagnostic hypothesis.
+- Any unresolved non-zero BoneId closes the production bake gate.
+- Emits `.rsc7-trackmap-preflight.json`.
+- Bake-input manifest remains available even if production gate is closed.
+- No production RSC7 YCD is written.
+
+Build kit SHA-256: `789b30877cd3a591df5bd7ca6074ca7655ef1662a7b6e5f102d11e6ae726fa6c`  
+Source patch SHA-256: `1464440bd5e58786e1657ebd9af66d572f2cee0554b06e0f0e6516af666a1ecc`
+
+Snapshot: `snapshots/v0.7.28-alpha/README.md`.
