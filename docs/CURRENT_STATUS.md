@@ -13,7 +13,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - Latest real preflight run: **v0.7.28-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current source checkpoint: **v0.7.29-alpha — pending local validation**
-- Active area: **unresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
+- Active area: **RSC8 animation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -287,3 +287,29 @@ v0.7.29 classifies the 104 unresolved IDs by occurrence, TypeId, TrackId, canoni
 Build kit SHA-256: `9090ac7838e0709cc3a6a50077a404fd6fad83bab39e6b5d687a25f0b64eb6c8`
 
 Source patch SHA-256: `f10796945d72869dfcdd1ffbf0791e9091b12947f8cadd5389003673acb40398`
+
+
+---
+
+## v0.7.28-alpha — track-map preflight — verified
+
+- Real Golden Deer run completed with `WEIGHT PREFLIGHT SUCCESS`.
+- 7/7 canonical animations inspected, 699 tracks total.
+- 23 zero/special tracks, 256 direct-tag tracks.
+- 420 unresolved tracks across 104 unique non-zero BoneIds.
+- SourceIndex candidates: 0.
+- Production gate correctly closed: `trackMapAuthoritative=NO`, `ReadyForRsc7Bake=NO`.
+- Bake-input manifest remained valid.
+- Detailed evidence: `docs/checkpoints/V0.7.28_PREFLIGHT_RESULT.md`.
+
+## v0.7.29-alpha — RSC8 BoneId semantic probe — pending local validation
+
+- Diagnostic-only namespace/remap investigation.
+- Runtime Rsc8Skeleton/Piece object graph is included.
+- No guessed mapping is promoted.
+- No production YCD is written.
+
+Build ZIP SHA-256: `7632f8331ef98a1118d37413a5882a3d5e8e6a054ae91f5a6620c7757a4218f4`  
+Patch SHA-256: `2627c86d293ae8d765d8e759f96a7420c84c7c5393889d7dd0876165cb1accc9`
+
+Snapshot: `snapshots/v0.7.29-alpha/README.md`.
