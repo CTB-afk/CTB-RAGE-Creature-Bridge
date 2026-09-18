@@ -727,3 +727,29 @@ Build ZIP SHA-256: `eaf042e9900f6c1342e4637967508717bc1eb77ad2aa8c6930cbd28fef50
 Patch SHA-256: `90cea2a5375ccffb7864dc465d185039b0bbf75817ca1b1222b6c53063a5c63e`
 
 Snapshot: `snapshots/v0.7.30-alpha/README.md`.
+
+
+---
+
+## v0.7.30-alpha — seed BonesMap probe — verified
+
+- Real Golden Deer run completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Seed IR/runtime skeleton: 150 bones.
+- Seed `BonesMap`: 150 entries, 150/150 keys equal native tags.
+- Previously unresolved animation IDs resolved by seed BonesMap: **0/104**.
+- Remaining unresolved: 104.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.30_PREFLIGHT_RESULT.md`.
+
+## v0.7.31-alpha — RSC8 mapping namespace / MappingBlock probe — pending local validation
+
+- Proves the complete `TypeId=1, TrackId=1` body-rotation namespace cardinality.
+- Compares 150 rotation IDs to 150 seed native tags as complete sets.
+- Deep-inspects seed/composite `MappingBlock` and `BoneTags`, including non-public members and raw bytes.
+- No guessed remap is promoted; no production YCD is written.
+
+Build ZIP SHA-256: `07dd6742fe6a3dfe8224ca449e888f80e608d70fe4c09b252d52fa32cb580376`  
+Patch SHA-256: `019d1d40a2da6b0c5e9789d1684ee1fb41609cacce7c54d831e0e5bd1d0c9ef1`
+
+Snapshot: `snapshots/v0.7.31-alpha/README.md`.
