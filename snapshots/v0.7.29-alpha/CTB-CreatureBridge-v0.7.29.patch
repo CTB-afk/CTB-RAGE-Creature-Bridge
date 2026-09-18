@@ -1,5 +1,5 @@
 diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
-index 4ad9999..6a0ee8b 100644
+index 4ad9999c8bafb8fd3b49da54126509f63ea2425a..6a0ee8b7b77bc1ab07e564d9d9d8baadf8ad435d 100644
 --- a/BUILD_ENGINE.bat
 +++ b/BUILD_ENGINE.bat
 @@ -1,9 +1,9 @@
@@ -15,7 +15,7 @@ index 4ad9999..6a0ee8b 100644
  set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
  set "CODEXROOT="
 diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
-index 87f6957..b8bd0f9 100644
+index 87f69572a4f96d56bb04551bcdd82f1e09fe42e7..b8bd0f93f51724576c2a83b9fc8173e2ffff0f61 100644
 --- a/CTB-CreatureBridge.EngineHost/Program.cs
 +++ b/CTB-CreatureBridge.EngineHost/Program.cs
 @@ -291,7 +291,9 @@ internal static class Program
@@ -38,7 +38,7 @@ index 87f6957..b8bd0f9 100644
                                          }
                                          else if (animReport.LocomotionCandidateReady)
 diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
-index bb8f5ca..dd97074 100644
+index bb8f5cac8c6f216e029494611d4196d4ce48a64d..dd97074f059217852860e9c456dd2e7d331ad083 100644
 --- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
 +++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
 @@ -38,7 +38,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
@@ -622,7 +622,7 @@ index bb8f5ca..dd97074 100644
      public sealed class Rdr2AnimationCandidate
 diff --git a/HOTFIX_v0.7.29_RSC8_BONEID_SEMANTIC_PROBE.txt b/HOTFIX_v0.7.29_RSC8_BONEID_SEMANTIC_PROBE.txt
 new file mode 100644
-index 0000000..179e111
+index 0000000000000000000000000000000000000000..179e111e25bce4f4171cf92fc6ed7e9a51fd8487
 --- /dev/null
 +++ b/HOTFIX_v0.7.29_RSC8_BONEID_SEMANTIC_PROBE.txt
 @@ -0,0 +1,11 @@
@@ -638,7 +638,7 @@ index 0000000..179e111
 +- Writes .rsc8-boneid-semantic-probe.json.
 +- Keeps production RSC7 bake blocked and writes no production YCD.
 diff --git a/README.txt b/README.txt
-index 0d9b884..1bda3a3 100644
+index 0d9b884b57d72aaef9457f392c9d588b2fdb985b..1bda3a3a6efe232f29e5bf0d5c751625f38c3b92 100644
 --- a/README.txt
 +++ b/README.txt
 @@ -1,4 +1,4 @@
@@ -655,346 +655,9 @@ index 0d9b884..1bda3a3 100644
 +
 +v0.7.29-alpha follows the verified v0.7.28 track-map preflight. v0.7.28 proved that the authoritative source/manifest layer is stable but the canonical body streams expose 104 non-zero RSC8 BoneIds that do not equal any preserved 311-bone source tag; numeric source-index equality also produced zero candidates. v0.7.29 is diagnostic-only: it groups unresolved IDs by contiguous range, signature, TypeId and TrackId; tests only reversible byte-order/high-bit encodings as non-authoritative diagnostics; passes the actual MetaPed runtime Rsc8Skeleton/Piece into animation discovery; inventories public runtime members; and searches semantically relevant runtime object graphs for those unresolved IDs outside the known anim.BoneIds arrays. It writes an rsc8-boneid-semantic-probe.json. No guessed mapping is promoted and no production RSC7 YCD is written.
 diff --git a/VERSION.txt b/VERSION.txt
-index 2b46a27..809c118 100644
+index 2b46a2751578a6dbe6f22186535e1f0e78775d41..809c118070c44dba5c0ef1a809ebac269b9a5f55 100644
 --- a/VERSION.txt
 +++ b/VERSION.txt
 @@ -1 +1 @@
 -v0.7.28-alpha
 +v0.7.29-alpha
-diff --git a/v0729/BUILD_ENGINE.bat b/v0729/BUILD_ENGINE.bat
-new file mode 100644
-index 0000000..6a0ee8b
---- /dev/null
-+++ b/v0729/BUILD_ENGINE.bat
-@@ -0,0 +1,102 @@
-+@echo off
-+setlocal
-+cd /d "%~dp0"
-+title CTB Creature Bridge - CodeX Engine Builder v0.7.29
-+
-+echo CTB Creature Bridge - CodeX Engine Builder v0.7.29
-+echo.
-+set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
-+set "CODEXROOT="
-+set /p "CODEXROOT=CodeX source folder [%DEFAULT_CODEX%]: "
-+if not defined CODEXROOT set "CODEXROOT=%DEFAULT_CODEX%"
-+set "CODEXROOT=%CODEXROOT:"=%"
-+echo [CTB] Using CodeX: %CODEXROOT%
-+
-+if not exist "%CODEXROOT%\CodeX.Core\CodeX.Core.csproj" (
-+  echo ERROR: CodeX.Core was not found in that folder.
-+  pause
-+  exit /b 1
-+)
-+if not exist "%CODEXROOT%\CodeX.Games.GTA5\CodeX.Games.GTA5.csproj" (
-+  echo ERROR: CodeX.Games.GTA5 was not found in that folder.
-+  pause
-+  exit /b 1
-+)
-+if not exist "%CODEXROOT%\CodeX.Games.RDR2\CodeX.Games.RDR2.csproj" (
-+  echo ERROR: CodeX.Games.RDR2 was not found in that folder.
-+  pause
-+  exit /b 1
-+)
-+where dotnet >nul 2>&1
-+if errorlevel 1 (
-+  echo ERROR: dotnet SDK not found.
-+  pause
-+  exit /b 1
-+)
-+
-+set "CTB_BROKEN=%CODEXROOT%\CodeX.Core\BuildSystem\AssetBrowser.cs"
-+set "CTB_DISABLED=%CODEXROOT%\CodeX.Core\BuildSystem\AssetBrowser.cs.ctb-disabled"
-+set "CTB_RESTORE="
-+if exist "%CTB_DISABLED%" if not exist "%CTB_BROKEN%" move /Y "%CTB_DISABLED%" "%CTB_BROKEN%" >nul
-+if exist "%CTB_BROKEN%" (
-+  findstr /C:"namespace CodeX.Forms.Explorer" "%CTB_BROKEN%" >nul 2>&1
-+  if not errorlevel 1 (
-+    echo [CTB] Detected misplaced CodeX.Core WinForms AssetBrowser customization.
-+    echo [CTB] Temporarily disabling it for this build only.
-+    move /Y "%CTB_BROKEN%" "%CTB_DISABLED%" >nul
-+    set "CTB_RESTORE=1"
-+  )
-+)
-+
-+if exist "%CODEXROOT%\CodeX.Games.CreatureBridge" rmdir /s /q "%CODEXROOT%\CodeX.Games.CreatureBridge"
-+if exist "%CODEXROOT%\CTB-CreatureBridge.EngineHost" rmdir /s /q "%CODEXROOT%\CTB-CreatureBridge.EngineHost"
-+xcopy "%~dp0CodeX.Games.CreatureBridge" "%CODEXROOT%\CodeX.Games.CreatureBridge\" /E /I /Y >nul
-+xcopy "%~dp0CTB-CreatureBridge.EngineHost" "%CODEXROOT%\CTB-CreatureBridge.EngineHost\" /E /I /Y >nul
-+
-+if exist "%~dp0Engine" rmdir /s /q "%~dp0Engine"
-+mkdir "%~dp0Engine"
-+
-+echo.
-+echo [CTB] Publishing self-contained Engine Host...
-+dotnet publish "%CODEXROOT%\CTB-CreatureBridge.EngineHost\CTB-CreatureBridge.EngineHost.csproj" -c Release -r win-x64 --self-contained true -o "%~dp0Engine"
-+set "BUILD_RC=%ERRORLEVEL%"
-+
-+if defined CTB_RESTORE (
-+  if exist "%CTB_DISABLED%" move /Y "%CTB_DISABLED%" "%CTB_BROKEN%" >nul
-+  echo [CTB] Restored CodeX.Core\BuildSystem\AssetBrowser.cs.
-+)
-+
-+if not "%BUILD_RC%"=="0" (
-+  echo.
-+  echo BUILD FAILED. Copy the error text and send it to ChatGPT.
-+  pause
-+  exit /b %BUILD_RC%
-+)
-+
-+if not exist "%~dp0Engine\CTB-CreatureBridge.EngineHost.exe" (
-+  echo BUILD FAILED: EngineHost.exe was not generated.
-+  pause
-+  exit /b 1
-+)
-+
-+echo.
-+echo [CTB] Verifying EngineHost commands...
-+"%~dp0Engine\CTB-CreatureBridge.EngineHost.exe" help > "%TEMP%\ctb_v042_help.txt" 2>&1
-+findstr /I /C:"weight-preflight" "%TEMP%\ctb_v042_help.txt" >nul
-+if errorlevel 1 (
-+  echo.
-+  echo BUILD FAILED: EngineHost was built, but weight-preflight is missing.
-+  echo This indicates a packaging/source mismatch.
-+  echo.
-+  type "%TEMP%\ctb_v042_help.txt"
-+  pause
-+  exit /b 3
-+)
-+
-+echo [CTB] Verified: weight-preflight command is present.
-+echo.
-+echo BUILD SUCCESS.
-+echo Engine: %~dp0Engine\CTB-CreatureBridge.EngineHost.exe
-+echo.
-+echo Next: run CTB-Weight-Preflight-v0.4.2 and select this Engine folder.
-+pause
-diff --git a/v0729/CTB-CreatureBridge.EngineHost/CTB-CreatureBridge.EngineHost.csproj b/v0729/CTB-CreatureBridge.EngineHost/CTB-CreatureBridge.EngineHost.csproj
-new file mode 100644
-index 0000000..d142e18
---- /dev/null
-+++ b/v0729/CTB-CreatureBridge.EngineHost/CTB-CreatureBridge.EngineHost.csproj
-@@ -0,0 +1,6 @@
-+<Project Sdk="Microsoft.NET.Sdk">
-+  <PropertyGroup>
-+    <OutputType>Exe</OutputType><TargetFramework>net7.0-windows</TargetFramework><Nullable>disable</Nullable><ImplicitUsings>enable</ImplicitUsings><PlatformTarget>x64</PlatformTarget><RuntimeIdentifier>win-x64</RuntimeIdentifier>
-+  </PropertyGroup>
-+  <ItemGroup><ProjectReference Include="..\CodeX.Games.CreatureBridge\CodeX.Games.CreatureBridge.csproj" /></ItemGroup>
-+</Project>
-diff --git a/v0729/CTB-CreatureBridge.EngineHost/Program.cs b/v0729/CTB-CreatureBridge.EngineHost/Program.cs
-new file mode 100644
-index 0000000..87f6957
---- /dev/null
-+++ b/v0729/CTB-CreatureBridge.EngineHost/Program.cs
-@@ -0,0 +1,481 @@
-+using CodeX.Games.CreatureBridge.ArchiveScanning;
-+using CodeX.Games.CreatureBridge.Diagnostics;
-+using CodeX.Games.CreatureBridge.Geometry;
-+using CodeX.Games.CreatureBridge.Skeleton;
-+using System.Text;
-+
-+namespace CTB.CreatureBridge.EngineHost;
-+
-+internal static class Program
-+{
-+    private static int Main(string[] args)
-+    {
-+        Console.OutputEncoding = Encoding.UTF8;
-+        try
-+        {
-+            var command = Parse(args);
-+            if (command == null) { PrintUsage(); return 2; }
-+            return command.Command switch
-+            {
-+                "scan" => RunScan(command),
-+                "compare" => RunCompare(command),
-+                "weight-preflight" => RunWeightPreflight(command),
-+                _ => throw new ArgumentException($"Unsupported command '{command.Command}'.")
-+            };
-+        }
-+        catch (Exception ex)
-+        {
-+            Console.Error.WriteLine($"ERROR: {ex.GetType().Name}: {ex.Message}");
-+            Console.Error.WriteLine("[CTB] Full exception trace:");
-+            Console.Error.WriteLine(ex);
-+            return 1;
-+        }
-+    }
-+
-+    private static int RunScan(EngineHostCommand command)
-+    {
-+        var scanner = new CodeXGameInstallCreatureScanner();
-+        var options = CreateOptions(command);
-+        void Log(string text) { if (!command.Quiet) Console.Error.WriteLine(text); }
-+        GameInstallCreatureScanResult result = command.Game switch
-+        {
-+            "rdr2" => scanner.ScanRdr2(command.GameFolder, options, Log),
-+            "gta5" => scanner.ScanGta5(command.GameFolder, options, Log),
-+            _ => throw new ArgumentException($"Unsupported game '{command.Game}'.")
-+        };
-+        var manifest = GameInstallCreatureManifest.FromResult(result, command.Creature);
-+        WriteOutput(command.Output, manifest.ToJson(true), command.Quiet, "Manifest");
-+        return result.SeedFile == null ? 3 : 0;
-+    }
-+
-+    private static int RunCompare(EngineHostCommand command)
-+    {
-+        var (rdr2, gta5) = ScanComparisonPair(command);
-+        var report = new SkeletonCompatibilityAnalyzer().Analyze(rdr2.Skeleton, gta5.Skeleton);
-+        var remap = new WeightRemapper().BuildPlan(report, minimumConfidence: 70, allowAncestorFallback: true);
-+        var manifest = SkeletonComparisonManifest.FromReport(command.Creature, rdr2, gta5, report);
-+
-+        if (!command.Quiet)
-+        {
-+            Console.Error.WriteLine();
-+            Console.Error.WriteLine("[COMPARE] Skeleton compatibility");
-+            Console.Error.WriteLine(SkeletonCompatibilityReportText.Build(report));
-+
-+            var totalSourceBones = report.Source?.Bones.Count ?? 0;
-+            var remappedBones = remap.SourceToTarget.Count;
-+            var effectiveCoverage = totalSourceBones == 0 ? 0.0 : 100.0 * remappedBones / totalSourceBones;
-+            Console.Error.WriteLine();
-+            Console.Error.WriteLine("[WEIGHTS] Transfer readiness");
-+            Console.Error.WriteLine($"Direct source-bone mappings:      {remap.DirectMappings}");
-+            Console.Error.WriteLine($"Ancestor-collapse mappings:       {remap.AncestorFallbackMappings}");
-+            Console.Error.WriteLine($"Unresolved source bones:          {remap.UnresolvedBones.Count}");
-+            Console.Error.WriteLine($"Effective source-bone coverage:   {effectiveCoverage:0.0}%");
-+            Console.Error.WriteLine("[WEIGHTS] Note: ancestor-collapse coverage means weights can be preserved, not that the two rigs are anatomically identical.");
-+
-+            if (remap.UnresolvedBones.Count > 0)
-+            {
-+                Console.Error.WriteLine("[WEIGHTS] Unresolved bones (first 30):");
-+                foreach (var bone in remap.UnresolvedBones.Take(30))
-+                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
-+            }
-+            if (report.UnmatchedTarget.Count > 0)
-+            {
-+                Console.Error.WriteLine("[WEIGHTS] Unused GTA target bones (first 20):");
-+                foreach (var bone in report.UnmatchedTarget.Take(20))
-+                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
-+            }
-+        }
-+
-+        WriteOutput(command.Output, manifest.ToJson(true), command.Quiet, "Skeleton comparison");
-+        return report.Matches.Count == 0 ? 4 : 0;
-+    }
-+
-+    private static int RunWeightPreflight(EngineHostCommand command)
-+    {
-+        var (rdr2, gta5) = ScanComparisonPair(command);
-+        var compatibility = new SkeletonCompatibilityAnalyzer().Analyze(rdr2.Skeleton, gta5.Skeleton);
-+        var sourceYft = rdr2.Bundle?.SeedPiecePack as CodeX.Games.RDR2.Files.YftFile;
-+        if (sourceYft == null)
-+            throw new InvalidOperationException("RDR2 scan did not retain the loaded seed YFT required for geometry weight preflight.");
-+
-+        Console.Error.WriteLine();
-+        Console.Error.WriteLine("[PREFLIGHT] Reading real RDR2 deer skinned geometries...");
-+        var report = new GoldenDeerWeightPreflight().Run(sourceYft, rdr2.Skeleton, gta5.Skeleton, compatibility);
-+
-+        if (!command.Quiet)
-+        {
-+            Console.Error.WriteLine();
-+            Console.Error.WriteLine("[PREFLIGHT] Deer mesh weight transfer");
-+            Console.Error.WriteLine($"LODs present:                    {report.LodsPresent}");
-+            Console.Error.WriteLine($"Models scanned:                  {report.ModelsScanned}");
-+            Console.Error.WriteLine($"Skinned models:                  {report.SkinnedModels}");
-+            Console.Error.WriteLine($"Geometries scanned:              {report.GeometriesScanned}");
-+            Console.Error.WriteLine($"Successful geometries:           {report.SuccessfulGeometries}");
-+            Console.Error.WriteLine($"Total vertices:                  {report.TotalVertices:N0}");
-+            Console.Error.WriteLine($"Input influences:                {report.InputInfluences:N0}");
-+            Console.Error.WriteLine($"Output influences:               {report.OutputInfluences:N0}");
-+            Console.Error.WriteLine($"Collapsed influences:            {report.CollapsedInfluences:N0}");
-+            Console.Error.WriteLine($"Dropped influences (>4 limit):   {report.DroppedInfluences:N0}");
-+            Console.Error.WriteLine($"Unresolved influences:           {report.UnresolvedInfluences:N0}");
-+            Console.Error.WriteLine($"Unresolved weight:               {report.UnresolvedWeight:0.000000}");
-+            Console.Error.WriteLine($"Source zero-weight vertices:     {report.SourceVerticesWithNoInfluences:N0}");
-+            Console.Error.WriteLine($"Target zero-weight vertices:     {report.TargetVerticesWithNoInfluences:N0}");
-+            Console.Error.WriteLine($"Ready for geometry conversion:   {(report.IsReadyForGeometryConversion ? "YES" : "NO")}");
-+
-+            foreach (var geometry in report.Geometries.Take(40))
-+                Console.Error.WriteLine($"[PREFLIGHT] {geometry.Lod} M{geometry.ModelIndex} G{geometry.GeometryIndex}: vertices={geometry.VertexCount:N0}, palette={geometry.BonePaletteCount}, collapsed={geometry.CollapsedInfluences:N0}, dropped={geometry.DroppedInfluences:N0}, unresolved={geometry.UnresolvedInfluences:N0}, errors={geometry.Errors.Count}");
-+
-+            if (report.Errors.Count > 0)
-+            {
-+                Console.Error.WriteLine("[PREFLIGHT] Errors (first 30):");
-+                foreach (var error in report.Errors.Take(30)) Console.Error.WriteLine("  - " + error);
-+            }
-+
-+            if (report.TotalVertices < 1000)
-+            {
-+                Console.Error.WriteLine();
-+                Console.Error.WriteLine("[METAPED] Base fragment is tiny; resolving logical ped and real visual assembly...");
-+                try
-+                {
-+                    var assembly = new Rdr2MetaPedAssemblyResolver().ResolveFromGameFolder(
-+                        command.Rdr2Folder,
-+                        rdr2.SeedFile.Path,
-+                        command.Creature,
-+                        text => Console.Error.WriteLine(text));
-+
-+                    if (assembly.Vertices > report.TotalVertices)
-+                    {
-+                        Console.Error.WriteLine(
-+                            $"[METAPED] SUCCESS: assembled MetaPed has {assembly.Vertices:N0} vertices " +
-+                            $"vs base fragment {report.TotalVertices:N0}.");
-+
-+                        Console.Error.WriteLine();
-+                        Console.Error.WriteLine(
-+                            "[ASSEMBLED] Probing all assembled MetaPed meshes for GTA GTAV1 compatibility...");
-+                        var assembledProbe = new Rdr2AssembledPiecePreflight().Run(
-+                            assembly.Piece,
-+                            text => Console.Error.WriteLine(text));
-+
-+                        if (assembledProbe.Success)
-+                        {
-+                            Console.Error.WriteLine(
-+                                "[ASSEMBLED] SUCCESS: every visible assembled mesh can be normalized to GTA GTAV1 layout.");
-+
-+                            Console.Error.WriteLine();
-+                            Console.Error.WriteLine(
-+                                "[FULL-SKIN] Transferring assembled RDR2 deer weights to GTA skeleton and validating round-trip...");
-+
-+                            var assembledSourceSkeleton = assembly.CompositeSkeleton;
-+                            if (assembledSourceSkeleton == null || assembledSourceSkeleton.Bones.Count == 0)
-+                                throw new InvalidOperationException(
-+                                    "Assembled MetaPed did not expose a usable runtime-composed skeleton.");
-+
-+                            var assembledCompatibility = new SkeletonCompatibilityAnalyzer().Analyze(
-+                                assembledSourceSkeleton,
-+                                gta5.Skeleton);
-+
-+                            Console.Error.WriteLine(
-+                                $"[FULL-SKIN] Composite source skeleton: {assembledSourceSkeleton.Bones.Count:N0} bones " +
-+                                $"(base fragment was {rdr2.Skeleton.Bones.Count:N0}).");
-+                            Console.Error.WriteLine(
-+                                $"[FULL-SKIN] Composite mapping: exactTag={assembledCompatibility.ExactTagMatches:N0}, " +
-+                                $"exactName={assembledCompatibility.ExactNameMatches:N0}, " +
-+                                $"normalized={assembledCompatibility.NormalizedNameMatches:N0}, " +
-+                                $"topology={assembledCompatibility.TopologyRestPoseMatches:N0}, " +
-+                                $"unmatchedSource={assembledCompatibility.UnmatchedSource.Count:N0}.");
-+
-+                            var fullSkin = new Rdr2AssembledSkinTransferPreflight().Run(
-+                                assembly.Piece,
-+                                assembledSourceSkeleton,
-+                                gta5.Skeleton,
-+                                assembledCompatibility,
-+                                text => Console.Error.WriteLine(text));
-+
-+                            if (fullSkin.Success)
-+                            {
-+                                Console.Error.WriteLine(
-+                                    $"[FULL-SKIN] SUCCESS: all {fullSkin.Vertices:N0} assembled deer vertices passed GTA skin transfer/round-trip.");
-+
-+                                var gtaHostYft = gta5.Bundle?.SeedPiecePack as CodeX.Games.GTA5.Files.YftFile;
-+                                if (gtaHostYft == null)
-+                                    throw new InvalidOperationException(
-+                                        "GTA5 scan did not retain the host YFT required for candidate drawable generation.");
-+
-+                                var candidateOutput = string.IsNullOrWhiteSpace(command.Output)
-+                                    ? Path.GetFullPath("CTB-rdr2-deer-gta-candidate.ydr")
-+                                    : Path.Combine(
-+                                        Path.GetDirectoryName(Path.GetFullPath(command.Output)) ?? ".",
-+                                        Path.GetFileNameWithoutExtension(command.Output) + ".candidate.ydr");
-+
-+                                Console.Error.WriteLine();
-+                                Console.Error.WriteLine(
