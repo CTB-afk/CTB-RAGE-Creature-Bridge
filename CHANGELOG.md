@@ -4,6 +4,32 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
+## v0.7.24-alpha — global raw-assisted gait clip-entry resolver — pending validation
+
+- Built from the verified v0.7.23 real Golden Deer preflight.
+- Globally raw-scans all streamed YCDs for the five unresolved authoritative gait DictionaryIds.
+- Loads only raw-hit YCDs and inspects individual `Rsc8Clip.DictHash` / `NameHash`.
+- Persists raw-hit paths plus observed clip dictionary/name hashes even when the exact semantic match is absent.
+- Hydrates only exact clip-dictionary matches for diagnostic animation inspection.
+- Production `ReadyForRsc7Bake` gate remains unchanged.
+
+Upgrade ZIP SHA-256: `878febe6f126e3d9f142ff5e3e0db2dfcadeb264b6b32c61923c64a8a0da88f1`  
+Source patch SHA-256: `225905c3b85695e47b0b988f837651977d096d23ae1ce62841d050038e208984`
+
+Snapshot: `snapshots/v0.7.24-alpha/README.md`.
+
+## v0.7.23-alpha — authoritative gait clip-entry resolver — verified preflight / hypothesis rejected
+
+- Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved the 311-bone RDR-FULL path and 48/48 finite decoder smoke probe.
+- Complete `clip_creatures_mammal` scan: `1,314/1,314` YCDs and `4,895` individual clips.
+- `dictMatches=0, motionMatches=0, loadedYcds=0, animationsAdded=0, truncated=NO, errors=0`.
+- Rejects `fwClipSet DictionaryId == individual Rsc8Clip.DictHash` inside that complete family.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.23_PREFLIGHT_RESULT.md`.
+
+
 
 ## v0.7.23-alpha — authoritative gait clip-entry resolver — pending validation
 
