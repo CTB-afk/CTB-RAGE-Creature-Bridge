@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.18-alpha**
-- v0.7.18 result: **VERIFIED PREFLIGHT / HYPOTHESIS REJECTED — MotionSet DictionaryIds do not match streamed YAD internal Anims.NameHash**
-- Current source checkpoint: **v0.7.19-alpha — pending local validation**
-- Active area: **MotionSet DictionaryId metadata cross-reference**
+- Latest real preflight run: **v0.7.19-alpha**
+- v0.7.19 result: **VERIFIED PREFLIGHT / HYPOTHESIS REJECTED — MotionSet DictionaryIds only self-reference inside MOTION_SETS; no downstream enabled-DataFile references**
+- Current source checkpoint: **v0.7.20-alpha — pending local validation**
+- Active area: **authoritative normal-deer per-motion ClipSet -> fwClipSet -> DictionaryId -> YCD**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -39,7 +39,7 @@ ReadyForRsc7Bake = false
 
 The selected `tree_rub@walk_exit` animation remains decoder-valid but heuristic.
 
-## Verified authoritative locomotion chain
+## Verified authoritative locomotion graph
 
 ```text
 DEER TASK_LOCO
@@ -51,103 +51,103 @@ DEER TASK_LOCO
     -> DictionaryIds[0]=0x30F6D52C
 ```
 
-Other exact MotionSet DictionaryIds observed:
-
-```text
-injured  -> 0xD838F35A
-alternate -> 0x72C1DF54
-```
-
-## v0.7.18 — verified real result
+## v0.7.19 — verified real result
 
 The Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
 
-The logical MotionSet -> YAD internal dictionary scan covered the complete current YAD set:
+MotionSet DictionaryId metadata cross-reference:
 
 ```text
 targets=3
-totalYad=12,996
-scanned=12,996 / 12,996
-budget=50,000
-
-0x30F6D52C -> matches=0
-0xD838F35A -> matches=0
-0x72C1DF54 -> matches=0
-
+candidateFiles=483
+files=482
+bytes=134,298,561
+rawHits=3
+downstreamRaw=0
+semanticFiles=1
+semanticHits=3
+downstreamSemantic=0
 truncated=NO
 errors=0
+downstreamTypes=-
 ```
 
-Final MotionSet state:
+The only semantic hits are their source fields in `MOTION_SETS_FILE`:
 
 ```text
-links=4
-entries=3
-dictionaries=3
-exactYads=0
-loadedYads=0
-animationsAdded=0
-yadScan=12,996/12,996
-yadMatches=0
-yadTruncated=NO
-errors=0
+entry 289 -> DictionaryIds[0]=0xD838F35A
+entry 440 -> DictionaryIds[0]=0x30F6D52C
+entry 532 -> DictionaryIds[0]=0x72C1DF54
 ```
 
-Therefore the interpretation
+Therefore the current evidence rejects treating MotionSet `DictionaryIds[]` as cross-DataFile resource identifiers.
+
+Detailed evidence: [`checkpoints/V0.7.19_PREFLIGHT_RESULT.md`](checkpoints/V0.7.19_PREFLIGHT_RESULT.md).
+
+## Stronger per-motion gait anchors
+
+The exact normal-deer collection itself exposes gait-specific ClipSets:
 
 ```text
-MOTION_SETS DictionaryId == YadFile.Anims.NameHash
+trot:
+  Motion=trot
+  MotionSet=0x97F5DD77
+  ClipSet=0x1244E7BC
+  CLIP_SETS entry=2805 exact=YES
+
+canter:
+  Motion=canter
+  MotionSet=0x97F5DD77
+  ClipSet=0x2257611B
+  CLIP_SETS entry=5229 exact=YES
 ```
 
-is rejected by a complete non-truncated scan.
+These are stronger than MotionSet DictionaryIds because gait identity and ClipSet reference occur on the same authoritative motion record.
 
-Detailed evidence: [`checkpoints/V0.7.18_PREFLIGHT_RESULT.md`](checkpoints/V0.7.18_PREFLIGHT_RESULT.md).
-
-## Current source checkpoint — v0.7.19-alpha
+## Current source checkpoint — v0.7.20-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.19 stops assigning another streamed-resource interpretation and instead asks the metadata graph where the exact MotionSet DictionaryIds are referenced.
+v0.7.20:
 
-The new probe:
-
-- collects authoritative MotionSet DictionaryIds;
-- enumerates every enabled RDR2 DataFile;
-- raw-scans for exact uint hashes;
-- marks MOTION_SETS occurrences as self/source evidence;
-- records exact downstream references in any other DataFile;
-- DataBag-decodes only raw-hit files;
-- reports exact semantic entry index, entry key and matching field paths;
-- summarizes downstream DataFile types;
-- keeps `ReadyForRsc7Bake` unchanged.
+- focuses exact normal-deer collection `0xC780FE33 / normal`;
+- gathers Item/Base/Variant ClipSet references;
+- requires exact `CLIP_SETS_FILE` key links;
+- deep-expands each exact fwClipSet;
+- extracts `DictionaryIds[]`, `Groups[].DictId`, and `FallbackId`;
+- resolves exact streamed YCD by stream hash, file hash, or exact physical name;
+- hydrates exact gait-linked YCD clips / embedded animations / YAD imports;
+- persists source motion labels, gait ranges, dictionary IDs and YCD paths;
+- does **not** change `ReadyForRsc7Bake` yet.
 
 Build kit SHA-256:
 
-`5722da5a4f6ee62cabab246b803564265411d33c302f3e883e6fc1a75b6694bd`
+`00c5f290253094c6a2c20c956f6b9eeb953c3cbbd7c169359c8ca3436c26a310`
 
 Source patch SHA-256:
 
-`709a39c81a88f2d8008092820df15592f0b879cc7034d76ad84bb176c54308e2`
+`8c0004977082dfe0b3b0429f3aa5f12b994c17eb70fda05cf8934281d1bb1039`
 
-Snapshot: `snapshots/v0.7.19-alpha/README.md`.
+Snapshot: `snapshots/v0.7.20-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.19 and run the same Golden Deer preflight.
+Build v0.7.20 and run the same Golden Deer preflight.
 
 Inspect:
 
 ```text
-[RDR-ANIM] Motion dictionary metadata probe:
-[RDR-ANIM] motion-dict-meta-target
-[RDR-ANIM] motion-dict-meta-hit
-[RDR-ANIM] motion-dict-meta-semantic
-[RDR-ANIM] Motion dictionary metadata result:
+[RDR-ANIM] Authoritative gait clip-set probe:
+[RDR-ANIM] authoritative-gait-clipset
+[RDR-ANIM] authoritative-gait-clipset-link
+[RDR-ANIM] authoritative-gait-ycd
+[RDR-ANIM] Authoritative gait clip-set result:
 [RDR-ANIM] Summary:
 ```
 
-Decision rule:
+Highest-value outcomes:
 
-- **downstreamSemantic > 0**: follow that exact DataFile / entry / field relationship next;
-- **downstreamRaw > 0 but downstreamSemantic = 0**: inspect the raw-hit resource with a more targeted decoder;
-- **no downstream hits at all**: the DictionaryIds are likely local selectors/indices rather than cross-DataFile resource identities, and the next step should derive motion animation mapping from the normal collection's per-motion records instead.
+- `trot 0x1244E7BC -> exact YCD`
+- `canter 0x2257611B -> exact YCD`
+
+If exact gait-linked YCDs resolve, the next checkpoint should map the authoritative gait motion records to exact animation entries before opening any production RSC7 bake gate.
