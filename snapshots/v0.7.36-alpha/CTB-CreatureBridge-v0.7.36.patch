@@ -1,0 +1,496 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index 50c3e74..a986d34 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.35
++title CTB Creature Bridge - CodeX Engine Builder v0.7.36
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.35
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.36
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index 20993f0..3500d81 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -327,6 +327,10 @@ internal static class Program
+                                                 $"nameCollisions={animReport.Rsc8AnimationBoneNameCollisionTargets:N0}; " +
+                                                 $"runtimeBoneProbePackage={(animReport.Rdr2RuntimeBoneIndexProbePackageWritten ? "YES" : "NO")}; " +
+                                                 $"runtimeBoneProbeIds={animReport.Rdr2RuntimeBoneIndexProbeRotationIds:N0}; " +
++                                                $"positionSig={(animReport.Rsc8AnimationPositionSignatureProbeWritten ? "YES" : "NO")}; " +
++                                                $"positionAnchors={animReport.Rsc8AnimationPositionAnchorMatches:N0}/{animReport.Rsc8AnimationPositionAnchorRows:N0}; " +
++                                                $"positionAltLinks={animReport.Rsc8AnimationPositionUniqueAlternateLinks:N0}/{animReport.Rsc8AnimationPositionAlternateRows:N0}; " +
++                                                $"positionCollisions={animReport.Rsc8AnimationPositionCollisionTargets:N0}; " +
+                                                 "production RSC7 bake stays blocked.");
+                                         }
+                                         else if (animReport.LocomotionCandidateReady)
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index b99ffe2..52e25db 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -478,6 +478,16 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 seedRuntimeSkeleton,
+                 log);
+ 
++            // v0.7.36: live RDR2 GET_PED_BONE_INDEX proved all 46 direct-tag anchors map
++            // to the expected composite indexes while all 104 alternate IDs return not-found.
++            // Test whether the paired TypeId=0/TrackId=0 channels provide stable local-position
++            // signatures that bridge the alternate animation namespace to the 150-bone seed rig.
++            // This remains diagnostic-only and never opens the production bake gate.
++            WriteRsc8AnimationPositionSignatureProbe(
++                report,
++                seedSourceSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -491,7 +501,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.35 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
++                    "v0.7.36 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+             if (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative)
+@@ -562,6 +572,10 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"runtimeBoneProbePackage={(report.Rdr2RuntimeBoneIndexProbePackageWritten ? "YES" : "NO")}, " +
+                 $"runtimeBoneProbeIds={report.Rdr2RuntimeBoneIndexProbeRotationIds:N0}, " +
+                 $"runtimeBoneProbeAnchors={report.Rdr2RuntimeBoneIndexProbeAnchorIds:N0}, " +
++                $"positionSig={(report.Rsc8AnimationPositionSignatureProbeWritten ? "YES" : "NO")}, " +
++                $"positionAnchorMatches={report.Rsc8AnimationPositionAnchorMatches:N0}/{report.Rsc8AnimationPositionAnchorRows:N0}, " +
++                $"positionAltLinks={report.Rsc8AnimationPositionUniqueAlternateLinks:N0}/{report.Rsc8AnimationPositionAlternateRows:N0}, " +
++                $"positionCollisions={report.Rsc8AnimationPositionCollisionTargets:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -8364,6 +8378,333 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++        private static void WriteRsc8AnimationPositionSignatureProbe(
++            Rdr2AnimationDiscoveryReport report,
++            SkeletonIR seedSourceSkeleton,
++            Action<string> log)
++        {
++            if (report == null || seedSourceSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten)
++                return;
++
++            try
++            {
++                const float anchorTolerance = 0.001f;
++                const float staticTolerance = 0.0001f;
++
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var prefix = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length)
++                    : outputPath;
++                var probePath = prefix + ".rsc8-animation-position-signature-probe.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation?.BoneIds.Items?.Length ?? 0)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++                if (bodyEntry?.RuntimeAnimation == null)
++                    throw new InvalidOperationException("Canonical body animation was unavailable.");
++
++                var anim = bodyEntry.RuntimeAnimation;
++                var ids = anim.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++                var rotationIds = ids
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .ToHashSet();
++                var seedByTag = seedSourceSkeleton.Bones
++                    .GroupBy(x => x.Tag)
++                    .ToDictionary(g => g.Key, g => g.OrderBy(x => x.Index).ToList());
++                var seedTags = seedByTag.Keys.ToHashSet();
++                var anchors = rotationIds.Where(seedTags.Contains).ToHashSet();
++                var alternates = rotationIds.Where(x => !seedTags.Contains(x)).ToHashSet();
++                var seedOnlyBones = seedSourceSkeleton.Bones
++                    .Where(x => !rotationIds.Contains(x.Tag))
++                    .OrderBy(x => x.Index)
++                    .ToList();
++
++                Vector4? EvaluateTrack(int trackIndex, int frameIndex)
++                {
++                    var sequences = anim.Sequences.Items;
++                    if (sequences == null || sequences.Length == 0) return null;
++                    var sequenceSize = Math.Max(1, (int)anim.SequenceSize);
++                    var sequenceIndex = Math.Min(sequences.Length - 1, Math.Max(0, frameIndex) / sequenceSize);
++                    var localFrame = Math.Max(0, frameIndex) % sequenceSize;
++                    var seq = sequences[sequenceIndex];
++                    if (seq?.Tracks == null || trackIndex < 0 || trackIndex >= seq.Tracks.Length) return null;
++                    localFrame = Math.Min(localFrame, Math.Max(0, seq.FrameCount - 1));
++                    var track = seq.Tracks[trackIndex];
++                    if (track == null) return null;
++                    var value = track.EvaluateVector(localFrame);
++                    return IsFinite(value) ? value : null;
++                }
++
++                List<string> ChannelTypes(int trackIndex)
++                {
++                    var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++                    foreach (var seq in anim.Sequences.Items ?? Array.Empty<Rsc8AnimSequence>())
++                    {
++                        if (seq?.Tracks == null || trackIndex < 0 || trackIndex >= seq.Tracks.Length) continue;
++                        var track = seq.Tracks[trackIndex];
++                        if (track?.Channels == null) continue;
++                        foreach (var channel in track.Channels)
++                            if (channel != null) result.Add(channel.Type.ToString());
++                    }
++                    return result.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();
++                }
++
++                float Dist3(Vector4 a, Vector4 b)
++                {
++                    var dx = a.X - b.X;
++                    var dy = a.Y - b.Y;
++                    var dz = a.Z - b.Z;
++                    return MathF.Sqrt(dx * dx + dy * dy + dz * dz);
++                }
++
++                float DistToBone(Vector4 value, BoneIR bone)
++                {
++                    var dx = value.X - bone.Position.X;
++                    var dy = value.Y - bone.Position.Y;
++                    var dz = value.Z - bone.Position.Z;
++                    return MathF.Sqrt(dx * dx + dy * dy + dz * dz);
++                }
++
++                var sampleFrames = new[]
++                {
++                    0,
++                    Math.Max(0, anim.FrameCount / 2),
++                    Math.Max(0, anim.FrameCount - 1),
++                }.Distinct().ToArray();
++
++                var positionTrackIndexes = Enumerable.Range(0, ids.Length)
++                    .Where(i => ids[i].TypeId == 0 && ids[i].TrackId == 0)
++                    .ToList();
++
++                var rawRows = new List<Dictionary<string, object>>();
++                var anchorDistances = new List<float>();
++                var candidateTargets = new Dictionary<int, List<ushort>>();
++                var alternateCandidates = new Dictionary<ushort, int>();
++                var staticAlternateRows = 0;
++
++                foreach (var trackIndex in positionTrackIndexes)
++                {
++                    var id = ids[trackIndex].BoneId;
++                    var samples = sampleFrames
++                        .Select(frame => new { Frame = frame, Value = EvaluateTrack(trackIndex, frame) })
++                        .ToList();
++                    var finiteSamples = samples.Where(x => x.Value.HasValue).ToList();
++                    var first = finiteSamples.FirstOrDefault()?.Value;
++                    var staticDelta = 0.0f;
++                    if (finiteSamples.Count > 1)
++                    {
++                        for (var i = 0; i < finiteSamples.Count; i++)
++                            for (var j = i + 1; j < finiteSamples.Count; j++)
++                                staticDelta = Math.Max(staticDelta, Dist3(finiteSamples[i].Value.Value, finiteSamples[j].Value.Value));
++                    }
++                    var isStatic = finiteSamples.Count == sampleFrames.Length && staticDelta <= staticTolerance;
++                    var isAnchor = anchors.Contains(id);
++                    var isAlternate = alternates.Contains(id);
++                    BoneIR anchorBone = null;
++                    float? anchorDistance = null;
++                    if (isAnchor && first.HasValue && seedByTag.TryGetValue(id, out var anchorBones) && anchorBones.Count > 0)
++                    {
++                        anchorBone = anchorBones[0];
++                        anchorDistance = DistToBone(first.Value, anchorBone);
++                        anchorDistances.Add(anchorDistance.Value);
++                    }
++
++                    BoneIR nearest = null;
++                    BoneIR second = null;
++                    float nearestDistance = float.PositiveInfinity;
++                    float secondDistance = float.PositiveInfinity;
++                    if (isAlternate && first.HasValue)
++                    {
++                        foreach (var bone in seedOnlyBones)
++                        {
++                            var d = DistToBone(first.Value, bone);
++                            if (d < nearestDistance)
++                            {
++                                second = nearest;
++                                secondDistance = nearestDistance;
++                                nearest = bone;
++                                nearestDistance = d;
++                            }
++                            else if (d < secondDistance)
++                            {
++                                second = bone;
++                                secondDistance = d;
++                            }
++                        }
++                        if (isStatic) staticAlternateRows++;
++                    }
++
++                    rawRows.Add(new Dictionary<string, object>
++                    {
++                        ["TrackIndex"] = trackIndex,
++                        ["BoneId"] = $"0x{id:X4}",
++                        ["Kind"] = isAnchor ? "anchor" : isAlternate ? "alternate" : "other",
++                        ["ChannelTypes"] = ChannelTypes(trackIndex),
++                        ["SampleFrames"] = samples.Select(x => x.Frame).ToList(),
++                        ["Samples"] = samples.Select(x => x.Value.HasValue ? new { x.Value.Value.X, x.Value.Value.Y, x.Value.Value.Z, x.Value.Value.W } : null).ToList(),
++                        ["StaticDeltaXYZ"] = staticDelta,
++                        ["StaticWithin1e4"] = isStatic,
++                        ["AnchorSeedIndex"] = anchorBone?.Index ?? -1,
++                        ["AnchorSeedName"] = anchorBone?.Name,
++                        ["AnchorDistanceXYZ"] = anchorDistance,
++                        ["NearestSeedOnlyIndex"] = nearest?.Index ?? -1,
++                        ["NearestSeedOnlyName"] = nearest?.Name,
++                        ["NearestSeedOnlyTag"] = nearest != null ? $"0x{nearest.Tag:X4}" : null,
++                        ["NearestDistanceXYZ"] = float.IsFinite(nearestDistance) ? nearestDistance : null,
++                        ["SecondSeedOnlyIndex"] = second?.Index ?? -1,
++                        ["SecondSeedOnlyName"] = second?.Name,
++                        ["SecondDistanceXYZ"] = float.IsFinite(secondDistance) ? secondDistance : null,
++                    });
++                }
++
++                var anchorRows = rawRows.Where(x => string.Equals(x["Kind"] as string, "anchor", StringComparison.Ordinal)).ToList();
++                var anchorMatches = rawRows.Count(x =>
++                    string.Equals(x["Kind"] as string, "anchor", StringComparison.Ordinal) &&
++                    x["AnchorDistanceXYZ"] is float d && d <= anchorTolerance);
++                var anchorMax = anchorDistances.Count > 0 ? anchorDistances.Max() : float.PositiveInfinity;
++                var calibrated = anchorRows.Count >= 5 && anchorMatches == anchorRows.Count && anchorMax <= anchorTolerance;
++                var calibratedThreshold = calibrated ? Math.Max(anchorTolerance, anchorMax * 5.0f) : anchorTolerance;
++
++                foreach (var row in rawRows.Where(x => string.Equals(x["Kind"] as string, "alternate", StringComparison.Ordinal)))
++                {
++                    if (!calibrated || !(row["StaticWithin1e4"] is bool st && st)) continue;
++                    if (!(row["NearestSeedOnlyIndex"] is int nearestIndex) || nearestIndex < 0) continue;
++                    if (!(row["NearestDistanceXYZ"] is float nearestDistance) || nearestDistance > calibratedThreshold) continue;
++                    if (!(row["SecondDistanceXYZ"] is float secondDistance) || secondDistance - nearestDistance <= calibratedThreshold) continue;
++                    var idText = row["BoneId"] as string;
++                    if (string.IsNullOrWhiteSpace(idText) || !ushort.TryParse(idText.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var id)) continue;
++                    alternateCandidates[id] = nearestIndex;
++                    if (!candidateTargets.TryGetValue(nearestIndex, out var list))
++                    {
++                        list = new List<ushort>();
++                        candidateTargets[nearestIndex] = list;
++                    }
++                    list.Add(id);
++                }
++
++                var collisionTargets = candidateTargets.Count(x => x.Value.Count > 1);
++                var uniqueLinks = alternateCandidates.Count(x => candidateTargets.TryGetValue(x.Value, out var list) && list.Count == 1);
++                var linkedSeedIndexes = alternateCandidates
++                    .Where(x => candidateTargets.TryGetValue(x.Value, out var list) && list.Count == 1)
++                    .Select(x => x.Value)
++                    .ToHashSet();
++                var residualAlternates = alternates
++                    .Where(id => !alternateCandidates.TryGetValue(id, out var idx) || !candidateTargets.TryGetValue(idx, out var list) || list.Count != 1)
++                    .OrderBy(x => x)
++                    .ToList();
++                var residualSeed = seedOnlyBones.Where(x => !linkedSeedIndexes.Contains(x.Index)).ToList();
++
++                var probe = new
++                {
++                    Format = "CTB-RSC8-ANIMATION-POSITION-SIGNATURE-PROBE-v1",
++                    report.PedName,
++                    BodyAnimation = bodyEntry.Name,
++                    BodySignature = $"0x{bodyEntry.Signature:X8}",
++                    BodyFrames = anim.FrameCount,
++                    RotationNamespace = new
++                    {
++                        Total = rotationIds.Count,
++                        Anchors = anchors.Count,
++                        Alternates = alternates.Count,
++                        SeedOnlyBones = seedOnlyBones.Count,
++                    },
++                    PositionTracks = new
++                    {
++                        Rows = positionTrackIndexes.Count,
++                        AnchorRows = anchorRows.Count,
++                        AlternateRows = rawRows.Count(x => string.Equals(x["Kind"] as string, "alternate", StringComparison.Ordinal)),
++                        StaticAlternateRows = staticAlternateRows,
++                    },
++                    Calibration = new
++                    {
++                        AnchorTolerance = anchorTolerance,
++                        StaticTolerance = staticTolerance,
++                        AnchorMatches = anchorMatches,
++                        AnchorRows = anchorRows.Count,
++                        AnchorMaxDistance = float.IsFinite(anchorMax) ? anchorMax : (float?)null,
++                        Calibrated = calibrated,
++                        CandidateDistanceThreshold = calibratedThreshold,
++                    },
++                    CandidateBridge = new
++                    {
++                        CandidateLinks = alternateCandidates.Count,
++                        UniqueLinks = uniqueLinks,
++                        CollisionTargets = collisionTargets,
++                        RemainingAlternateIds = residualAlternates.Count,
++                        RemainingSeedBones = residualSeed.Count,
++                        ResidualAlternateIds = residualAlternates.Select(x => $"0x{x:X4}").ToList(),
++                        ResidualSeedBones = residualSeed.Select(x => new { x.Index, Tag = $"0x{x.Tag:X4}", x.Name, x.ParentIndex }).ToList(),
++                    },
++                    Rows = rawRows,
++                    Rule = "Diagnostic only. Promote no mapping unless anchor calibration passes and candidate links are independently validated.",
++                };
++
++                File.WriteAllText(probePath, JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                report.Rsc8AnimationPositionSignatureProbePath = probePath;
++                report.Rsc8AnimationPositionSignatureProbeWritten = true;
++                report.Rsc8AnimationPositionRows = positionTrackIndexes.Count;
++                report.Rsc8AnimationPositionAnchorRows = anchorRows.Count;
++                report.Rsc8AnimationPositionAnchorMatches = anchorMatches;
++                report.Rsc8AnimationPositionAnchorMaxDistance = float.IsFinite(anchorMax) ? anchorMax : 0.0f;
++                report.Rsc8AnimationPositionAlternateRows = rawRows.Count(x => string.Equals(x["Kind"] as string, "alternate", StringComparison.Ordinal));
++                report.Rsc8AnimationPositionStaticAlternateRows = staticAlternateRows;
++                report.Rsc8AnimationPositionCandidateLinks = alternateCandidates.Count;
++                report.Rsc8AnimationPositionUniqueAlternateLinks = uniqueLinks;
++                report.Rsc8AnimationPositionCollisionTargets = collisionTargets;
++                report.Rsc8AnimationPositionRemainingAlternateIds = residualAlternates.Count;
++                report.Rsc8AnimationPositionRemainingSeedBones = residualSeed.Count;
++                report.Rsc8AnimationPositionCalibrated = calibrated;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 animation position signature probe: rows={positionTrackIndexes.Count:N0}, " +
++                    $"anchors={anchorMatches:N0}/{anchorRows.Count:N0}, anchorMax={report.Rsc8AnimationPositionAnchorMaxDistance:G6}, " +
++                    $"alternates={report.Rsc8AnimationPositionAlternateRows:N0}, staticAlt={staticAlternateRows:N0}, " +
++                    $"candidateLinks={alternateCandidates.Count:N0}, uniqueLinks={uniqueLinks:N0}, collisions={collisionTargets:N0}, " +
++                    $"remainingAlt={residualAlternates.Count:N0}, remainingSeed={residualSeed.Count:N0}, calibrated={(calibrated ? "YES" : "NO")}");
++                log?.Invoke($"[RDR-ANIM] RSC8 ANIMATION POSITION SIGNATURE REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc8AnimationPositionSignatureProbeWritten = false;
++                report.Rsc8AnimationPositionErrors++;
++                report.Rsc8AnimationPositionError = $"{ex.GetType().Name}: {ex.Message}";
++                log?.Invoke($"[RDR-ANIM] RSC8 ANIMATION POSITION SIGNATURE PROBE ERROR: {report.Rsc8AnimationPositionError}");
++            }
++        }
++
++
+         private static void WriteRdr2RuntimeBoneIndexProbePackage(
+             Rdr2AnimationDiscoveryReport report,
+             SkeletonIR sourceSkeleton,
+@@ -8944,6 +9285,25 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                         report.Rdr2RuntimeBoneIndexProbeAlternateIds,
+                         report.Rdr2RuntimeBoneIndexProbeError,
+                     },
++                    AnimationPositionSignatureProbe = new
++                    {
++                        report.Rsc8AnimationPositionSignatureProbePath,
++                        report.Rsc8AnimationPositionSignatureProbeWritten,
++                        report.Rsc8AnimationPositionRows,
++                        report.Rsc8AnimationPositionAnchorRows,
++                        report.Rsc8AnimationPositionAnchorMatches,
++                        report.Rsc8AnimationPositionAnchorMaxDistance,
++                        report.Rsc8AnimationPositionAlternateRows,
++                        report.Rsc8AnimationPositionStaticAlternateRows,
++                        report.Rsc8AnimationPositionCandidateLinks,
++                        report.Rsc8AnimationPositionUniqueAlternateLinks,
++                        report.Rsc8AnimationPositionCollisionTargets,
++                        report.Rsc8AnimationPositionRemainingAlternateIds,
++                        report.Rsc8AnimationPositionRemainingSeedBones,
++                        report.Rsc8AnimationPositionCalibrated,
++                        report.Rsc8AnimationPositionErrors,
++                        report.Rsc8AnimationPositionError,
++                    },
+                     AuthoritativeGaitMega = new
+                     {
+                         FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
+@@ -11512,6 +11872,22 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public int Rdr2RuntimeBoneIndexProbeAnchorIds { get; set; }
+         public int Rdr2RuntimeBoneIndexProbeAlternateIds { get; set; }
+         public string Rdr2RuntimeBoneIndexProbeError { get; set; }
++        public string Rsc8AnimationPositionSignatureProbePath { get; set; }
++        public bool Rsc8AnimationPositionSignatureProbeWritten { get; set; }
++        public int Rsc8AnimationPositionRows { get; set; }
++        public int Rsc8AnimationPositionAnchorRows { get; set; }
++        public int Rsc8AnimationPositionAnchorMatches { get; set; }
++        public float Rsc8AnimationPositionAnchorMaxDistance { get; set; }
++        public int Rsc8AnimationPositionAlternateRows { get; set; }
++        public int Rsc8AnimationPositionStaticAlternateRows { get; set; }
++        public int Rsc8AnimationPositionCandidateLinks { get; set; }
++        public int Rsc8AnimationPositionUniqueAlternateLinks { get; set; }
++        public int Rsc8AnimationPositionCollisionTargets { get; set; }
++        public int Rsc8AnimationPositionRemainingAlternateIds { get; set; }
++        public int Rsc8AnimationPositionRemainingSeedBones { get; set; }
++        public bool Rsc8AnimationPositionCalibrated { get; set; }
++        public int Rsc8AnimationPositionErrors { get; set; }
++        public string Rsc8AnimationPositionError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/HOTFIX_v0.7.36_ANIMATION_POSITION_SIGNATURE_PROBE.txt b/HOTFIX_v0.7.36_ANIMATION_POSITION_SIGNATURE_PROBE.txt
+new file mode 100644
+index 0000000..710883e
+--- /dev/null
++++ b/HOTFIX_v0.7.36_ANIMATION_POSITION_SIGNATURE_PROBE.txt
+@@ -0,0 +1,11 @@
++CTB Creature Bridge v0.7.36-alpha
++
++- Follows verified v0.7.35 Story Mode runtime proof: 46/46 anchors resolved to exact expected indexes; 0/104 alternates resolved; all alternates returned the same -1 not-found value as sentinels.
++- Rejects the hypothesis that alternate animation IDs are hidden CPed bone tags.
++- Inspects canonical body TypeId=0/TrackId=0 channels paired with the 150-entry rotation namespace.
++- Evaluates frame 0/mid/last position-like vectors and records channel-type signatures/staticity.
++- Calibrates raw XYZ against known seed-bone positions before considering any alternate mapping.
++- If calibration passes, scores static alternate position signatures against the 104 seed-only deer bones and reports unique/collision/residual candidates.
++- Diagnostic/proof-only; does not promote candidate links into the production track map.
++- ReadyForRsc7Bake remains unchanged and no production RSC7 YCD is written.
++- No geometry, skin-weight, material, physics, or behavior changes.
+diff --git a/README.txt b/README.txt
+index 8bf01dc..eeda701 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.35-alpha
++CTB Creature Bridge Engine Build Kit v0.7.36-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -94,3 +94,6 @@ v0.7.34-alpha follows the verified v0.7.33 global YFT skeleton census. v0.7.33 s
+ 
+ 
+ v0.7.35-alpha follows the verified v0.7.34 animation BoneId name census. v0.7.34 calibrated exact cross-skeleton name evidence at 46/46 known anchors but produced 0/104 exact alternate-to-deer name links, so more offline name/value guessing is not promoted. v0.7.35 generates a Story Mode runtime proof package that calls RDR2 PED.GET_PED_BONE_INDEX on a live A_C_Deer_01 for all 150 canonical body rotation BoneIds. The generated script validates the 46 known anchor IDs against their expected 311-bone composite indexes, records sentinel not-found return values, and reports candidate mappings for all 104 alternates. This checkpoint only generates the runtime probe; ReadyForRsc7Bake stays blocked and no production RSC7 YCD is written.
++
++
++v0.7.36-alpha follows the verified v0.7.35 Story Mode runtime result. RAGE PED.GET_PED_BONE_INDEX validated all 46 known direct-tag anchors against the expected 311-bone composite indexes, while all 104 alternate animation BoneIds returned -1 exactly like sentinel not-found IDs. This rejects the hidden-CPed-bone-tag hypothesis. v0.7.36 therefore tests the paired TypeId=0/TrackId=0 channels as local-position signatures against the original 150-bone deer seed skeleton. The method first calibrates on known anchor position tracks, then reports only static, unique nearest seed-only candidates for alternate IDs. It remains diagnostic-only: ReadyForRsc7Bake is unchanged and no production YCD is written.
+diff --git a/VERSION.txt b/VERSION.txt
+index 44774d0..69786d5 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.35-alpha
++v0.7.36-alpha
