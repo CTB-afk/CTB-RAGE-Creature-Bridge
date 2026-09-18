@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.24-alpha**
+- Latest real preflight run: **v0.7.25-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **v0.7.25-alpha — pending local validation**
-- Active area: **authoritative gait mega-container -> canonical clip -> animation decode proof**
+- Current source checkpoint: **v0.7.26-alpha — pending local validation**
+- Active area: **verified authoritative gait mapping -> RSC7 bake manifest contract**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -178,3 +178,30 @@ Build kit SHA-256: `2c83dfab76e8b11b158717517ccb6495b857bdb49e2273441200071c5575
 Source patch SHA-256: `ee4f341e72ac9a27d69ed6ecd6deb1ffb15c4723e5179488a38db0c8ec240387`
 
 `ReadyForRsc7Bake` remains intentionally unchanged.
+
+
+## v0.7.25 verified result — authoritative gait proof passed
+
+```text
+canonicalMappings=5/5
+animationRefs=10/10
+uniqueAnimations=7
+decode=10/10
+finite=447/447
+authoritative=YES
+errors=0
+```
+
+All five canonical gait mappings and all ten animation references are now proven inside one complete logical deer-normal mega resource. The RSC7 bake prerequisite is therefore satisfied.
+
+Detailed evidence: [`checkpoints/V0.7.25_PREFLIGHT_RESULT.md`](checkpoints/V0.7.25_PREFLIGHT_RESULT.md).
+
+## Current source checkpoint — v0.7.26-alpha
+
+Status: **pending local CodeX compile + Golden Deer preflight**
+
+v0.7.26 opens `ReadyForRsc7Bake` from the authoritative mega proof and emits a deterministic RSC7 bake manifest. It intentionally does not write the production YCD yet.
+
+Build kit SHA-256: `85b1d94a939238b84446d43c98e9d8f85029dcd2fd1718a0a2a06152211c196e`
+
+Source patch SHA-256: `1c125dd8c5ef4d17a382dca11cfc22089cf87123f82511fc30d260215e8b6d30`
