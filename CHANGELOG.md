@@ -5,6 +5,36 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.23-alpha — authoritative gait clip-entry resolver — pending validation
+
+- Built from the verified v0.7.22 complete resource-identity scans.
+- Retires the interpretation that gait DictionaryIds identify top-level/internal YCD Clips or streamed YAD Anims dictionaries.
+- Scans every individual RSC8 clip in the complete `clip_creatures_mammal` YCD family.
+- Exact-compares `clip.DictHash` to unresolved authoritative gait DictionaryIds.
+- Derives exact normal-deer motion hashes from `motions.ymt` and compares them to `clip.NameHash`.
+- Records clip type, physical YCD path and referenced animation hashes.
+- Hydrates YCDs containing exact clip-dictionary matches.
+- Production bake gate remains unchanged.
+
+Build kit SHA-256: `6a551eac1aecfe8504590dcca5632875533ad45e5c6b7a689d36c4539d41a4c5`  
+Source patch SHA-256: `ea11e0dcf4eeea0c0a0996c05b365de1be981c3e53f31c6efb6c4b3f89ca11cd`
+
+Snapshot: `snapshots/v0.7.23-alpha/README.md`.
+
+## v0.7.22-alpha — complete gait dictionary resource identity scans — verified preflight / hypothesis rejected
+
+- Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL mapping and 48/48 finite decoder.
+- Tested five exact gait dictionary targets.
+- Complete creature-mammal YCD family scan: `1,314/1,314`, zero internal/top-level Clips identity matches.
+- Complete streamed-YAD scan: `12,996/12,996`, zero internal Anims identity matches.
+- `uniqueTargets=0, loaded=0, animationsAdded=0, truncated=NO, errors=0`.
+- Rejects both resource-level identity interpretations.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.22_PREFLIGHT_RESULT.md`.
+
+
 ## v0.7.22-alpha — gait dictionary resource identity probe — pending validation
 
 - Built from the verified v0.7.21 fallback-chain result.
