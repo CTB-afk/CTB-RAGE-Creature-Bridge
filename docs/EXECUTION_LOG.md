@@ -753,3 +753,32 @@ Build ZIP SHA-256: `07dd6742fe6a3dfe8224ca449e888f80e608d70fe4c09b252d52fa32cb58
 Patch SHA-256: `019d1d40a2da6b0c5e9789d1684ee1fb41609cacce7c54d831e0e5bd1d0c9ef1`
 
 Snapshot: `snapshots/v0.7.31-alpha/README.md`.
+
+
+---
+
+## v0.7.31-alpha — mapping namespace probe — verified
+
+- Real Golden Deer run completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Body rotation namespace: 150 unique IDs.
+- Seed native BonesMap: 150 entries.
+- Shared identifiers: 46.
+- Rotation-only IDs: 104.
+- Seed-only IDs: 104.
+- MappingBlock/BoneTags direct unresolved-ID hits: 0/104 after 4,895 visited nodes.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.31_PREFLIGHT_RESULT.md`.
+
+## v0.7.32-alpha — mapping structure / permutation probe — pending local validation
+
+- Deep-inventories MappingBlock and all 211 BoneTags entries.
+- Captures integral arrays and searches 150-entry permutations/windows.
+- Scores direct/inverse mappings against all 46 shared identifiers as anchors.
+- No candidate is promoted in this checkpoint.
+- No production YCD is written.
+
+Build ZIP SHA-256: `2daedc5a597016f0dcd236ff95fb0e82f70ab324baa725574bfdf8ef6bb693f7`  
+Patch SHA-256: `fda7a47bb43303b26201e364679833fc230eff30570e818d71a216520bff10d6`
+
+Snapshot: `snapshots/v0.7.32-alpha/README.md`.
