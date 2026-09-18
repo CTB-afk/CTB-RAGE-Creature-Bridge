@@ -5,6 +5,36 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.20-alpha — authoritative gait ClipSet -> YCD probe — pending validation
+
+- Built from the verified v0.7.19 result.
+- Stops treating MotionSet `DictionaryIds[]` as cross-DataFile resource IDs.
+- Follows per-motion ClipSet references from the exact normal-deer collection `0xC780FE33`.
+- High-signal anchors: `trot -> 0x1244E7BC -> CLIP_SETS entry 2805`; `canter -> 0x2257611B -> CLIP_SETS entry 5229`.
+- Deep-expands exact fwClipSet entries and extracts `DictionaryIds[]`, `Groups[].DictId`, and `FallbackId`.
+- Resolves exact streamed YCDs and hydrates gait-linked clip/animation graphs.
+- Persists source motion/gait context and exact metadata evidence.
+- Production bake gate remains unchanged.
+
+Build kit SHA-256: `00c5f290253094c6a2c20c956f6b9eeb953c3cbbd7c169359c8ca3436c26a310`  
+Source patch SHA-256: `8c0004977082dfe0b3b0429f3aa5f12b994c17eb70fda05cf8934281d1bb1039`
+
+Snapshot: `snapshots/v0.7.20-alpha/README.md`.
+
+## v0.7.19-alpha — MotionSet DictionaryId metadata xref — verified preflight / hypothesis rejected
+
+- Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL mapping and 48/48 finite decoder.
+- Scanned 482 enabled DataFiles / 134,298,561 bytes for three authoritative MotionSet DictionaryIds.
+- Found exactly three raw hits and three semantic hits, all in their originating `MOTION_SETS_FILE DictionaryIds[0]` fields.
+- `downstreamRaw=0`, `downstreamSemantic=0`, `truncated=NO`, `errors=0`.
+- Rejects treating these DictionaryIds as cross-DataFile resource identifiers.
+- Stronger next path is exact per-motion gait ClipSet metadata.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.19_PREFLIGHT_RESULT.md`.
+
+
 ## v0.7.19-alpha — MotionSet DictionaryId metadata cross-reference — pending validation
 
 - Built from the verified v0.7.18 result.
