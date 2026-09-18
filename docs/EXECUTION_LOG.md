@@ -208,3 +208,32 @@ Detailed evidence: `docs/checkpoints/V0.7.11_PREFLIGHT_RESULT.md`.
 **Source patch SHA-256:** `285e8aebb207a40dc3d20641353fb9c82cb65116d9316816ab41d6d5da314ca8`.  
 **Snapshot:** `snapshots/v0.7.12-alpha/README.md`.  
 **Next:** local CodeX build + Golden Deer preflight; inspect `authoritative-movement-clipset-entry`, exact movement `authoritative-clipset-link`, final chain result and summary.
+
+
+---
+
+## 2026-09-18 — v0.7.12-alpha real deer preflight
+
+**Area:** exact Ped MovementClipSet fwClipSet -> DictionaryId resolution  
+**Result:** **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS**  
+**Evidence:** local build succeeded and Golden Deer finished `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL state and 48/48 finite decoder preserved.  
+**Exact movement entry:** `MovementClipSet=0xBB22CDED -> CLIP_SETS entry 28062 -> key 0xBB22CDED exact=YES`.  
+**Expanded fwClipSet:** `DictionaryIds[0]=0x322DBB3B`, `StreamingPolicy=1`, `GetupSet=nmbs_deer_getups`.  
+**Control result:** `anchors=8, exactEntries=8, dictionaries=8, exactYcdLinks=7, movementEntry=YES, movementYcd=NO, errors=0`.  
+**Interpretation:** the remaining unresolved edge is `DictionaryId=0x322DBB3B -> physical streamed YCD`. That hash is also the Ped `ClipDictionaryName`, but it is not a physical YCD stream/file hash or literal filename.  
+**Gate:** `ReadyForRsc7Bake=NO` remains correct.  
+
+Detailed evidence: `docs/checkpoints/V0.7.12_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.13-alpha source checkpoint
+
+**Area:** logical clip-dictionary identity -> physical streamed YCD  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** enumerate up to 12,000 physical YCD entries / 2 GiB raw data; raw-prefilter for `0x322DBB3B`; load only raw hits; compare internal `Clips.Name / NameHash / DictionaryHash / Hash`; record exact matches and ambiguity/truncation; hydrate a unique authoritative movement YCD into animation ranking.  
+**Safety:** multiple matches, truncated scans or no internal match cannot promote the movement YCD; the existing exact selected-source-path bake gate remains unchanged.  
+**Build kit SHA-256:** `3e522fe47b5e0d5e8a9fb0f55875d39145a95f2dcc81dc67af4b180b0214e534`.  
+**Source patch SHA-256:** `0eec9b66d16df4a7fbaf95144d42ecf675a6ecc21478fe3c1dc9391ea201c265`.  
+**Snapshot:** `snapshots/v0.7.13-alpha/README.md`.  
+**Next:** local CodeX build + Golden Deer preflight; inspect logical-YCD dictionary scan, exact internal matches, hydration and final summary.
