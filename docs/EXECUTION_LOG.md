@@ -237,3 +237,27 @@ Detailed evidence: `docs/checkpoints/V0.7.12_PREFLIGHT_RESULT.md`.
 **Source patch SHA-256:** `0eec9b66d16df4a7fbaf95144d42ecf675a6ecc21478fe3c1dc9391ea201c265`.  
 **Snapshot:** `snapshots/v0.7.13-alpha/README.md`.  
 **Next:** local CodeX build + Golden Deer preflight; inspect logical-YCD dictionary scan, exact internal matches, hydration and final summary.
+
+
+---
+
+## 2026-09-18 — v0.7.13-alpha local build
+
+**Area:** logical clip-dictionary -> physical YCD resolver  
+**Result:** **FAILED TO COMPILE — NO PREFLIGHT**  
+**Errors:** `CS0103 ReadUInt32LE` and `CS0103 ReadUInt32BE` at `Rdr2AnimationDiscoveryProbe.cs:2626`.  
+**Cause:** those helpers exist only as local functions inside the older global raw metadata probe method; the new `ResolveYcdByLogicalClipDictionaryHash` method cannot see them.  
+**Unaffected:** all verified v0.7.12 evidence and the 311-bone/9,052-vertex RDR-FULL state.  
+**Next:** compile-only hotfix with inline LE/BE uint decode.
+
+---
+
+## 2026-09-18 — v0.7.14-alpha source checkpoint
+
+**Area:** v0.7.13 CS0103 compile hotfix  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** replace the two out-of-scope helper calls inside logical-YCD `ContainsHash` with equivalent inline little-endian / big-endian uint decoding.  
+**Semantics:** no resolver budgets, logical dictionary matching, authoritative promotion, hydration, skeleton behavior or bake gate changed.  
+**Build kit SHA-256:** `232b582e2a705fe5320d87d8e33916a88d8cb649256d497e327db07b60b8160e`.  
+**Source patch SHA-256:** `58c90bedd99d628fbe4814586cfed98223b32087b6c0cfea527de08c3b216796`.  
+**Snapshot:** `snapshots/v0.7.14-alpha/README.md`.
