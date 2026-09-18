@@ -13,8 +13,8 @@ For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 - Hydrates only exact clip-dictionary matches for diagnostic animation inspection.
 - Production `ReadyForRsc7Bake` gate remains unchanged.
 
-Upgrade ZIP SHA-256: `878febe6f126e3d9f142ff5e3e0db2dfcadeb264b6b32c61923c64a8a0da88f1`  
-Source patch SHA-256: `225905c3b85695e47b0b988f837651977d096d23ae1ce62841d050038e208984`
+Build kit SHA-256: `0c56421337700c43d26a61ee6855cf2c11b26792f17833b4b7f656d04df38aa1`  
+Source patch SHA-256: `7baeba4c8fb09d2e4c569992180d411716e5a76eb89d9b6b77005e81958316f9`
 
 Snapshot: `snapshots/v0.7.24-alpha/README.md`.
 
