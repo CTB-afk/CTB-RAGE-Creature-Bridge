@@ -1,0 +1,439 @@
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.12
++title CTB Creature Bridge - CodeX Engine Builder v0.7.13
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.12
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.13
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -254,6 +254,13 @@
+                 report,
+                 log);
+ 
++            HydrateAuthoritativeMovementYcd(
++                manager,
++                skeletonTags,
++                seen,
++                report,
++                log);
++
+             ProbeAuthoritativeLocoCollectionGraph(
+                 manager,
+                 report,
+@@ -351,7 +358,7 @@
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.12 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.13 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
+             }
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -2577,6 +2584,272 @@
+         }
+ 
+ 
++
++        private static Rpf8FileEntry ResolveYcdByLogicalClipDictionaryHash(
++            Rpf8FileManager manager,
++            uint dictionaryHash,
++            string dictionaryName,
++            Rdr2AnimationDiscoveryReport report,
++            Action<string> log,
++            out string resolutionKind)
++        {
++            resolutionKind = "none";
++            if (manager == null || report == null || dictionaryHash == 0) return null;
++
++            // v0.7.12 proved the exact MovementClipSet fwClipSet, but its DictionaryId
++            // (0x322DBB3B for the Golden Deer) is not a physical YCD file hash.
++            // In RSC8 the authoritative identity can instead be the logical clip-dictionary
++            // name/hash stored inside the YCD. Probe stream YCDs for that internal identity.
++            const int entryBudget = 12000;
++            const long byteBudget = 2L * 1024L * 1024L * 1024L;
++            report.LogicalYcdDictionaryEntryBudget = entryBudget;
++
++            var ycdEntries = manager.EntryDict.Values
++                .OfType<Rpf8FileEntry>()
++                .Where(x => x.FileExtId == Rpf8FileExt.ycd)
++                .Where(x => !string.IsNullOrWhiteSpace(x.Path))
++                .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                .Select(x => x.First())
++                .OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                .ToArray();
++
++            report.LogicalYcdDictionaryEntriesTotal = ycdEntries.Length;
++            log?.Invoke(
++                $"[RDR-ANIM] Logical YCD dictionary scan: dict={dictionaryName ?? FormatHash(dictionaryHash)} " +
++                $"hash={FormatHash(dictionaryHash)} totalYcd={ycdEntries.Length:N0} entryBudget={entryBudget:N0}");
++
++            bool ContainsHash(byte[] data, uint target)
++            {
++                if (data == null || data.Length < 4) return false;
++                for (var i = 0; i <= data.Length - 4; i++)
++                {
++                    if (ReadUInt32LE(data, i) == target || ReadUInt32BE(data, i) == target)
++                        return true;
++                }
++                return false;
++            }
++
++            uint GetInternalDictionaryHash(object clips, out string internalName, out string evidence)
++            {
++                internalName = null;
++                evidence = null;
++                if (clips == null) return 0;
++
++                try { internalName = GetPublicMemberValue(clips, "Name") as string; } catch { }
++
++                foreach (var memberName in new[] { "NameHash", "DictionaryHash", "Hash" })
++                {
++                    try
++                    {
++                        var value = GetPublicMemberValue(clips, memberName);
++                        if (TryGetHashLikeUInt(value, out var explicitHash, out var explicitText) && explicitHash != 0)
++                        {
++                            if (string.IsNullOrWhiteSpace(internalName))
++                                internalName = explicitText;
++                            evidence = $"clips.{memberName}";
++                            return explicitHash;
++                        }
++                    }
++                    catch { }
++                }
++
++                if (string.IsNullOrWhiteSpace(internalName)) return 0;
++                if (TryParseCollisionHash(internalName, out var collisionHash))
++                {
++                    evidence = "clips.Name-collision";
++                    return collisionHash;
++                }
++
++                evidence = "jenk(clips.Name)";
++                return new JenkHash(internalName.ToLowerInvariant()).Hash;
++            }
++
++            var matches = new List<(Rpf8FileEntry Entry, string InternalName, uint InternalHash, string Evidence)>();
++
++            foreach (var entry in ycdEntries.Take(entryBudget))
++            {
++                if (report.LogicalYcdDictionaryBytesScanned >= byteBudget)
++                {
++                    report.LogicalYcdDictionaryScanTruncated = true;
++                    break;
++                }
++
++                byte[] raw = null;
++                try
++                {
++                    raw = manager.GetFileData(entry.Path);
++                    report.LogicalYcdDictionaryFilesScanned++;
++                    if (raw != null) report.LogicalYcdDictionaryBytesScanned += raw.LongLength;
++                }
++                catch (Exception ex)
++                {
++                    report.LogicalYcdDictionaryErrors++;
++                    if (report.LogicalYcdDictionaryErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] logical-ycd-dictionary-error stage=raw path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                    continue;
++                }
++
++                if (!ContainsHash(raw, dictionaryHash)) continue;
++                report.LogicalYcdDictionaryRawHashHits++;
++
++                try
++                {
++                    var ycd = manager.LoadFilePack<YcdFile>(entry);
++                    var clips = ycd?.Clips;
++                    if (clips == null) continue;
++                    report.LogicalYcdDictionaryFilesLoaded++;
++
++                    var internalHash = GetInternalDictionaryHash(clips, out var internalName, out var evidence);
++                    if (internalHash != dictionaryHash) continue;
++
++                    matches.Add((entry, internalName, internalHash, evidence));
++                    report.LogicalYcdDictionaryMatches.Add(new Rdr2LogicalYcdDictionaryMatch
++                    {
++                        DictionaryName = dictionaryName,
++                        DictionaryHash = dictionaryHash,
++                        YcdPath = entry.Path,
++                        YcdFileHash = entry.FileHash.Hash,
++                        InternalDictionaryName = internalName,
++                        InternalDictionaryHash = internalHash,
++                        Evidence = evidence,
++                    });
++
++                    log?.Invoke(
++                        $"[RDR-ANIM] logical-ycd-dictionary-match hash={FormatHash(dictionaryHash)} " +
++                        $"internal={internalName ?? "-"} evidence={evidence ?? "-"} fileHash=0x{entry.FileHash.Hash:X8} path={entry.Path}");
++                }
++                catch (Exception ex)
++                {
++                    report.LogicalYcdDictionaryErrors++;
++                    if (report.LogicalYcdDictionaryErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] logical-ycd-dictionary-error stage=load path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                }
++            }
++
++            if (ycdEntries.Length > entryBudget)
++                report.LogicalYcdDictionaryScanTruncated = true;
++
++            report.LogicalYcdDictionaryExactMatches = matches.Count;
++            report.LogicalYcdDictionaryAmbiguous = matches.Count > 1;
++
++            log?.Invoke(
++                $"[RDR-ANIM] Logical YCD dictionary result: scanned={report.LogicalYcdDictionaryFilesScanned:N0}, " +
++                $"bytes={report.LogicalYcdDictionaryBytesScanned:N0}, rawHits={report.LogicalYcdDictionaryRawHashHits:N0}, " +
++                $"loaded={report.LogicalYcdDictionaryFilesLoaded:N0}, exactMatches={matches.Count:N0}, " +
++                $"ambiguous={(report.LogicalYcdDictionaryAmbiguous ? "YES" : "NO")}, " +
++                $"truncated={(report.LogicalYcdDictionaryScanTruncated ? "YES" : "NO")}, errors={report.LogicalYcdDictionaryErrors:N0}");
++
++            // Only a complete, unique internal-dictionary match is authoritative enough
++            // to become the movement YCD. Ambiguous or truncated scans stay diagnostic.
++            if (matches.Count == 1 && !report.LogicalYcdDictionaryScanTruncated)
++            {
++                resolutionKind = "exact-internal-clip-dictionary-hash";
++                return matches[0].Entry;
++            }
++
++            if (matches.Count > 1) resolutionKind = "ambiguous-internal-clip-dictionary-hash";
++            else if (report.LogicalYcdDictionaryScanTruncated) resolutionKind = "incomplete-internal-clip-dictionary-scan";
++            return null;
++        }
++
++        private static void HydrateAuthoritativeMovementYcd(
++            Rpf8FileManager manager,
++            HashSet<ushort> skeletonTags,
++            HashSet<string> seen,
++            Rdr2AnimationDiscoveryReport report,
++            Action<string> log)
++        {
++            if (manager == null || report == null || skeletonTags == null || seen == null) return;
++            if (!report.MovementClipSetAuthoritativeYcd) return;
++
++            var paths = report.MovementClipSetYcdMatches
++                .Where(x => !string.IsNullOrWhiteSpace(x.Path))
++                .Select(x => x.Path)
++                .Distinct(StringComparer.OrdinalIgnoreCase)
++                .ToArray();
++
++            foreach (var path in paths)
++            {
++                try
++                {
++                    var entry = manager.EntryDict.Values
++                        .OfType<Rpf8FileEntry>()
++                        .FirstOrDefault(x =>
++                            x.FileExtId == Rpf8FileExt.ycd &&
++                            string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
++                    if (entry == null) continue;
++
++                    var ycd = manager.LoadFilePack<YcdFile>(entry);
++                    var clips = ycd?.Clips;
++                    if (clips == null) continue;
++
++                    var animationsBefore = report.AnimationEntries.Count;
++                    CaptureClips(clips, entry.Path, report, log: null);
++
++                    if (clips.AnimDicts.Items != null)
++                    {
++                        for (var i = 0; i < clips.AnimDicts.Items.Length; i++)
++                        {
++                            var dict = clips.AnimDicts.Items[i];
++                            if (dict == null) continue;
++                            report.AnimationDictionaries++;
++                            AddDictionary(
++                                dict,
++                                $"authoritative-movement-embedded:{i}",
++                                entry.Path,
++                                skeletonTags,
++                                report,
++                                seen,
++                                log: null);
++                        }
++                    }
++
++                    if (clips.AnimDictImports.Items != null)
++                    {
++                        foreach (var import in clips.AnimDictImports.Items)
++                        {
++                            var yadEntry = manager.DataFileMgr?.TryGetStreamEntry(import.Hash, Rpf8FileExt.yad);
++                            if (yadEntry == null) continue;
++                            var yad = manager.LoadFilePack<YadFile>(yadEntry);
++                            var dict = yad?.Anims;
++                            if (dict == null) continue;
++                            report.AnimationDictionaries++;
++                            AddDictionary(
++                                dict,
++                                "authoritative-movement-import",
++                                entry.Path + " -> " + yadEntry.Path,
++                                skeletonTags,
++                                report,
++                                seen,
++                                log: null);
++                        }
++                    }
++
++                    report.AuthoritativeMovementYcdGraphsLoaded++;
++                    var added = Math.Max(0, report.AnimationEntries.Count - animationsBefore);
++                    report.AuthoritativeMovementYcdAnimationsAdded += added;
++
++                    log?.Invoke(
++                        $"[RDR-ANIM] authoritative-movement-ycd-hydrate path={entry.Path} " +
++                        $"clipDictionary={clips.Name ?? "(unknown)"} addedAnimations={added:N0}");
++                }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeMovementYcdHydrationErrors++;
++                    if (report.AuthoritativeMovementYcdHydrationErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] authoritative-movement-ycd-hydrate-error path={path} error={ex.GetType().Name}: {ex.Message}");
++                }
++            }
++
++            if (paths.Length > 0)
++            {
++                log?.Invoke(
++                    $"[RDR-ANIM] Authoritative movement YCD hydration result: requested={paths.Length:N0}, " +
++                    $"loaded={report.AuthoritativeMovementYcdGraphsLoaded:N0}, addedAnimations={report.AuthoritativeMovementYcdAnimationsAdded:N0}, " +
++                    $"errors={report.AuthoritativeMovementYcdHydrationErrors:N0}");
++            }
++        }
++
+         private static void ProbeAuthoritativeClipSetChains(
+             Rpf8FileManager manager,
+             Rdr2AnimationDiscoveryReport report,
+@@ -2790,6 +3063,33 @@
+                     foreach (var dictName in dictNames)
+                     {
+                         var ycd = ResolveExactYcd(dictName, out var dictHash, out var resolution);
++
++                        // v0.7.13: the Golden Deer movement fwClipSet resolves to
++                        // DictionaryId 0x322DBB3B, which is not a physical YCD file hash.
++                        // For this exact movement branch only, resolve the logical clip-
++                        // dictionary identity stored inside stream YCDs.
++                        if (ycd == null &&
++                            string.Equals(anchor.Kind, "ped-movement-clipset", StringComparison.OrdinalIgnoreCase) &&
++                            dictHash != 0)
++                        {
++                            var logicalYcd = ResolveYcdByLogicalClipDictionaryHash(
++                                manager,
++                                dictHash,
++                                dictName,
++                                report,
++                                log,
++                                out var logicalResolution);
++                            if (logicalYcd != null)
++                            {
++                                ycd = logicalYcd;
++                                resolution = logicalResolution;
++                            }
++                            else if (!string.Equals(logicalResolution, "none", StringComparison.OrdinalIgnoreCase))
++                            {
++                                resolution = logicalResolution;
++                            }
++                        }
++
+                         var link = new Rdr2AuthoritativeClipSetLink
+                         {
+                             AnchorKind = anchor.Kind,
+@@ -5093,6 +5393,20 @@
+         public int MovementClipSetExactEntryIndex { get; set; } = -1;
+         public string MovementClipSetExactEntryKeyText { get; set; }
+         public int MovementClipSetExpandedSemanticScalarCount { get; set; }
++        public int LogicalYcdDictionaryEntryBudget { get; set; }
++        public int LogicalYcdDictionaryEntriesTotal { get; set; }
++        public int LogicalYcdDictionaryFilesScanned { get; set; }
++        public long LogicalYcdDictionaryBytesScanned { get; set; }
++        public int LogicalYcdDictionaryRawHashHits { get; set; }
++        public int LogicalYcdDictionaryFilesLoaded { get; set; }
++        public int LogicalYcdDictionaryExactMatches { get; set; }
++        public bool LogicalYcdDictionaryAmbiguous { get; set; }
++        public bool LogicalYcdDictionaryScanTruncated { get; set; }
++        public int LogicalYcdDictionaryErrors { get; set; }
++        public List<Rdr2LogicalYcdDictionaryMatch> LogicalYcdDictionaryMatches { get; set; } = new();
++        public int AuthoritativeMovementYcdGraphsLoaded { get; set; }
++        public int AuthoritativeMovementYcdAnimationsAdded { get; set; }
++        public int AuthoritativeMovementYcdHydrationErrors { get; set; }
+         public int AuthoritativeClipSetDictionaryReferences { get; set; }
+         public int AuthoritativeClipSetExactYcdLinks { get; set; }
+         public int AuthoritativeClipSetErrors { get; set; }
+@@ -5255,6 +5569,17 @@
+         public List<string> SemanticScalars { get; set; } = new();
+     }
+ 
++    public sealed class Rdr2LogicalYcdDictionaryMatch
++    {
++        public string DictionaryName { get; set; }
++        public uint DictionaryHash { get; set; }
++        public string YcdPath { get; set; }
++        public uint YcdFileHash { get; set; }
++        public string InternalDictionaryName { get; set; }
++        public uint InternalDictionaryHash { get; set; }
++        public string Evidence { get; set; }
++    }
++
+     public sealed class Rdr2AuthoritativeClipSetLink
+     {
+         public string AnchorKind { get; set; }
+--- a/HOTFIX_v0.7.13_LOGICAL_YCD_DICTIONARY.txt
++++ b/HOTFIX_v0.7.13_LOGICAL_YCD_DICTIONARY.txt
+@@ -0,0 +1,32 @@
++CTB Creature Bridge v0.7.13-alpha — logical YCD clip-dictionary resolver
++
++VERIFIED INPUT FROM v0.7.12
++- Ped MovementClipSet = 0xBB22CDED
++- exact CLIP_SETS entry = 28062
++- exact fwClipSet DictionaryId = 0x322DBB3B
++- physical YCD hash/name lookup for 0x322DBB3B = no match
++- movementEntry=YES, movementYcd=NO
++- existing DEER TASK_LOCO -> motions graph remains exact and healthy
++
++v0.7.13 ACTION
++1. Enumerate streamed YCD entries with a bounded 12,000-entry / 2 GiB probe.
++2. Raw-scan YCD bytes for DictionaryId hash 0x322DBB3B before deserializing.
++3. Load only raw-hit YCDs and compare their internal clip-dictionary Name/NameHash/Hash identity.
++4. Persist all exact logical dictionary matches and report ambiguity/truncation.
++5. Promote a movement YCD only when the full scan is complete and the internal dictionary match is unique.
++6. Hydrate that authoritative YCD's clips, embedded animation dictionaries and YAD imports before ranking.
++7. Keep ReadyForRsc7Bake gated on an exact selected-candidate SourcePath match.
++
++EXPECTED DIAGNOSTICS
++[RDR-ANIM] Logical YCD dictionary scan:
++[RDR-ANIM] logical-ycd-dictionary-match ...
++[RDR-ANIM] Logical YCD dictionary result:
++[RDR-ANIM] authoritative-movement-ycd-hydrate ...
++[RDR-ANIM] Authoritative movement YCD hydration result:
++[RDR-ANIM] authoritative-clipset-link kind=ped-movement-clipset ...
++[RDR-ANIM] Summary:
++
++SAFETY
++- No authoritative promotion from an ambiguous or truncated internal-dictionary scan.
++- No change to RDR-FULL skeleton/geometry.
++- No forced promotion of the old tree_rub candidate.
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.12-alpha
++CTB Creature Bridge Engine Build Kit v0.7.13-alpha
+ 
+ BUILD
+ 1. Double-click BUILD_ENGINE.bat.
+@@ -41,4 +41,4 @@
+ 
+ v0.7.10-alpha is a compile-only hotfix over v0.7.9-alpha. The owner's real local CodeX build exposed CS1628 in ResolveExactYcd: the out parameter dictHash was captured inside a LINQ lambda. v0.7.10 copies dictHash to a normal local (resolvedDictHash) before the lambda. No resolver semantics, readiness gates, geometry, skeleton, or metadata-chain logic are changed.
+ 
+-v0.7.12-alpha follows the verified v0.7.11 Golden Deer preflight. v0.7.11 proved the exact authoritative DEER chain TASK_LOCO -> collection 0xC780FE33 (selector normal) -> motions.ymt entry 0xC780FE33, and exposed 16 motion definitions, 11 exact CLIP_SETS key links and the exact MOTION_SETS key 0x97F5DD77. Crucially, it also found Ped MovementClipSet 0xBB22CDED as an exact CLIP_SETS top-level key at entry 28062. The older authoritative resolver missed it only because its scan stopped at 28,000 entries. v0.7.12 raises that bounded CLIP_SETS scan budget, expands the exact movement entry with a larger semantic budget, and lets the existing exact fwClipSet -> DictionaryId -> YCD resolver test the real MovementClipSet chain. The production bake gate remains conservative: it opens only if an exact authoritative YCD path equals the selected candidate source path.
++v0.7.13-alpha follows the verified v0.7.12 Golden Deer preflight. v0.7.12 resolved Ped MovementClipSet 0xBB22CDED to exact CLIP_SETS entry 28062 and exposed DictionaryId 0x322DBB3B, but that DictionaryId is not a physical YCD file hash. v0.7.13 therefore probes streamed YCDs for the logical clip-dictionary identity stored inside each YCD, using a raw-hash prefilter plus the loaded clip dictionary Name/NameHash/Hash identity. A complete unique match becomes the authoritative movement YCD; ambiguous or truncated scans remain diagnostic. If a unique authoritative movement YCD is found, its clips/animation dictionaries are hydrated into ranking before the existing bake gate is evaluated. The production gate remains conservative and only opens when the selected decoded locomotion candidate comes from that exact authoritative YCD.
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.12-alpha
++v0.7.13-alpha
