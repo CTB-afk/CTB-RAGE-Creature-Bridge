@@ -782,3 +782,30 @@ Build ZIP SHA-256: `2daedc5a597016f0dcd236ff95fb0e82f70ab324baa725574bfdf8ef6bb6
 Patch SHA-256: `fda7a47bb43303b26201e364679833fc230eff30570e818d71a216520bff10d6`
 
 Snapshot: `snapshots/v0.7.32-alpha/README.md`.
+
+
+---
+
+## v0.7.32-alpha — mapping structure / permutation probe — verified
+
+- Real Golden Deer run completed with `WEIGHT PREFLIGHT SUCCESS`.
+- 150 body rotation rows / 150 seed bones / 46 shared anchors.
+- 4 integral vectors and 4 complete permutation interpretations found.
+- Best candidate matched only 1/46 anchors.
+- The simple MappingBlock permutation hypothesis is rejected.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.32_PREFLIGHT_RESULT.md`.
+
+## v0.7.33-alpha — animation-rig skeleton census — pending local validation
+
+- Searches real RDR2 YFT skeleton namespaces for the 150 canonical body rotation IDs.
+- Raw-prefilters distinctive alternate IDs before PiecePack loading.
+- Reports exact rotation coverage and 104-alternate-ID coverage.
+- No result is promoted in this checkpoint.
+- No production YCD is written.
+
+Build ZIP SHA-256: `2ec96cc533132845de401ce68a95f046ae2569296975c31246151380030bc65f`  
+Patch SHA-256: `d5f190253f73a2e63c179a41cf3bfead2b6b74bfbdb4d96fb928ad3ad3aaccca`
+
+Snapshot: `snapshots/v0.7.33-alpha/README.md`.
