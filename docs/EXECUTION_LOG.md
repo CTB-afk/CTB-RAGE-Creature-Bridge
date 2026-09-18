@@ -466,3 +466,32 @@ Detailed evidence: `docs/checkpoints/V0.7.20_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `68acc1fe660bb728caff01e13c5f6da546e2aa43e7e0f8bc6659968fa27df296`.  
 **Source patch SHA-256:** `26a17599cd20cc861caed97d745bbe9a7b9ae55a45dc6f619d224474adc65b49`.  
 **Snapshot:** `snapshots/v0.7.21-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.21-alpha real deer preflight
+
+**Area:** authoritative gait fwClipSet FallbackId chains  
+**Result:** **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS**  
+**Evidence:** Golden Deer completed `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL mapping and 48/48 finite decoder preserved.  
+**Trot fallback:** `0x1244E7BC -> FallbackId 0x0978B445 -> CLIP_SETS entry 1472 -> creatures_mammal@deer@normal@trot (0x24F29F3A) -> next fallback none -> YCD none`.  
+**Canter fallback:** `0x2257611B -> FallbackId 0xCBC5944A -> CLIP_SETS entry 30541 -> creatures_mammal@deer@normal@canter (0xF36640B6) -> next fallback none -> YCD none`.  
+**Probe:** `fallbackEntries=2, fallbackDicts=2, fallbackYcdLinks=0, fallbackLoaded=0, fallbackAnimations=0, errors=0`.  
+**Conclusion:** fallback graph is authoritative and complete for these gaits, but the remaining dictionary identities are not physical YCD names/file hashes.  
+**Gate:** `ReadyForRsc7Bake=NO`.
+
+Detailed evidence: `docs/checkpoints/V0.7.21_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.22-alpha source checkpoint
+
+**Area:** authoritative gait DictionaryId -> internal YCD/YAD resource identity  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** gather unresolved primary/fallback gait dictionary hashes; semantic-scan the complete `clip_creatures_mammal` YCD family for loaded internal `Clips` identity; scan the complete streamed YAD set for loaded internal `Anims` identity; record all matches and hydrate only complete unique targets.  
+**Safety:** diagnostic/hydration only; `ReadyForRsc7Bake` unchanged.  
+**Source validation:** C# lexer errors=0; delimiter stack balanced; patch dry-run passed; ZIP integrity passed; local .NET compiler unavailable.  
+**Build kit SHA-256:** `090883bf2fb29204ecc77a075498d36820db5e308c0e5f4c248b0dd6200c8e86`.  
+**Source patch SHA-256:** `cd29f4efdcd40418219fbf223b1feb657f0dbd07da8e878333a832063347cdf8`.  
+**Snapshot:** `snapshots/v0.7.22-alpha/README.md`.
