@@ -1,0 +1,420 @@
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -273,6 +273,13 @@
+                 report,
+                 log);
+ 
++            ProbeAuthoritativeGaitDictionaryResources(
++                manager,
++                skeletonTags,
++                seen,
++                report,
++                log);
++
+             ProbeAuthoritativeMotionSetDictionaries(
+                 manager,
+                 skeletonTags,
+@@ -377,7 +384,7 @@
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.21 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.22 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
+             }
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -485,7 +492,7 @@
+ 
+             log?.Invoke(
+                 $"[RDR-ANIM] dictionary kind={kind} name={dict.Name ?? "(unknown)"} " +
+-                $"animations={dict.Animations?.Length ?? 0:N0} path={path ?? "(embedded)"}");
++                $"animations={(dict.Animations?.Length ?? 0):N0} path={path ?? "(embedded)"}");
+ 
+             foreach (var anim in dict.Animations ?? Array.Empty<Rsc8Anim>())
+             {
+@@ -4303,6 +4310,339 @@
+         }
+ 
+ 
++        private static void ProbeAuthoritativeGaitDictionaryResources(
++            Rpf8FileManager manager,
++            HashSet<ushort> skeletonTags,
++            HashSet<string> seen,
++            Rdr2AnimationDiscoveryReport report,
++            Action<string> log)
++        {
++            if (manager == null || skeletonTags == null || seen == null || report == null) return;
++            var dfm = manager.DataFileMgr;
++            if (dfm == null) return;
++
++            // v0.7.21 proved that the explicit trot/canter FallbackIds resolve to exact
++            // fallback fwClipSets, but the resulting logical dictionary names still do not
++            // map to physical YCD filenames/hashes. Test the remaining precise resource
++            // interpretations directly: internal YCD Clips identity and internal YAD Anims
++            // identity. This probe is diagnostic/hydration only and never opens the bake gate.
++            var targets = new Dictionary<uint, (string Name, HashSet<string> Sources, HashSet<uint> RootClips, HashSet<string> Gaits)>();
++
++            void AddTarget(uint hash, string name, string source, uint rootClip, IEnumerable<string> gaits)
++            {
++                if (hash == 0) return;
++                if (!targets.TryGetValue(hash, out var target))
++                {
++                    target = (
++                        name,
++                        new HashSet<string>(StringComparer.OrdinalIgnoreCase),
++                        new HashSet<uint>(),
++                        new HashSet<string>(StringComparer.OrdinalIgnoreCase));
++                    targets[hash] = target;
++                }
++                if (string.IsNullOrWhiteSpace(target.Name) && !string.IsNullOrWhiteSpace(name))
++                    target.Name = name;
++                if (!string.IsNullOrWhiteSpace(source)) target.Sources.Add(source);
++                if (rootClip != 0) target.RootClips.Add(rootClip);
++                foreach (var gait in gaits ?? Array.Empty<string>())
++                    if (!string.IsNullOrWhiteSpace(gait)) target.Gaits.Add(gait);
++                targets[hash] = target;
++            }
++
++            foreach (var link in report.AuthoritativeGaitClipSetLinks ?? new List<Rdr2AuthoritativeGaitClipSetLink>())
++            {
++                if (link == null || link.DictionaryHash == 0 || link.ExactYcd) continue;
++                if (link.GaitLabels == null || link.GaitLabels.Count == 0) continue;
++                AddTarget(link.DictionaryHash, link.DictionaryName, "primary-fwclipset-dictionary", link.ClipSetHash, link.GaitLabels);
++            }
++
++            foreach (var link in report.AuthoritativeGaitFallbackLinks ?? new List<Rdr2AuthoritativeGaitFallbackLink>())
++            {
++                if (link == null || link.DictionaryHash == 0 || link.ExactYcd) continue;
++                AddTarget(link.DictionaryHash, link.DictionaryName, "fallback-fwclipset-dictionary", link.RootClipSetHash, link.RootGaitLabels);
++            }
++
++            if (targets.Count == 0) return;
++            report.AuthoritativeGaitDictionaryResourceTargets = targets.Count;
++
++            uint GetYcdInternalHash(object clips, out string internalName, out string evidence)
++            {
++                internalName = null;
++                evidence = null;
++                if (clips == null) return 0;
++                try { internalName = GetPublicMemberValue(clips, "Name") as string; } catch { }
++                foreach (var memberName in new[] { "NameHash", "DictionaryHash", "Hash" })
++                {
++                    try
++                    {
++                        var value = GetPublicMemberValue(clips, memberName);
++                        if (TryGetHashLikeUInt(value, out var explicitHash, out var explicitText) && explicitHash != 0)
++                        {
++                            if (string.IsNullOrWhiteSpace(internalName)) internalName = explicitText;
++                            evidence = "clips." + memberName;
++                            return explicitHash;
++                        }
++                    }
++                    catch { }
++                }
++                if (string.IsNullOrWhiteSpace(internalName)) return 0;
++                if (TryParseCollisionHash(internalName, out var collisionHash))
++                {
++                    evidence = "clips.Name-collision";
++                    return collisionHash;
++                }
++                evidence = "jenk(clips.Name)";
++                return new JenkHash(internalName.ToLowerInvariant()).Hash;
++            }
++
++            uint GetYadInternalHash(Rsc8AnimDictionary dict, out string internalName, out string evidence)
++            {
++                internalName = dict?.Name;
++                evidence = null;
++                if (dict == null) return 0;
++                if (TryGetHashLikeUInt(dict.NameHash, out var explicitHash, out var explicitText) && explicitHash != 0)
++                {
++                    if (string.IsNullOrWhiteSpace(internalName)) internalName = explicitText;
++                    evidence = "anims.NameHash";
++                    return explicitHash;
++                }
++                if (string.IsNullOrWhiteSpace(internalName)) return 0;
++                if (TryParseCollisionHash(internalName, out var collisionHash))
++                {
++                    evidence = "anims.Name-collision";
++                    return collisionHash;
++                }
++                evidence = "jenk(anims.Name)";
++                return new JenkHash(internalName.ToLowerInvariant()).Hash;
++            }
++
++            const int ycdBudget = 5000;
++            const int yadBudget = 50000;
++            var ycdEntries = manager.EntryDict.Values
++                .OfType<Rpf8FileEntry>()
++                .Where(x => x.FileExtId == Rpf8FileExt.ycd && !string.IsNullOrWhiteSpace(x.Path))
++                .Where(x => (x.Path ?? string.Empty).Replace('/', '\\').IndexOf("clip_creatures_mammal", StringComparison.OrdinalIgnoreCase) >= 0)
++                .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                .Select(g => g.First())
++                .OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                .ToList();
++            var yadEntries = manager.EntryDict.Values
++                .OfType<Rpf8FileEntry>()
++                .Where(x => x.FileExtId == Rpf8FileExt.yad)
++                .GroupBy(x => x.Path ?? (x.FileHash.Hash.ToString(CultureInfo.InvariantCulture) + ".yad"), StringComparer.OrdinalIgnoreCase)
++                .Select(g => g.First())
++                .OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                .ToList();
++
++            report.AuthoritativeGaitDictionaryYcdEntriesTotal = ycdEntries.Count;
++            report.AuthoritativeGaitDictionaryYadEntriesTotal = yadEntries.Count;
++            report.AuthoritativeGaitDictionaryYcdScanTruncated = ycdEntries.Count > ycdBudget;
++            report.AuthoritativeGaitDictionaryYadScanTruncated = yadEntries.Count > yadBudget;
++
++            log?.Invoke(
++                $"[RDR-ANIM] Authoritative gait dictionary resource probe: targets={targets.Count:N0}, " +
++                $"familyYcd={ycdEntries.Count:N0}, yad={yadEntries.Count:N0}");
++            foreach (var pair in targets.OrderBy(x => x.Key))
++            {
++                log?.Invoke(
++                    $"[RDR-ANIM] authoritative-gait-dictionary-target hash={FormatHash(pair.Key)} " +
++                    $"name={pair.Value.Name ?? "-"} sources={string.Join(",", pair.Value.Sources.OrderBy(x => x))} " +
++                    $"gaits={(pair.Value.Gaits.Count == 0 ? "-" : string.Join(",", pair.Value.Gaits.OrderBy(x => x)))}");
++            }
++
++            foreach (var entry in ycdEntries.Take(ycdBudget))
++            {
++                report.AuthoritativeGaitDictionaryYcdFilesScanned++;
++                try
++                {
++                    var ycd = manager.LoadFilePack<YcdFile>(entry);
++                    var clips = ycd?.Clips;
++                    if (clips == null) continue;
++                    var internalHash = GetYcdInternalHash(clips, out var internalName, out var evidence);
++                    if (internalHash == 0 || !targets.TryGetValue(internalHash, out var target)) continue;
++
++                    report.AuthoritativeGaitDictionaryYcdMatches++;
++                    var match = new Rdr2AuthoritativeGaitDictionaryResourceMatch
++                    {
++                        DictionaryName = target.Name,
++                        DictionaryHash = internalHash,
++                        SourceKinds = target.Sources.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
++                        RootClipSetHashes = target.RootClips.OrderBy(x => x).ToList(),
++                        GaitLabels = target.Gaits.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
++                        ResourceKind = "YCD",
++                        ResourcePath = entry.Path,
++                        ResourceFileHash = entry.FileHash.Hash,
++                        InternalDictionaryName = internalName,
++                        InternalDictionaryHash = internalHash,
++                        ClipCount = clips.Clips?.Length ?? 0,
++                        AnimationCount = 0,
++                        Evidence = "exact loaded YCD Clips internal identity == authoritative gait fwClipSet DictionaryId (" + (evidence ?? "internal-hash") + ")",
++                    };
++                    report.AuthoritativeGaitDictionaryResourceMatches.Add(match);
++                    log?.Invoke(
++                        $"[RDR-ANIM] authoritative-gait-dictionary-resource-match kind=YCD target={FormatHash(internalHash)} " +
++                        $"internal={internalName ?? "-"} clips={match.ClipCount:N0} fileHash={FormatHash(entry.FileHash.Hash)} path={entry.Path}");
++                }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeGaitDictionaryResourceErrors++;
++                    if (report.AuthoritativeGaitDictionaryResourceErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] authoritative-gait-dictionary-resource-error kind=YCD path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                }
++            }
++
++            foreach (var entry in yadEntries.Take(yadBudget))
++            {
++                report.AuthoritativeGaitDictionaryYadFilesScanned++;
++                try
++                {
++                    var yad = manager.LoadFilePack<YadFile>(entry);
++                    var dict = yad?.Anims;
++                    if (dict == null) continue;
++                    var internalHash = GetYadInternalHash(dict, out var internalName, out var evidence);
++                    if (internalHash == 0 || !targets.TryGetValue(internalHash, out var target)) continue;
++
++                    report.AuthoritativeGaitDictionaryYadMatches++;
++                    var match = new Rdr2AuthoritativeGaitDictionaryResourceMatch
++                    {
++                        DictionaryName = target.Name,
++                        DictionaryHash = internalHash,
++                        SourceKinds = target.Sources.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
++                        RootClipSetHashes = target.RootClips.OrderBy(x => x).ToList(),
++                        GaitLabels = target.Gaits.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
++                        ResourceKind = "YAD",
++                        ResourcePath = entry.Path,
++                        ResourceFileHash = entry.FileHash.Hash,
++                        InternalDictionaryName = internalName,
++                        InternalDictionaryHash = internalHash,
++                        ClipCount = 0,
++                        AnimationCount = dict.Animations?.Length ?? 0,
++                        Evidence = "exact loaded YAD Anims internal identity == authoritative gait fwClipSet DictionaryId (" + (evidence ?? "internal-hash") + ")",
++                    };
++                    report.AuthoritativeGaitDictionaryResourceMatches.Add(match);
++                    log?.Invoke(
++                        $"[RDR-ANIM] authoritative-gait-dictionary-resource-match kind=YAD target={FormatHash(internalHash)} " +
++                        $"internal={internalName ?? "-"} animations={match.AnimationCount:N0} fileHash={FormatHash(entry.FileHash.Hash)} path={entry.Path}");
++                }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeGaitDictionaryResourceErrors++;
++                    if (report.AuthoritativeGaitDictionaryResourceErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] authoritative-gait-dictionary-resource-error kind=YAD path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                }
++            }
++
++            var complete = !report.AuthoritativeGaitDictionaryYcdScanTruncated && !report.AuthoritativeGaitDictionaryYadScanTruncated;
++            var loadedResources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++
++            foreach (var pair in targets.OrderBy(x => x.Key))
++            {
++                var matches = report.AuthoritativeGaitDictionaryResourceMatches
++                    .Where(x => x.DictionaryHash == pair.Key)
++                    .ToList();
++                var unique = complete && matches.Count == 1;
++                log?.Invoke(
++                    $"[RDR-ANIM] authoritative-gait-dictionary-target-result hash={FormatHash(pair.Key)} " +
++                    $"matches={matches.Count:N0} authoritative={(unique ? "YES" : "NO")}");
++                if (!unique) continue;
++
++                report.AuthoritativeGaitDictionaryUniqueTargets++;
++                var match = matches[0];
++                if (string.IsNullOrWhiteSpace(match.ResourcePath) || !loadedResources.Add(match.ResourcePath)) continue;
++
++                if (string.Equals(match.ResourceKind, "YAD", StringComparison.OrdinalIgnoreCase))
++                {
++                    var entry = yadEntries.FirstOrDefault(x => string.Equals(x.Path, match.ResourcePath, StringComparison.OrdinalIgnoreCase));
++                    if (entry == null) continue;
++                    try
++                    {
++                        var yad = manager.LoadFilePack<YadFile>(entry);
++                        var dict = yad?.Anims;
++                        if (dict == null) continue;
++                        var before = report.AnimationEntries.Count;
++                        report.AnimationDictionaries++;
++                        AddDictionary(dict, "authoritative-gait-dictionary-yad-internal", entry.Path, skeletonTags, report, seen, log: null);
++                        var added = Math.Max(0, report.AnimationEntries.Count - before);
++                        report.AuthoritativeGaitDictionaryResourcesLoaded++;
++                        report.AuthoritativeGaitDictionaryAnimationsAdded += added;
++                        log?.Invoke(
++                            $"[RDR-ANIM] authoritative-gait-dictionary-resource kind=YAD hash={FormatHash(pair.Key)} " +
++                            $"path={entry.Path} dict={dict.Name ?? "(unknown)"} animations={(dict.Animations?.Length ?? 0):N0} added={added:N0}");
++                        foreach (var anim in (dict.Animations ?? Array.Empty<Rsc8Anim>()).Where(x => x != null).Take(24))
++                        {
++                            log?.Invoke(
++                                $"[RDR-ANIM] authoritative-gait-dictionary-animation target={FormatHash(pair.Key)} " +
++                                $"name={anim.Name ?? "(unknown)"} frames={anim.FrameCount:N0} duration={anim.Duration:0.000}s " +
++                                $"tracks={anim.BoneIds.Items?.Length ?? 0:N0}");
++                        }
++                    }
++                    catch (Exception ex)
++                    {
++                        report.AuthoritativeGaitDictionaryResourceErrors++;
++                        log?.Invoke($"[RDR-ANIM] authoritative-gait-dictionary-resource-error stage=hydrate-yad path={match.ResourcePath} error={ex.GetType().Name}: {ex.Message}");
++                    }
++                }
++                else if (string.Equals(match.ResourceKind, "YCD", StringComparison.OrdinalIgnoreCase))
++                {
++                    var entry = ycdEntries.FirstOrDefault(x => string.Equals(x.Path, match.ResourcePath, StringComparison.OrdinalIgnoreCase));
++                    if (entry == null) continue;
++                    try
++                    {
++                        var ycd = manager.LoadFilePack<YcdFile>(entry);
++                        var clips = ycd?.Clips;
++                        if (clips == null) continue;
++                        var before = report.AnimationEntries.Count;
++                        CaptureClips(clips, entry.Path, report, log: null);
++                        if (clips.AnimDicts.Items != null)
++                        {
++                            for (var i = 0; i < clips.AnimDicts.Items.Length; i++)
++                            {
++                                var dict = clips.AnimDicts.Items[i];
++                                if (dict == null) continue;
++                                report.AnimationDictionaries++;
++                                AddDictionary(dict, $"authoritative-gait-dictionary-ycd-embedded:{i}", entry.Path, skeletonTags, report, seen, log: null);
++                            }
++                        }
++                        if (clips.AnimDictImports.Items != null)
++                        {
++                            foreach (var import in clips.AnimDictImports.Items)
++                            {
++                                Rpf8FileEntry yadEntry = null;
++                                try { yadEntry = dfm.TryGetStreamEntry(import.Hash, Rpf8FileExt.yad); } catch { }
++                                if (yadEntry == null) continue;
++                                var yad = manager.LoadFilePack<YadFile>(yadEntry);
++                                var dict = yad?.Anims;
++                                if (dict == null) continue;
++                                report.AnimationDictionaries++;
++                                AddDictionary(dict, "authoritative-gait-dictionary-ycd-import", entry.Path + " -> " + yadEntry.Path, skeletonTags, report, seen, log: null);
++                            }
++                        }
++                        var added = Math.Max(0, report.AnimationEntries.Count - before);
++                        report.AuthoritativeGaitDictionaryResourcesLoaded++;
++                        report.AuthoritativeGaitDictionaryAnimationsAdded += added;
++                        log?.Invoke(
++                            $"[RDR-ANIM] authoritative-gait-dictionary-resource kind=YCD hash={FormatHash(pair.Key)} " +
++                            $"path={entry.Path} dict={clips.Name ?? "(unknown)"} clips={(clips.Clips?.Length ?? 0):N0} added={added:N0}");
++                    }
++                    catch (Exception ex)
++                    {
++                        report.AuthoritativeGaitDictionaryResourceErrors++;
++                        log?.Invoke($"[RDR-ANIM] authoritative-gait-dictionary-resource-error stage=hydrate-ycd path={match.ResourcePath} error={ex.GetType().Name}: {ex.Message}");
++                    }
++                }
++            }
++
++            log?.Invoke(
++                $"[RDR-ANIM] Authoritative gait dictionary resource result: targets={report.AuthoritativeGaitDictionaryResourceTargets:N0}, " +
++                $"ycdScan={report.AuthoritativeGaitDictionaryYcdFilesScanned:N0}/{report.AuthoritativeGaitDictionaryYcdEntriesTotal:N0}, " +
++                $"ycdMatches={report.AuthoritativeGaitDictionaryYcdMatches:N0}, " +
++                $"yadScan={report.AuthoritativeGaitDictionaryYadFilesScanned:N0}/{report.AuthoritativeGaitDictionaryYadEntriesTotal:N0}, " +
++                $"yadMatches={report.AuthoritativeGaitDictionaryYadMatches:N0}, uniqueTargets={report.AuthoritativeGaitDictionaryUniqueTargets:N0}, " +
++                $"loaded={report.AuthoritativeGaitDictionaryResourcesLoaded:N0}, animationsAdded={report.AuthoritativeGaitDictionaryAnimationsAdded:N0}, " +
++                $"truncated={(complete ? "NO" : "YES")}, errors={report.AuthoritativeGaitDictionaryResourceErrors:N0}");
++        }
++
++
+         private static void ProbeAuthoritativeMotionSetDictionaries(
+             Rpf8FileManager manager,
+             HashSet<ushort> skeletonTags,
+@@ -6854,6 +7194,20 @@
+         public int AuthoritativeGaitFallbackAnimationsAdded { get; set; }
+         public int AuthoritativeGaitFallbackErrors { get; set; }
+         public List<Rdr2AuthoritativeGaitFallbackLink> AuthoritativeGaitFallbackLinks { get; set; } = new();
++        public int AuthoritativeGaitDictionaryResourceTargets { get; set; }
++        public int AuthoritativeGaitDictionaryYcdEntriesTotal { get; set; }
++        public int AuthoritativeGaitDictionaryYcdFilesScanned { get; set; }
++        public int AuthoritativeGaitDictionaryYcdMatches { get; set; }
++        public bool AuthoritativeGaitDictionaryYcdScanTruncated { get; set; }
++        public int AuthoritativeGaitDictionaryYadEntriesTotal { get; set; }
++        public int AuthoritativeGaitDictionaryYadFilesScanned { get; set; }
++        public int AuthoritativeGaitDictionaryYadMatches { get; set; }
++        public bool AuthoritativeGaitDictionaryYadScanTruncated { get; set; }
++        public int AuthoritativeGaitDictionaryUniqueTargets { get; set; }
++        public int AuthoritativeGaitDictionaryResourcesLoaded { get; set; }
++        public int AuthoritativeGaitDictionaryAnimationsAdded { get; set; }
++        public int AuthoritativeGaitDictionaryResourceErrors { get; set; }
++        public List<Rdr2AuthoritativeGaitDictionaryResourceMatch> AuthoritativeGaitDictionaryResourceMatches { get; set; } = new();
+         public int AuthoritativeMotionSetProbeLinks { get; set; }
+         public int AuthoritativeMotionSetEntries { get; set; }
+         public int AuthoritativeMotionSetDictionaryReferences { get; set; }
+@@ -7123,6 +7477,24 @@
+     }
+ 
+ 
++    public sealed class Rdr2AuthoritativeGaitDictionaryResourceMatch
++    {
++        public string DictionaryName { get; set; }
++        public uint DictionaryHash { get; set; }
++        public List<string> SourceKinds { get; set; } = new();
++        public List<uint> RootClipSetHashes { get; set; } = new();
++        public List<string> GaitLabels { get; set; } = new();
++        public string ResourceKind { get; set; }
++        public string ResourcePath { get; set; }
++        public uint ResourceFileHash { get; set; }
++        public string InternalDictionaryName { get; set; }
++        public uint InternalDictionaryHash { get; set; }
++        public int ClipCount { get; set; }
++        public int AnimationCount { get; set; }
++        public string Evidence { get; set; }
++    }
++
++
+     public sealed class Rdr2AuthoritativeMotionYadMatch
+     {
+         public string DictionaryName { get; set; }
