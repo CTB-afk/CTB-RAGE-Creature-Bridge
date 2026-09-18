@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.27-alpha**
+- Latest real preflight run: **v0.7.28-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **v0.7.28-alpha — pending local validation**
-- Active area: **canonical RSC8 BoneId -> preserved 311-bone skeleton track-map proof**
+- Current source checkpoint: **v0.7.29-alpha — pending local validation**
+- Active area: **unresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -256,3 +256,34 @@ v0.7.28 emits a per-track RSC8 BoneId census for all seven unique canonical anim
 Build kit SHA-256: `789b30877cd3a591df5bd7ca6074ca7655ef1662a7b6e5f102d11e6ae726fa6c`
 
 Source patch SHA-256: `1464440bd5e58786e1657ebd9af66d572f2cee0554b06e0f0e6516af666a1ecc`
+
+
+## v0.7.28 verified result — track map blocked production bake
+
+```text
+animations=7/7
+tracks=699
+zero=23
+directTagTracks=256
+unresolvedTracks=420
+directTagIds=47
+unresolvedIds=104
+indexCandidates=0
+trackMapAuthoritative=NO
+readyForRsc7Bake=NO
+errors=0
+```
+
+The authoritative gait source and bake-input manifest remain valid. Production encoding is blocked specifically because 104 non-zero RSC8 BoneIds have no proven mapping to the preserved 311-bone skeleton.
+
+Detailed evidence: [`checkpoints/V0.7.28_PREFLIGHT_RESULT.md`](checkpoints/V0.7.28_PREFLIGHT_RESULT.md).
+
+## Current source checkpoint — v0.7.29-alpha
+
+Status: **pending local CodeX compile + Golden Deer preflight**
+
+v0.7.29 classifies the 104 unresolved IDs by occurrence, TypeId, TrackId, canonical-animation set membership, identical-set relationships and contiguous numeric clusters. No production mapping is promoted and no RSC7 YCD is written.
+
+Build kit SHA-256: `9090ac7838e0709cc3a6a50077a404fd6fad83bab39e6b5d687a25f0b64eb6c8`
+
+Source patch SHA-256: `f10796945d72869dfcdd1ffbf0791e9091b12947f8cadd5389003673acb40398`
