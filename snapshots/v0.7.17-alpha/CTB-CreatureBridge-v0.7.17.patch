@@ -1,0 +1,257 @@
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -365,7 +365,7 @@
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.16 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.17 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
+             }
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -3909,6 +3909,7 @@
+                             YadPath = yadEntry?.Path,
+                             YadFileHash = yadEntry?.FileHash.Hash ?? 0,
+                             ExactYad = yadEntry != null,
++                            YadResolutionKind = yadEntry != null ? "exact-stream-hash" : null,
+                             YcdPath = ycdEntry?.Path,
+                             YcdFileHash = ycdEntry?.FileHash.Hash ?? 0,
+                             ExactYcd = ycdEntry != null,
+@@ -3985,11 +3986,196 @@
+                 }
+             }
+ 
++            ResolveAuthoritativeMotionDictionaryYads(
++                manager,
++                skeletonTags,
++                seen,
++                report,
++                loadedYads,
++                log);
++
+             log?.Invoke(
+                 $"[RDR-ANIM] Authoritative motion-set result: links={report.AuthoritativeMotionSetProbeLinks:N0}, " +
+                 $"entries={report.AuthoritativeMotionSetEntries:N0}, dictionaries={report.AuthoritativeMotionSetDictionaryReferences:N0}, " +
+                 $"exactYads={report.AuthoritativeMotionSetExactYadLinks:N0}, loadedYads={report.AuthoritativeMotionSetYadsLoaded:N0}, " +
+-                $"animationsAdded={report.AuthoritativeMotionSetAnimationsAdded:N0}, errors={report.AuthoritativeMotionSetErrors:N0}");
++                $"animationsAdded={report.AuthoritativeMotionSetAnimationsAdded:N0}, " +
++                $"yadScan={report.AuthoritativeMotionYadFilesScanned:N0}/{report.AuthoritativeMotionYadEntriesTotal:N0}, " +
++                $"yadMatches={report.AuthoritativeMotionYadExactMatches:N0}, yadTruncated={(report.AuthoritativeMotionYadScanTruncated ? "YES" : "NO")}, " +
++                $"errors={report.AuthoritativeMotionSetErrors + report.AuthoritativeMotionYadScanErrors:N0}");
++        }
++
++
++        private static void ResolveAuthoritativeMotionDictionaryYads(
++            Rpf8FileManager manager,
++            HashSet<ushort> skeletonTags,
++            HashSet<string> seen,
++            Rdr2AnimationDiscoveryReport report,
++            HashSet<string> loadedYads,
++            Action<string> log)
++        {
++            if (manager == null || report == null || skeletonTags == null || seen == null || loadedYads == null) return;
++
++            var unresolved = report.AuthoritativeMotionSetLinks
++                .Where(x => x != null && x.DictionaryHash != 0 && !x.ExactYad)
++                .GroupBy(x => x.DictionaryHash)
++                .ToDictionary(g => g.Key, g => g.ToList());
++            if (unresolved.Count == 0) return;
++
++            // v0.7.16 proved that exact stream-file-hash lookup is not the right mapping
++            // for the authoritative MotionSet DictionaryIds (normal deer 0x30F6D52C,
++            // injured 0xD838F35A, etc.). v0.7.17 therefore treats those values as
++            // logical/internal animation-dictionary identities and checks the actual
++            // RSC8 YAD dictionary NameHash instead of assuming DictionaryId == YAD file hash.
++            const int yadEntryBudget = 50000;
++            var allYads = manager.EntryDict.Values
++                .OfType<Rpf8FileEntry>()
++                .Where(x => x.FileExtId == Rpf8FileExt.yad)
++                .GroupBy(x => x.Path ?? (x.FileHash.Hash.ToString(CultureInfo.InvariantCulture) + ".yad"), StringComparer.OrdinalIgnoreCase)
++                .Select(g => g.First())
++                .OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                .ToList();
++
++            report.AuthoritativeMotionYadEntriesTotal = allYads.Count;
++            report.AuthoritativeMotionYadScanTruncated = allYads.Count > yadEntryBudget;
++            log?.Invoke(
++                $"[RDR-ANIM] Logical motion YAD scan: targets={unresolved.Count:N0}, totalYad={allYads.Count:N0}, " +
++                $"budget={yadEntryBudget:N0}");
++
++            foreach (var yadEntry in allYads.Take(yadEntryBudget))
++            {
++                report.AuthoritativeMotionYadFilesScanned++;
++                try
++                {
++                    var yad = manager.LoadFilePack<YadFile>(yadEntry);
++                    var dict = yad?.Anims;
++                    if (dict == null) continue;
++
++                    uint internalHash = 0;
++                    TryGetHashLikeUInt(dict.NameHash, out internalHash);
++                    if (internalHash == 0 && !string.IsNullOrWhiteSpace(dict.Name))
++                    {
++                        if (!TryParseCollisionHash(dict.Name, out internalHash))
++                            internalHash = new JenkHash(dict.Name.ToLowerInvariant()).Hash;
++                    }
++                    if (internalHash == 0 || !unresolved.ContainsKey(internalHash)) continue;
++
++                    var match = new Rdr2AuthoritativeMotionYadMatch
++                    {
++                        DictionaryHash = internalHash,
++                        DictionaryName = unresolved[internalHash]
++                            .Select(x => x.DictionaryName)
++                            .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x)),
++                        YadPath = yadEntry.Path,
++                        YadFileHash = yadEntry.FileHash.Hash,
++                        InternalDictionaryName = dict.Name,
++                        InternalDictionaryHash = internalHash,
++                        AnimationCount = dict.Animations?.Length ?? 0,
++                        Evidence = "exact loaded YAD Anims.NameHash == authoritative MOTION_SETS DictionaryId",
++                    };
++                    report.AuthoritativeMotionYadMatches.Add(match);
++                    report.AuthoritativeMotionYadExactMatches++;
++
++                    log?.Invoke(
++                        $"[RDR-ANIM] logical-motion-yad-match target={FormatHash(internalHash)} path={yadEntry.Path} " +
++                        $"fileHash={FormatHash(yadEntry.FileHash.Hash)} dict={dict.Name ?? "(unknown)"} " +
++                        $"animations={match.AnimationCount:N0}");
++                }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeMotionYadScanErrors++;
++                    if (report.AuthoritativeMotionYadScanErrors <= 20)
++                    {
++                        log?.Invoke(
++                            $"[RDR-ANIM] logical-motion-yad-error path={yadEntry.Path} " +
++                            $"error={ex.GetType().Name}: {ex.Message}");
++                    }
++                }
++            }
++
++            foreach (var pair in unresolved)
++            {
++                var matches = report.AuthoritativeMotionYadMatches
++                    .Where(x => x.DictionaryHash == pair.Key)
++                    .ToList();
++                var unique = matches.Count == 1 && !report.AuthoritativeMotionYadScanTruncated;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] logical-motion-yad-target hash={FormatHash(pair.Key)} " +
++                    $"matches={matches.Count:N0} authoritative={(unique ? "YES" : "NO")}");
++
++                if (!unique) continue;
++                var match = matches[0];
++
++                Rpf8FileEntry matchedEntry = manager.EntryDict.Values
++                    .OfType<Rpf8FileEntry>()
++                    .FirstOrDefault(x => x.FileExtId == Rpf8FileExt.yad &&
++                                         string.Equals(x.Path, match.YadPath, StringComparison.OrdinalIgnoreCase));
++                if (matchedEntry == null) continue;
++
++                YadFile matchedYad = null;
++                Rsc8AnimDictionary matchedDict = null;
++                try
++                {
++                    matchedYad = manager.LoadFilePack<YadFile>(matchedEntry);
++                    matchedDict = matchedYad?.Anims;
++                }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeMotionYadScanErrors++;
++                    log?.Invoke(
++                        $"[RDR-ANIM] logical-motion-yad-error stage=authoritative-reload path={match.YadPath} " +
++                        $"error={ex.GetType().Name}: {ex.Message}");
++                }
++                if (matchedDict == null) continue;
++
++                foreach (var link in pair.Value)
++                {
++                    link.YadPath = match.YadPath;
++                    link.YadFileHash = match.YadFileHash;
++                    link.YadDictionaryName = match.InternalDictionaryName;
++                    link.YadDictionaryHash = FormatHash(match.InternalDictionaryHash);
++                    link.YadAnimationCount = match.AnimationCount;
++                    link.ExactYad = true;
++                    link.YadResolutionKind = "exact-internal-dictionary-hash";
++                    report.AuthoritativeMotionSetExactYadLinks++;
++                }
++
++                if (loadedYads.Add(match.YadPath ?? pair.Key.ToString(CultureInfo.InvariantCulture)))
++                {
++                    var animationsBefore = report.AnimationEntries.Count;
++                    report.AnimationDictionaries++;
++                    AddDictionary(
++                        matchedDict,
++                        "authoritative-motion-set-yad-internal",
++                        match.YadPath,
++                        skeletonTags,
++                        report,
++                        seen,
++                        log: null);
++                    var added = Math.Max(0, report.AnimationEntries.Count - animationsBefore);
++                    report.AuthoritativeMotionSetYadsLoaded++;
++                    report.AuthoritativeMotionSetAnimationsAdded += added;
++
++                    log?.Invoke(
++                        $"[RDR-ANIM] authoritative-motion-yad path={match.YadPath} " +
++                        $"dict={matchedDict.Name ?? "(unknown)"} animations={match.AnimationCount:N0} added={added:N0} " +
++                        $"resolution=exact-internal-dictionary-hash");
++
++                    foreach (var anim in (matchedDict.Animations ?? Array.Empty<Rsc8Anim>()).Where(x => x != null).Take(24))
++                    {
++                        log?.Invoke(
++                            $"[RDR-ANIM] authoritative-motion-yad-animation dict={matchedDict.Name ?? "(unknown)"} " +
++                            $"name={anim.Name ?? "(unknown)"} frames={anim.FrameCount:N0} duration={anim.Duration:0.000}s " +
++                            $"tracks={anim.BoneIds.Items?.Length ?? 0:N0}");
++                    }
++                }
++            }
++
++            log?.Invoke(
++                $"[RDR-ANIM] Logical motion YAD result: scanned={report.AuthoritativeMotionYadFilesScanned:N0}/{report.AuthoritativeMotionYadEntriesTotal:N0}, " +
++                $"matches={report.AuthoritativeMotionYadExactMatches:N0}, " +
++                $"truncated={(report.AuthoritativeMotionYadScanTruncated ? "YES" : "NO")}, " +
++                $"errors={report.AuthoritativeMotionYadScanErrors:N0}");
+         }
+ 
+ 
+@@ -5806,6 +5992,12 @@
+         public int AuthoritativeMotionSetYadsLoaded { get; set; }
+         public int AuthoritativeMotionSetAnimationsAdded { get; set; }
+         public int AuthoritativeMotionSetErrors { get; set; }
++        public int AuthoritativeMotionYadEntriesTotal { get; set; }
++        public int AuthoritativeMotionYadFilesScanned { get; set; }
++        public int AuthoritativeMotionYadExactMatches { get; set; }
++        public bool AuthoritativeMotionYadScanTruncated { get; set; }
++        public int AuthoritativeMotionYadScanErrors { get; set; }
++        public List<Rdr2AuthoritativeMotionYadMatch> AuthoritativeMotionYadMatches { get; set; } = new();
+         public List<Rdr2AuthoritativeMotionSetLink> AuthoritativeMotionSetLinks { get; set; } = new();
+         public int LocoCollectionTaskEntries { get; set; }
+         public int LocoCollectionTaskSeedCount { get; set; }
+@@ -5997,6 +6189,18 @@
+     }
+ 
+ 
++    public sealed class Rdr2AuthoritativeMotionYadMatch
++    {
++        public string DictionaryName { get; set; }
++        public uint DictionaryHash { get; set; }
++        public string YadPath { get; set; }
++        public uint YadFileHash { get; set; }
++        public string InternalDictionaryName { get; set; }
++        public uint InternalDictionaryHash { get; set; }
++        public int AnimationCount { get; set; }
++        public string Evidence { get; set; }
++    }
++
+     public sealed class Rdr2AuthoritativeMotionSetLink
+     {
+         public uint SourceCollectionIdentifier { get; set; }
+@@ -6017,6 +6221,7 @@
+         public string YadDictionaryHash { get; set; }
+         public int YadAnimationCount { get; set; }
+         public bool ExactYad { get; set; }
++        public string YadResolutionKind { get; set; }
+         public string YcdPath { get; set; }
+         public uint YcdFileHash { get; set; }
+         public bool ExactYcd { get; set; }
