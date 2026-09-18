@@ -648,3 +648,30 @@ Build kit SHA-256: `789b30877cd3a591df5bd7ca6074ca7655ef1662a7b6e5f102d11e6ae726
 Source patch SHA-256: `1464440bd5e58786e1657ebd9af66d572f2cee0554b06e0f0e6516af666a1ecc`
 
 Snapshot: `snapshots/v0.7.28-alpha/README.md`.
+
+
+---
+
+## v0.7.28-alpha — RSC8 BoneId track-map preflight — verified
+
+- Local Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- 7/7 canonical animations resolved.
+- 699 tracks total: 23 zero/special, 256 direct source-tag tracks, 420 unresolved tracks.
+- 47 unique direct source tags and 104 unique unresolved non-zero BoneIds.
+- Numeric source-index candidates: 0.
+- `trackMapAuthoritative=NO`, `ReadyForRsc7Bake=NO`, errors=0.
+- Authoritative gait source and deterministic bake-input manifest remain valid.
+
+Detailed evidence: `docs/checkpoints/V0.7.28_PREFLIGHT_RESULT.md`.
+
+## v0.7.29-alpha — unresolved RSC8 BoneId semantics — pending local validation
+
+- Aggregates unresolved IDs by occurrence, TypeId and TrackId.
+- Records canonical animation membership per unresolved ID.
+- Detects identical unresolved sets across canonical streams.
+- Emits numeric contiguous clusters/ranges.
+- Does not promote guesses to skeleton mappings.
+- Production RSC7 writer remains blocked.
+
+Build kit SHA-256: `9090ac7838e0709cc3a6a50077a404fd6fad83bab39e6b5d687a25f0b64eb6c8`  
+Source patch SHA-256: `f10796945d72869dfcdd1ffbf0791e9091b12947f8cadd5389003673acb40398`
