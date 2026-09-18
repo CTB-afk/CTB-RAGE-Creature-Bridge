@@ -525,3 +525,30 @@ Detailed evidence: `docs/checkpoints/V0.7.22_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `6a551eac1aecfe8504590dcca5632875533ad45e5c6b7a689d36c4539d41a4c5`.  
 **Source patch SHA-256:** `ea11e0dcf4eeea0c0a0996c05b365de1be981c3e53f31c6efb6c4b3f89ca11cd`.  
 **Snapshot:** `snapshots/v0.7.23-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.23-alpha real deer preflight
+
+**Area:** authoritative gait DictionaryId -> individual RSC8 clip entry  
+**Result:** **VERIFIED PREFLIGHT / HYPOTHESIS REJECTED**  
+**Evidence:** local build succeeded; Golden Deer finished `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL state and 48/48 finite decoder preserved. Complete creature-mammal scan covered 1,314/1,314 YCDs and 4,895 individual clips with `dictMatches=0, motionMatches=0, truncated=NO, errors=0`.  
+**Conclusion:** the five unresolved authoritative gait DictionaryIds are not individual `Rsc8Clip.DictHash` values inside the complete `clip_creatures_mammal` family.  
+**Gate:** `ReadyForRsc7Bake=NO` remains correct.  
+**Next:** combine the earlier complete global raw-YCD evidence with clip-level semantic inspection.
+
+Detailed evidence: `docs/checkpoints/V0.7.23_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.24-alpha source checkpoint
+
+**Area:** global raw-assisted authoritative gait clip-entry cross-reference  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** raw-scan all streamed YCDs for all five unresolved gait DictionaryIds; load only raw-hit files; inspect their individual `Rsc8Clip.DictHash` / `NameHash`; persist observed identities and hydrate only exact semantic matches.  
+**Safety:** diagnostic-only; `ReadyForRsc7Bake` cannot be opened by this probe.  
+**Upgrade ZIP SHA-256:** `878febe6f126e3d9f142ff5e3e0db2dfcadeb264b6b32c61923c64a8a0da88f1`.  
+**Source patch SHA-256:** `225905c3b85695e47b0b988f837651977d096d23ae1ce62841d050038e208984`.  
+**Snapshot:** `snapshots/v0.7.24-alpha/README.md`.  
+**Next:** local CodeX build + Golden Deer preflight.
