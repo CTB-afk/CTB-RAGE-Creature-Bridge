@@ -934,3 +934,28 @@ Build ZIP SHA-256: `379fa8954fb290abd1be0ca7396b3f072941fd8c83c2047d36d147e73667
 Patch SHA-256: `0bc24d856a8c12f194041a00147acaa7d2a67be5581e526f1d72d5f2ae60f5af`
 
 Snapshot: `snapshots/v0.7.37-alpha/README.md`.
+
+
+---
+
+## v0.7.37-alpha — global position assignment — verified
+
+- 7/7 non-root anchor calibration passed.
+- 103/103 static alternate rows assigned against 104 seed-only bones.
+- Only 19 assignments are also the row's nearest candidate.
+- 86 rows are geometrically ambiguous.
+- Only 13 assignments are within 2.5 mm.
+- Static position assignment is rejected as an authoritative BoneId resolver.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.37_PREFLIGHT_RESULT.md`.
+
+## Live Deer Recorder v0.1.1 — runtime test pending
+
+- Story Mode player-model switch to `A_C_Deer_01`.
+- Captures the verified 150 seed-bone world/entity-local trajectories at ~20 Hz.
+- Records idle/walk/trot/canter/free sessions for temporal track correlation.
+- v0.1.1 fixes the `System.Windows.Forms.Screen` / `RDR2.UI.Screen` compile ambiguity by using explicit aliases.
+- Runtime compile/execution is still pending user validation.
+
+Source: `tools/rdr2/CTB_RDR2_LiveDeerRecorder_v0.1.1.cs`.
