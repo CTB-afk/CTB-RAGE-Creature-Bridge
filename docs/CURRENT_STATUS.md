@@ -12,7 +12,8 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real preflight run: **v0.7.12-alpha**
 - v0.7.12 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — exact movement fwClipSet and DictionaryId resolved; physical authoritative YCD still unresolved**
-- Current source checkpoint: **v0.7.13-alpha — pending local validation**
+- v0.7.13 local build: **FAILED BEFORE PREFLIGHT — CS0103 helper-scope error**
+- Current source checkpoint: **v0.7.14-alpha — compile-only hotfix pending local validation**
 - Active area: **logical clip-dictionary hash 0x322DBB3B -> physical streamed YCD**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
@@ -106,11 +107,19 @@ Important: `0x322DBB3B` is also the Ped `ClipDictionaryName` hash. Direct physic
 
 Detailed evidence: [`checkpoints/V0.7.12_PREFLIGHT_RESULT.md`](checkpoints/V0.7.12_PREFLIGHT_RESULT.md).
 
-## Current source checkpoint — v0.7.13-alpha
+## v0.7.13 local build result
+
+Status: **FAILED BEFORE PREFLIGHT**
+
+The new logical-YCD resolver called `ReadUInt32LE` / `ReadUInt32BE`, but those helpers were local functions inside a different method and therefore out of scope. No v0.7.13 runtime/preflight result exists.
+
+## Current source checkpoint — v0.7.14-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.13 adds a bounded logical-YCD dictionary resolver:
+v0.7.14 preserves the v0.7.13 bounded logical-YCD dictionary resolver and only fixes the compile blocker. The raw hash prefilter now decodes LE/BE uint values inline inside `ResolveYcdByLogicalClipDictionaryHash`.
+
+The intended resolver still:
 
 - enumerate physical YCD entries;
 - raw-prefilter YCD bytes for `0x322DBB3B`;
@@ -124,17 +133,17 @@ v0.7.13 adds a bounded logical-YCD dictionary resolver:
 
 Build kit SHA-256:
 
-`3e522fe47b5e0d5e8a9fb0f55875d39145a95f2dcc81dc67af4b180b0214e534`
+`232b582e2a705fe5320d87d8e33916a88d8cb649256d497e327db07b60b8160e`
 
 Source patch SHA-256:
 
-`0eec9b66d16df4a7fbaf95144d42ecf675a6ecc21478fe3c1dc9391ea201c265`
+`58c90bedd99d628fbe4814586cfed98223b32087b6c0cfea527de08c3b216796`
 
-Snapshot: `snapshots/v0.7.13-alpha/README.md`.
+Snapshot: `snapshots/v0.7.14-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.13 and run the same Golden Deer preflight.
+Build v0.7.14 and, if compilation succeeds, run the same Golden Deer preflight.
 
 Inspect:
 
