@@ -1,0 +1,417 @@
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -266,6 +266,13 @@
+                 report,
+                 log);
+ 
++            ProbeAuthoritativeMotionSetDictionaries(
++                manager,
++                skeletonTags,
++                seen,
++                report,
++                log);
++
+             report.Animations = report.AnimationEntries.Count;
+             RankAnimations(report, pedName);
+ 
+@@ -358,7 +365,7 @@
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.15 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.16 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
+             }
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -3698,6 +3705,291 @@
+                 $"movementUses={report.LocoCollectionMovementClipSetUses:N0}, clipRefs={report.LocoCollectionClipSetReferences:N0}, " +
+                 $"clipKeyLinks={report.LocoCollectionClipSetKeyLinks:N0}, motionSetRefs={report.LocoCollectionMotionSetReferences:N0}, " +
+                 $"motionSetKeyLinks={report.LocoCollectionMotionSetKeyLinks:N0}, errors={report.LocoCollectionErrors:N0}");
++        }
++
++
++        private static void ProbeAuthoritativeMotionSetDictionaries(
++            Rpf8FileManager manager,
++            HashSet<ushort> skeletonTags,
++            HashSet<string> seen,
++            Rdr2AnimationDiscoveryReport report,
++            Action<string> log)
++        {
++            if (manager == null || report == null || skeletonTags == null || seen == null) return;
++            var dfm = manager.DataFileMgr;
++            if (dfm?.EnabledDataFiles == null) return;
++
++            // v0.7.15 completed both the semantic clip_creatures_mammal family scan
++            // and a full 36,296-YCD raw scan. Neither resolved 0x322DBB3B as an
++            // internal top-level YCD dictionary identity. Treat that result as a
++            // rejected mapping hypothesis and follow the stronger authoritative
++            // locomotion edge proven by v0.7.11 instead:
++            //   DEER TASK_LOCO -> motions collection -> MotionSet -> MOTION_SETS
++            // The normal deer collection 0xC780FE33 references MotionSet 0x97F5DD77,
++            // which resolves exactly to MOTION_SETS entry 440. Motion-set DictionaryIds
++            // are expected to point at streamed motion animation dictionaries (YADs).
++            // This checkpoint is diagnostic/hydration only; it does not open the
++            // production RSC7 bake gate by itself.
++
++            const uint normalDeerCollection = 0xC780FE33;
++            const uint normalSelector = 0x4F485502;
++
++            var candidates = report.LocoCollectionGraphEntries
++                .Where(graph => graph != null && graph.ExactCollectionMatch && graph.MotionSetKeyLinks != null)
++                .SelectMany(graph => graph.MotionSetKeyLinks
++                    .Where(link => link != null &&
++                                   string.Equals(link.ResourceKind, "MOTION_SETS_FILE", StringComparison.OrdinalIgnoreCase) &&
++                                   link.Hash != 0 && !string.IsNullOrWhiteSpace(link.Path) && link.EntryIndex >= 0)
++                    .Select(link => new
++                    {
++                        Graph = graph,
++                        Link = link,
++                        Priority = graph.CollectionIdentifier == normalDeerCollection &&
++                                   graph.SelectorHash == normalSelector ? 2 :
++                                   graph.CollectionIdentifier == normalDeerCollection ? 1 : 0,
++                    }))
++                .OrderByDescending(x => x.Priority)
++                .ThenBy(x => x.Link.Path, StringComparer.OrdinalIgnoreCase)
++                .ThenBy(x => x.Link.EntryIndex)
++                .ToList();
++
++            report.AuthoritativeMotionSetProbeLinks = candidates.Count;
++            log?.Invoke($"[RDR-ANIM] Authoritative motion-set probe: links={candidates.Count:N0}");
++
++            var processedEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++            var loadedYads = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++
++            foreach (var candidate in candidates)
++            {
++                var graph = candidate.Graph;
++                var source = candidate.Link;
++                var entryKey = $"{source.Path}|{source.EntryIndex}|{source.Hash}";
++                if (!processedEntries.Add(entryKey)) continue;
++
++                try
++                {
++                    var bag = manager.GetFileDataBag(source.Path);
++                    if (bag == null)
++                    {
++                        report.AuthoritativeMotionSetErrors++;
++                        continue;
++                    }
++
++                    object exactEntry = null;
++                    string exactKeyText = source.KeyText;
++                    uint exactKeyHash = 0;
++                    foreach (var indexed in EnumerateDataBagIndexedEntries(bag, Math.Max(source.EntryIndex + 1, 1200)))
++                    {
++                        if (indexed.Index != source.EntryIndex) continue;
++                        if (!TryGetDataBagEntryKeyHash(indexed.Entry, out exactKeyHash, out var keyText) || exactKeyHash == 0)
++                            break;
++                        exactKeyText = keyText ?? exactKeyText;
++                        if (exactKeyHash == source.Hash) exactEntry = indexed.Entry;
++                        break;
++                    }
++
++                    if (exactEntry == null)
++                    {
++                        report.AuthoritativeMotionSetErrors++;
++                        log?.Invoke(
++                            $"[RDR-ANIM] authoritative-motion-set-error stage=exact-entry collection={FormatHash(graph.CollectionIdentifier)} " +
++                            $"motionSet={FormatHash(source.Hash)} expectedEntry={source.EntryIndex} actualKey={FormatHash(exactKeyHash)}");
++                        continue;
++                    }
++
++                    report.AuthoritativeMotionSetEntries++;
++                    var semantic = FlattenDataBagSemanticScalars(exactEntry, 16, 60000, 6000);
++                    log?.Invoke(
++                        $"[RDR-ANIM] authoritative-motion-set-entry collection={FormatHash(graph.CollectionIdentifier)} " +
++                        $"selector={(string.IsNullOrWhiteSpace(graph.SelectorText) ? FormatHash(graph.SelectorHash) : graph.SelectorText)} " +
++                        $"motionSet={FormatHash(source.Hash)} entry={source.EntryIndex} key={exactKeyText ?? FormatHash(source.Hash)} " +
++                        $"scalars={semantic.Count:N0} exact=YES");
++
++                    var dictionaryNames = new Dictionary<int, string>();
++                    var dictionaryHashes = new Dictionary<int, uint>();
++                    uint fallbackHash = 0;
++                    string fallbackName = null;
++
++                    foreach (var scalar in semantic)
++                    {
++                        if (string.IsNullOrWhiteSpace(scalar)) continue;
++
++                        var textMatch = Regex.Match(
++                            scalar,
++                            @"^entry\.Item\.DictionaryIds\[(?<index>\d+)\]=(?<value>.*)$",
++                            RegexOptions.IgnoreCase);
++                        if (textMatch.Success &&
++                            int.TryParse(textMatch.Groups["index"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var textIndex))
++                        {
++                            dictionaryNames[textIndex] = textMatch.Groups["value"].Value.Trim();
++                            continue;
++                        }
++
++                        var hashMatch = Regex.Match(
++                            scalar,
++                            @"^entry\.Item\.DictionaryIds\[(?<index>\d+)\]\.Hash=(?<value>\d+)$",
++                            RegexOptions.IgnoreCase);
++                        if (hashMatch.Success &&
++                            int.TryParse(hashMatch.Groups["index"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var hashIndex) &&
++                            uint.TryParse(hashMatch.Groups["value"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var dictionaryHash))
++                        {
++                            dictionaryHashes[hashIndex] = dictionaryHash;
++                            continue;
++                        }
++
++                        if (scalar.StartsWith("entry.Item.FallbackId=", StringComparison.OrdinalIgnoreCase))
++                            fallbackName = scalar.Substring("entry.Item.FallbackId=".Length).Trim();
++                        else if (scalar.StartsWith("entry.Item.FallbackId.Hash=", StringComparison.OrdinalIgnoreCase))
++                        {
++                            var raw = scalar.Substring("entry.Item.FallbackId.Hash=".Length).Trim();
++                            uint.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out fallbackHash);
++                        }
++                    }
++
++                    var indices = dictionaryNames.Keys
++                        .Concat(dictionaryHashes.Keys)
++                        .Distinct()
++                        .OrderBy(x => x)
++                        .ToArray();
++
++                    if (indices.Length == 0)
++                    {
++                        log?.Invoke(
++                            $"[RDR-ANIM] authoritative-motion-set-entry-no-dictionaries motionSet={FormatHash(source.Hash)} " +
++                            $"fallback={(fallbackHash == 0 ? (fallbackName ?? "-") : FormatHash(fallbackHash))}");
++                    }
++
++                    foreach (var dictionaryIndex in indices)
++                    {
++                        dictionaryNames.TryGetValue(dictionaryIndex, out var dictionaryName);
++                        dictionaryHashes.TryGetValue(dictionaryIndex, out var dictionaryHash);
++                        if (dictionaryHash == 0 && !string.IsNullOrWhiteSpace(dictionaryName))
++                        {
++                            if (!TryParseCollisionHash(dictionaryName, out dictionaryHash))
++                                dictionaryHash = new JenkHash(dictionaryName.ToLowerInvariant()).Hash;
++                        }
++                        if (dictionaryHash == 0) continue;
++
++                        report.AuthoritativeMotionSetDictionaryReferences++;
++
++                        Rpf8FileEntry yadEntry = null;
++                        try { yadEntry = dfm.TryGetStreamEntry(new JenkHash(dictionaryHash), Rpf8FileExt.yad); }
++                        catch { }
++                        if (yadEntry == null)
++                        {
++                            yadEntry = manager.EntryDict.Values
++                                .OfType<Rpf8FileEntry>()
++                                .FirstOrDefault(x => x.FileExtId == Rpf8FileExt.yad && x.FileHash.Hash == dictionaryHash);
++                        }
++
++                        Rpf8FileEntry ycdEntry = null;
++                        try { ycdEntry = dfm.TryGetStreamEntry(new JenkHash(dictionaryHash), Rpf8FileExt.ycd); }
++                        catch { }
++                        if (ycdEntry == null)
++                        {
++                            ycdEntry = manager.EntryDict.Values
++                                .OfType<Rpf8FileEntry>()
++                                .FirstOrDefault(x => x.FileExtId == Rpf8FileExt.ycd && x.FileHash.Hash == dictionaryHash);
++                        }
++
++                        var link = new Rdr2AuthoritativeMotionSetLink
++                        {
++                            SourceCollectionIdentifier = graph.CollectionIdentifier,
++                            SelectorHash = graph.SelectorHash,
++                            SelectorText = graph.SelectorText,
++                            MotionSetHash = source.Hash,
++                            MotionSetPath = source.Path,
++                            MotionSetEntryIndex = source.EntryIndex,
++                            MotionSetKeyText = exactKeyText ?? source.KeyText,
++                            DictionaryIndex = dictionaryIndex,
++                            DictionaryName = dictionaryName,
++                            DictionaryHash = dictionaryHash,
++                            FallbackName = fallbackName,
++                            FallbackHash = fallbackHash,
++                            YadPath = yadEntry?.Path,
++                            YadFileHash = yadEntry?.FileHash.Hash ?? 0,
++                            ExactYad = yadEntry != null,
++                            YcdPath = ycdEntry?.Path,
++                            YcdFileHash = ycdEntry?.FileHash.Hash ?? 0,
++                            ExactYcd = ycdEntry != null,
++                            Evidence = "TASK_LOCO -> motions collection -> exact MOTION_SETS key -> DictionaryId -> streamed animation resource",
++                            MotionSetSemanticScalars = semantic.Take(300).ToList(),
++                        };
++
++                        if (yadEntry != null)
++                        {
++                            report.AuthoritativeMotionSetExactYadLinks++;
++                            try
++                            {
++                                var yad = manager.LoadFilePack<YadFile>(yadEntry);
++                                var dict = yad?.Anims;
++                                if (dict != null)
++                                {
++                                    link.YadDictionaryName = dict.Name;
++                                    link.YadDictionaryHash = dict.NameHash.ToString();
++                                    link.YadAnimationCount = dict.Animations?.Length ?? 0;
++
++                                    if (loadedYads.Add(yadEntry.Path ?? dictionaryHash.ToString(CultureInfo.InvariantCulture)))
++                                    {
++                                        var animationsBefore = report.AnimationEntries.Count;
++                                        report.AnimationDictionaries++;
++                                        AddDictionary(
++                                            dict,
++                                            "authoritative-motion-set-yad",
++                                            yadEntry.Path,
++                                            skeletonTags,
++                                            report,
++                                            seen,
++                                            log: null);
++                                        var added = Math.Max(0, report.AnimationEntries.Count - animationsBefore);
++                                        report.AuthoritativeMotionSetYadsLoaded++;
++                                        report.AuthoritativeMotionSetAnimationsAdded += added;
++
++                                        log?.Invoke(
++                                            $"[RDR-ANIM] authoritative-motion-yad path={yadEntry.Path} " +
++                                            $"dict={dict.Name ?? "(unknown)"} animations={link.YadAnimationCount:N0} added={added:N0}");
++
++                                        foreach (var anim in (dict.Animations ?? Array.Empty<Rsc8Anim>()).Where(x => x != null).Take(16))
++                                        {
++                                            log?.Invoke(
++                                                $"[RDR-ANIM] authoritative-motion-yad-animation dict={dict.Name ?? "(unknown)"} " +
++                                                $"name={anim.Name ?? "(unknown)"} frames={anim.FrameCount:N0} duration={anim.Duration:0.000}s " +
++                                                $"tracks={anim.BoneIds.Items?.Length ?? 0:N0}");
++                                        }
++                                    }
++                                }
++                            }
++                            catch (Exception ex)
++                            {
++                                report.AuthoritativeMotionSetErrors++;
++                                link.Error = ex.GetType().Name + ": " + ex.Message;
++                            }
++                        }
++
++                        report.AuthoritativeMotionSetLinks.Add(link);
++                        log?.Invoke(
++                            $"[RDR-ANIM] authoritative-motion-dictionary collection={FormatHash(graph.CollectionIdentifier)} " +
++                            $"motionSet={FormatHash(source.Hash)} index={dictionaryIndex} " +
++                            $"name={(string.IsNullOrWhiteSpace(dictionaryName) ? "-" : dictionaryName)} hash={FormatHash(dictionaryHash)} " +
++                            $"yad={(yadEntry?.Path ?? "-")} exactYad={(yadEntry != null ? "YES" : "NO")} " +
++                            $"ycd={(ycdEntry?.Path ?? "-")} exactYcd={(ycdEntry != null ? "YES" : "NO")}");
++                    }
++                }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeMotionSetErrors++;
++                    if (report.AuthoritativeMotionSetErrors <= 20)
++                        log?.Invoke(
++                            $"[RDR-ANIM] authoritative-motion-set-error stage=probe motionSet={FormatHash(source.Hash)} " +
++                            $"path={source.Path} error={ex.GetType().Name}: {ex.Message}");
++                }
++            }
++
++            log?.Invoke(
++                $"[RDR-ANIM] Authoritative motion-set result: links={report.AuthoritativeMotionSetProbeLinks:N0}, " +
++                $"entries={report.AuthoritativeMotionSetEntries:N0}, dictionaries={report.AuthoritativeMotionSetDictionaryReferences:N0}, " +
++                $"exactYads={report.AuthoritativeMotionSetExactYadLinks:N0}, loadedYads={report.AuthoritativeMotionSetYadsLoaded:N0}, " +
++                $"animationsAdded={report.AuthoritativeMotionSetAnimationsAdded:N0}, errors={report.AuthoritativeMotionSetErrors:N0}");
+         }
+ 
+ 
+@@ -5507,6 +5799,14 @@
+         public int AuthoritativeClipSetExactYcdLinks { get; set; }
+         public int AuthoritativeClipSetErrors { get; set; }
+         public List<Rdr2AuthoritativeClipSetLink> AuthoritativeClipSetLinks { get; set; } = new();
++        public int AuthoritativeMotionSetProbeLinks { get; set; }
++        public int AuthoritativeMotionSetEntries { get; set; }
++        public int AuthoritativeMotionSetDictionaryReferences { get; set; }
++        public int AuthoritativeMotionSetExactYadLinks { get; set; }
++        public int AuthoritativeMotionSetYadsLoaded { get; set; }
++        public int AuthoritativeMotionSetAnimationsAdded { get; set; }
++        public int AuthoritativeMotionSetErrors { get; set; }
++        public List<Rdr2AuthoritativeMotionSetLink> AuthoritativeMotionSetLinks { get; set; } = new();
+         public int LocoCollectionTaskEntries { get; set; }
+         public int LocoCollectionTaskSeedCount { get; set; }
+         public string LocoCollectionMotionsDataFileType { get; set; }
+@@ -5694,6 +5994,35 @@
+         public bool ExactYcd { get; set; }
+         public string Evidence { get; set; }
+         public List<string> ClipSetSemanticScalars { get; set; } = new();
++    }
++
++
++    public sealed class Rdr2AuthoritativeMotionSetLink
++    {
++        public uint SourceCollectionIdentifier { get; set; }
++        public uint SelectorHash { get; set; }
++        public string SelectorText { get; set; }
++        public uint MotionSetHash { get; set; }
++        public string MotionSetPath { get; set; }
++        public int MotionSetEntryIndex { get; set; } = -1;
++        public string MotionSetKeyText { get; set; }
++        public int DictionaryIndex { get; set; } = -1;
++        public string DictionaryName { get; set; }
++        public uint DictionaryHash { get; set; }
++        public string FallbackName { get; set; }
++        public uint FallbackHash { get; set; }
++        public string YadPath { get; set; }
++        public uint YadFileHash { get; set; }
++        public string YadDictionaryName { get; set; }
++        public string YadDictionaryHash { get; set; }
++        public int YadAnimationCount { get; set; }
++        public bool ExactYad { get; set; }
++        public string YcdPath { get; set; }
++        public uint YcdFileHash { get; set; }
++        public bool ExactYcd { get; set; }
++        public string Evidence { get; set; }
++        public string Error { get; set; }
++        public List<string> MotionSetSemanticScalars { get; set; } = new();
+     }
+ 
+     public sealed class Rdr2LocoCollectionSeed
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.15-alpha
++v0.7.16-alpha
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.15
++title CTB Creature Bridge - CodeX Engine Builder v0.7.16
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.15
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.16
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.15-alpha
++CTB Creature Bridge Engine Build Kit v0.7.16-alpha
+ 
+ BUILD
+ 1. Double-click BUILD_ENGINE.bat.
+@@ -46,4 +46,4 @@
+ v0.7.14-alpha is a compile-only hotfix over v0.7.13-alpha. It fixes CS0103 in ResolveYcdByLogicalClipDictionaryHash: the new method attempted to call ReadUInt32LE/ReadUInt32BE helpers that were scoped as local functions inside a different probe method. The logical-YCD raw hash prefilter now performs the same LE/BE uint decode inline. No v0.7.13 resolver semantics or bake gates changed.
+ 
+ 
+-v0.7.15-alpha follows the verified v0.7.14 preflight. v0.7.14 scanned 12,000 / 36,296 streamed YCDs (1.23 GiB) for raw hash 0x322DBB3B and found zero raw hits, but the scan was truncated. v0.7.15 adds a complete semantic scan of the verified clip_creatures_mammal YCD family before the raw scan, because a YCD logical clip-dictionary name can be stored as a string and therefore need not expose its Jenkins hash as four raw bytes. A unique complete internal-name/hash match in that family can resolve the movement YCD. If no family match exists, the raw scan budget is expanded to 40,000 YCDs / 8 GiB so the raw-hash hypothesis is tested across the full current 36,296-entry set. Production bake gating remains unchanged.
++v0.7.16-alpha follows the verified v0.7.15 Golden Deer preflight. v0.7.15 completed both resolver tests for movement DictionaryId 0x322DBB3B: all 1,314 clip_creatures_mammal YCDs were semantically loaded with zero internal identity matches, and all 36,296 streamed YCDs (6,750,367,808 bytes) were raw-scanned with three raw hits but zero loaded internal dictionary matches. The complete non-truncated result rejects the working hypothesis that 0x322DBB3B is a physical/top-level YCD clip-dictionary identity. v0.7.16 pivots to the stronger exact locomotion edge already proven by v0.7.11: DEER TASK_LOCO -> motions collection -> MotionSet -> MOTION_SETS. It deep-expands the exact motion-set entries (normal deer 0xC780FE33 -> MotionSet 0x97F5DD77 -> entry 440), extracts DictionaryIds, resolves them to streamed YAD/YCD resources, and hydrates exact YAD animation dictionaries into ranking for inspection. This checkpoint remains diagnostic; it does not open ReadyForRsc7Bake by itself.
+--- a/HOTFIX_v0.7.16_AUTHORITATIVE_MOTIONSET_YAD.txt
++++ b/HOTFIX_v0.7.16_AUTHORITATIVE_MOTIONSET_YAD.txt
+@@ -0,0 +1,13 @@
++CTB Creature Bridge v0.7.16-alpha
++
++Verified input from v0.7.15:
++- clip_creatures_mammal semantic family scan: 1,314/1,314 loaded, 0 matches.
++- global YCD raw scan: 36,296/36,296 files, 6,750,367,808 bytes, 3 raw hits loaded, 0 internal dictionary matches, truncated=NO, errors=0.
++- therefore 0x322DBB3B is not supported as a physical/top-level YCD dictionary identity by the complete scan.
++
++New probe:
++DEER TASK_LOCO -> motions.ymt exact collection -> exact MOTION_SETS key -> DictionaryIds -> streamed YAD.
++
++The normal deer chain already proves CollectionIdentifier=0xC780FE33 selector=normal and MotionSet=0x97F5DD77 -> MOTION_SETS entry 440. This build deep-expands exact MotionSet entries, resolves DictionaryIds to YAD/YCD stream entries, loads exact YAD dictionaries, and injects their animations into ranking as authoritative-motion-set-yad evidence.
++
++Diagnostic only: this checkpoint does not change ReadyForRsc7Bake gating.
