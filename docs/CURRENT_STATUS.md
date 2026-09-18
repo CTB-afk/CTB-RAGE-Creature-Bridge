@@ -127,19 +127,19 @@ Status: **pending local CodeX compile + Golden Deer preflight validation**
 
 v0.7.24 performs a global raw-assisted clip-entry scan across all streamed RDR2 YCDs. It raw-prefilters all five gait DictionaryIds, loads only hit files, inspects their individual clip DictHash/NameHash values, records observed identities, and hydrates only exact semantic matches.
 
-Upgrade ZIP SHA-256:
+Build kit SHA-256:
 
-`878febe6f126e3d9f142ff5e3e0db2dfcadeb264b6b32c61923c64a8a0da88f1`
+`0c56421337700c43d26a61ee6855cf2c11b26792f17833b4b7f656d04df38aa1`
 
 Source patch SHA-256:
 
-`225905c3b85695e47b0b988f837651977d096d23ae1ce62841d050038e208984`
+`7baeba4c8fb09d2e4c569992180d411716e5a76eb89d9b6b77005e81958316f9`
 
 Production `ReadyForRsc7Bake` remains unchanged.
 
 ## Immediate next test
 
-Apply the v0.7.24 upgrade to a copy of the v0.7.23 build kit, compile against the owner's local CodeX tree, then run the same Golden Deer preflight.
+Build the v0.7.24 full build kit against the owner's local CodeX tree, compile against the owner's local CodeX tree, then run the same Golden Deer preflight.
 
 Inspect:
 
