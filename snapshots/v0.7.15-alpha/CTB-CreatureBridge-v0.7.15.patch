@@ -1,0 +1,242 @@
+diff -ruN v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/BUILD_ENGINE.bat v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/BUILD_ENGINE.bat
+--- v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/BUILD_ENGINE.bat	2026-09-18 00:40:28.750189599 +0000
++++ v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/BUILD_ENGINE.bat	2026-09-18 00:39:25.635888334 +0000
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.14
++title CTB Creature Bridge - CodeX Engine Builder v0.7.15
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.14
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.15
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff -ruN v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs	2026-09-18 00:40:28.746263284 +0000
++++ v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs	2026-09-18 00:39:53.481761462 +0000
+@@ -358,7 +358,7 @@
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.13 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.15 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
+             }
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -2600,9 +2600,11 @@
+             // (0x322DBB3B for the Golden Deer) is not a physical YCD file hash.
+             // In RSC8 the authoritative identity can instead be the logical clip-dictionary
+             // name/hash stored inside the YCD. Probe stream YCDs for that internal identity.
+-            const int entryBudget = 12000;
+-            const long byteBudget = 2L * 1024L * 1024L * 1024L;
++            const int entryBudget = 40000;
++            const long byteBudget = 8L * 1024L * 1024L * 1024L;
++            const int familyEntryBudget = 5000;
+             report.LogicalYcdDictionaryEntryBudget = entryBudget;
++            report.LogicalYcdDictionaryFamilyEntryBudget = familyEntryBudget;
+ 
+             var ycdEntries = manager.EntryDict.Values
+                 .OfType<Rpf8FileEntry>()
+@@ -2621,19 +2623,16 @@
+             bool ContainsHash(byte[] data, uint target)
+             {
+                 if (data == null || data.Length < 4) return false;
+-                for (var i = 0; i <= data.Length - 4; i++)
++                var le = new byte[]
+                 {
+-                    var le = (uint)data[i] |
+-                             ((uint)data[i + 1] << 8) |
+-                             ((uint)data[i + 2] << 16) |
+-                             ((uint)data[i + 3] << 24);
+-                    var be = ((uint)data[i] << 24) |
+-                             ((uint)data[i + 1] << 16) |
+-                             ((uint)data[i + 2] << 8) |
+-                             data[i + 3];
+-                    if (le == target || be == target) return true;
+-                }
+-                return false;
++                    (byte)(target & 0xFF),
++                    (byte)((target >> 8) & 0xFF),
++                    (byte)((target >> 16) & 0xFF),
++                    (byte)((target >> 24) & 0xFF),
++                };
++                var be = new byte[] { le[3], le[2], le[1], le[0] };
++                var span = data.AsSpan();
++                return span.IndexOf(le.AsSpan()) >= 0 || span.IndexOf(be.AsSpan()) >= 0;
+             }
+ 
+             uint GetInternalDictionaryHash(object clips, out string internalName, out string evidence)
+@@ -2673,6 +2672,86 @@
+ 
+             var matches = new List<(Rpf8FileEntry Entry, string InternalName, uint InternalHash, string Evidence)>();
+ 
++            // v0.7.15: the seven verified DEER control dictionaries all live in the
++            // clip_creatures_mammal stream family. Before scanning gigabytes of raw YCD
++            // bytes, semantically inspect that entire family and compare the loaded
++            // clip dictionary identity directly. This catches dictionaries whose logical
++            // name is stored as a string rather than as the 32-bit hash in raw bytes.
++            var familyEntries = ycdEntries
++                .Where(x =>
++                {
++                    var path = (x.Path ?? string.Empty).Replace('/', '\\');
++                    return path.IndexOf("clip_creatures_mammal", StringComparison.OrdinalIgnoreCase) >= 0;
++                })
++                .ToArray();
++
++            report.LogicalYcdDictionaryFamilyEntriesTotal = familyEntries.Length;
++            log?.Invoke(
++                $"[RDR-ANIM] Logical YCD family scan: family=clip_creatures_mammal " +
++                $"entries={familyEntries.Length:N0} budget={familyEntryBudget:N0} hash={FormatHash(dictionaryHash)}");
++
++            var familyMatches = new List<(Rpf8FileEntry Entry, string InternalName, uint InternalHash, string Evidence)>();
++            foreach (var entry in familyEntries.Take(familyEntryBudget))
++            {
++                try
++                {
++                    var ycd = manager.LoadFilePack<YcdFile>(entry);
++                    var clips = ycd?.Clips;
++                    if (clips == null) continue;
++                    report.LogicalYcdDictionaryFamilyFilesLoaded++;
++
++                    var internalHash = GetInternalDictionaryHash(clips, out var internalName, out var evidence);
++                    if (internalHash != dictionaryHash) continue;
++
++                    var familyEvidence = "clip_creatures_mammal-family:" + (evidence ?? "internal-hash");
++                    familyMatches.Add((entry, internalName, internalHash, familyEvidence));
++                    if (!matches.Any(x => string.Equals(x.Entry.Path, entry.Path, StringComparison.OrdinalIgnoreCase)))
++                        matches.Add((entry, internalName, internalHash, familyEvidence));
++
++                    report.LogicalYcdDictionaryMatches.Add(new Rdr2LogicalYcdDictionaryMatch
++                    {
++                        DictionaryName = dictionaryName,
++                        DictionaryHash = dictionaryHash,
++                        YcdPath = entry.Path,
++                        YcdFileHash = entry.FileHash.Hash,
++                        InternalDictionaryName = internalName,
++                        InternalDictionaryHash = internalHash,
++                        Evidence = familyEvidence,
++                    });
++
++                    log?.Invoke(
++                        $"[RDR-ANIM] logical-ycd-family-match hash={FormatHash(dictionaryHash)} " +
++                        $"internal={internalName ?? "-"} evidence={familyEvidence} " +
++                        $"fileHash=0x{entry.FileHash.Hash:X8} path={entry.Path}");
++                }
++                catch (Exception ex)
++                {
++                    report.LogicalYcdDictionaryFamilyErrors++;
++                    if (report.LogicalYcdDictionaryFamilyErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] logical-ycd-family-error path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                }
++            }
++
++            report.LogicalYcdDictionaryFamilyExactMatches = familyMatches.Count;
++            report.LogicalYcdDictionaryFamilyScanTruncated = familyEntries.Length > familyEntryBudget;
++            log?.Invoke(
++                $"[RDR-ANIM] Logical YCD family result: loaded={report.LogicalYcdDictionaryFamilyFilesLoaded:N0}, " +
++                $"exactMatches={familyMatches.Count:N0}, ambiguous={(familyMatches.Count > 1 ? "YES" : "NO")}, " +
++                $"truncated={(report.LogicalYcdDictionaryFamilyScanTruncated ? "YES" : "NO")}, " +
++                $"errors={report.LogicalYcdDictionaryFamilyErrors:N0}");
++
++            // A complete unique semantic match inside the exact stream family used by all
++            // verified DEER control dictionaries is strong enough to resolve the physical
++            // YCD. Keep ambiguity/truncation conservative.
++            if (familyMatches.Count == 1 && !report.LogicalYcdDictionaryFamilyScanTruncated)
++            {
++                report.LogicalYcdDictionaryExactMatches = 1;
++                report.LogicalYcdDictionaryAmbiguous = false;
++                report.LogicalYcdDictionaryResolvedByFamilyScan = true;
++                resolutionKind = "exact-internal-clip-dictionary-hash-creatures-mammal-family";
++                return familyMatches[0].Entry;
++            }
++
+             foreach (var entry in ycdEntries.Take(entryBudget))
+             {
+                 if (report.LogicalYcdDictionaryBytesScanned >= byteBudget)
+@@ -2709,17 +2788,20 @@
+                     var internalHash = GetInternalDictionaryHash(clips, out var internalName, out var evidence);
+                     if (internalHash != dictionaryHash) continue;
+ 
+-                    matches.Add((entry, internalName, internalHash, evidence));
+-                    report.LogicalYcdDictionaryMatches.Add(new Rdr2LogicalYcdDictionaryMatch
++                    if (!matches.Any(x => string.Equals(x.Entry.Path, entry.Path, StringComparison.OrdinalIgnoreCase)))
+                     {
+-                        DictionaryName = dictionaryName,
+-                        DictionaryHash = dictionaryHash,
+-                        YcdPath = entry.Path,
+-                        YcdFileHash = entry.FileHash.Hash,
+-                        InternalDictionaryName = internalName,
+-                        InternalDictionaryHash = internalHash,
+-                        Evidence = evidence,
+-                    });
++                        matches.Add((entry, internalName, internalHash, evidence));
++                        report.LogicalYcdDictionaryMatches.Add(new Rdr2LogicalYcdDictionaryMatch
++                        {
++                            DictionaryName = dictionaryName,
++                            DictionaryHash = dictionaryHash,
++                            YcdPath = entry.Path,
++                            YcdFileHash = entry.FileHash.Hash,
++                            InternalDictionaryName = internalName,
++                            InternalDictionaryHash = internalHash,
++                            Evidence = evidence,
++                        });
++                    }
+ 
+                     log?.Invoke(
+                         $"[RDR-ANIM] logical-ycd-dictionary-match hash={FormatHash(dictionaryHash)} " +
+@@ -5401,6 +5483,13 @@
+         public string MovementClipSetExactEntryKeyText { get; set; }
+         public int MovementClipSetExpandedSemanticScalarCount { get; set; }
+         public int LogicalYcdDictionaryEntryBudget { get; set; }
++        public int LogicalYcdDictionaryFamilyEntryBudget { get; set; }
++        public int LogicalYcdDictionaryFamilyEntriesTotal { get; set; }
++        public int LogicalYcdDictionaryFamilyFilesLoaded { get; set; }
++        public int LogicalYcdDictionaryFamilyExactMatches { get; set; }
++        public bool LogicalYcdDictionaryFamilyScanTruncated { get; set; }
++        public int LogicalYcdDictionaryFamilyErrors { get; set; }
++        public bool LogicalYcdDictionaryResolvedByFamilyScan { get; set; }
+         public int LogicalYcdDictionaryEntriesTotal { get; set; }
+         public int LogicalYcdDictionaryFilesScanned { get; set; }
+         public long LogicalYcdDictionaryBytesScanned { get; set; }
+diff -ruN v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/HOTFIX_v0.7.15_LOGICAL_YCD_FAMILY_SCAN.txt v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/HOTFIX_v0.7.15_LOGICAL_YCD_FAMILY_SCAN.txt
+--- v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/HOTFIX_v0.7.15_LOGICAL_YCD_FAMILY_SCAN.txt	1970-01-01 00:00:00.000000000 +0000
++++ v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/HOTFIX_v0.7.15_LOGICAL_YCD_FAMILY_SCAN.txt	2026-09-18 00:39:25.636575801 +0000
+@@ -0,0 +1,14 @@
++CTB Creature Bridge v0.7.15-alpha
++
++Verified v0.7.14 result:
++- build/preflight succeeded
++- MovementClipSet fwClipSet entry 28062 exact
++- DictionaryId 0x322DBB3B exact
++- logical YCD raw scan: 12,000 / 36,296 entries, 1,234,638,784 bytes, rawHits=0, truncated=YES
++
++Change:
++1. Semantically load the complete clip_creatures_mammal YCD family (up to 5,000 entries) and compare loaded Clips.Name/NameHash/DictionaryHash/Hash identity directly to 0x322DBB3B.
++2. A unique non-truncated family match can resolve the physical YCD.
++3. If no family match exists, scan up to 40,000 YCDs / 8 GiB for the raw hash, covering the current 36,296 YCD set.
++4. Use Span.IndexOf for faster raw 4-byte pattern search.
++5. Bake gate semantics are unchanged.
+diff -ruN v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/README.txt v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/README.txt
+--- v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/README.txt	2026-09-18 00:40:28.749970849 +0000
++++ v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/README.txt	2026-09-18 00:40:16.069752011 +0000
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.14-alpha
++CTB Creature Bridge Engine Build Kit v0.7.15-alpha
+ 
+ BUILD
+ 1. Double-click BUILD_ENGINE.bat.
+@@ -44,3 +44,6 @@
+ v0.7.13-alpha follows the verified v0.7.12 Golden Deer preflight. v0.7.12 resolved Ped MovementClipSet 0xBB22CDED to exact CLIP_SETS entry 28062 and exposed DictionaryId 0x322DBB3B, but that DictionaryId is not a physical YCD file hash. v0.7.13 therefore probes streamed YCDs for the logical clip-dictionary identity stored inside each YCD, using a raw-hash prefilter plus the loaded clip dictionary Name/NameHash/Hash identity. A complete unique match becomes the authoritative movement YCD; ambiguous or truncated scans remain diagnostic. If a unique authoritative movement YCD is found, its clips/animation dictionaries are hydrated into ranking before the existing bake gate is evaluated. The production gate remains conservative and only opens when the selected decoded locomotion candidate comes from that exact authoritative YCD.
+ 
+ v0.7.14-alpha is a compile-only hotfix over v0.7.13-alpha. It fixes CS0103 in ResolveYcdByLogicalClipDictionaryHash: the new method attempted to call ReadUInt32LE/ReadUInt32BE helpers that were scoped as local functions inside a different probe method. The logical-YCD raw hash prefilter now performs the same LE/BE uint decode inline. No v0.7.13 resolver semantics or bake gates changed.
++
++
++v0.7.15-alpha follows the verified v0.7.14 preflight. v0.7.14 scanned 12,000 / 36,296 streamed YCDs (1.23 GiB) for raw hash 0x322DBB3B and found zero raw hits, but the scan was truncated. v0.7.15 adds a complete semantic scan of the verified clip_creatures_mammal YCD family before the raw scan, because a YCD logical clip-dictionary name can be stored as a string and therefore need not expose its Jenkins hash as four raw bytes. A unique complete internal-name/hash match in that family can resolve the movement YCD. If no family match exists, the raw scan budget is expanded to 40,000 YCDs / 8 GiB so the raw-hash hypothesis is tested across the full current 36,296-entry set. Production bake gating remains unchanged.
+diff -ruN v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/VERSION.txt v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/VERSION.txt
+--- v0714_orig/CTB-CreatureBridge-EngineBuild-v0.7.14-alpha/VERSION.txt	2026-09-18 00:40:28.749551116 +0000
++++ v0715_stage/CTB-CreatureBridge-EngineBuild-v0.7.15-alpha/VERSION.txt	2026-09-18 00:39:25.635829004 +0000
+@@ -1 +1 @@
+-v0.7.14-alpha
++v0.7.15-alpha
