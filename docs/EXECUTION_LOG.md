@@ -595,3 +595,26 @@ Build kit SHA-256: `85b1d94a939238b84446d43c98e9d8f85029dcd2fd1718a0a2a06152211c
 Source patch SHA-256: `1c125dd8c5ef4d17a382dca11cfc22089cf87123f82511fc30d260215e8b6d30`
 
 Snapshot: `snapshots/v0.7.26-alpha/README.md`.
+
+
+---
+
+## v0.7.26-alpha — compile failed / no preflight
+
+- Local CodeX build failed in `CodeX.Games.CreatureBridge` with two `CS0103` errors at the new manifest writer.
+- Cause: `AnimLeaf` was a local function inside `ProbeAuthoritativeGaitMegaContainer` and was referenced from `WriteAuthoritativeGaitRsc7BakeManifest`.
+- No preflight executed; v0.7.25 remains the latest verified runtime evidence.
+- `net7.0-windows` EOL messages were warnings, not the compile blocker.
+
+Detailed evidence: `docs/checkpoints/V0.7.26_BUILD_RESULT.md`.
+
+## v0.7.27-alpha — compile hotfix — pending local validation
+
+- Adds class-level `NormalizeAnimationLeaf` and uses it only in the manifest writer.
+- No mapping, decode, bake-gate, geometry or skeleton logic changes.
+- `git apply --check` passed directly against full v0.7.26.
+
+Build kit SHA-256: `a468b6bf79a739586fe7c5e34850174a3f4615b36355fabfc0ed2429dd8d104b`  
+Source patch SHA-256: `543b5fa8e37a0c0bd522276894f99f4bddb1f92350c366c847d25dfb5761ff23`
+
+Snapshot: `snapshots/v0.7.27-alpha/README.md`.
