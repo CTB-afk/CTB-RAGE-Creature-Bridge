@@ -5,6 +5,36 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.21-alpha — gait FallbackId resolver — pending validation
+
+- Built from the verified v0.7.20 per-motion gait ClipSet result.
+- Follows explicit `fwClipSet.FallbackId` only when a primary gait dictionary does not resolve.
+- Resolves fallback hashes as exact CLIP_SETS keys.
+- Deep-expands fallback fwClipSets and extracts dictionary IDs plus subsequent fallback IDs.
+- Supports up to four hops with cycle protection.
+- Resolves and hydrates exact fallback YCD animation graphs.
+- Persists structured fallback evidence and counters.
+- Does not promote fallback YCDs as primary gait proof.
+- Production bake gate remains unchanged.
+
+Build kit SHA-256: `68acc1fe660bb728caff01e13c5f6da546e2aa43e7e0f8bc6659968fa27df296`  
+Source patch SHA-256: `26a17599cd20cc861caed97d745bbe9a7b9ae55a45dc6f619d224474adc65b49`
+
+Snapshot: `snapshots/v0.7.21-alpha/README.md`.
+
+## v0.7.20-alpha — authoritative per-motion gait ClipSets — verified preflight / major partial success
+
+- Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL mapping and 48/48 finite decoder.
+- Normal collection probe: `refs=32, unique=11, exactEntries=11, dictionaries=11, exactYcdLinks=8, loadedYcds=8, animationsAdded=16, errors=0`.
+- Eight exact deer idle/variation fwClipSets resolved to physical YCDs and hydrated.
+- Trot is exact at metadata level: `0x1244E7BC -> entry 2805 -> creatures_mammal@deer@normal@trot_slow -> FallbackId 0x0978B445`, but primary YCD is unresolved.
+- Canter is exact at metadata level: `0x2257611B -> entry 5229 -> creatures_mammal@deer@normal@canter_slow -> FallbackId 0xCBC5944A`, but primary YCD is unresolved.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.20_PREFLIGHT_RESULT.md`.
+
+
 ## v0.7.20-alpha — authoritative gait ClipSet -> YCD probe — pending validation
 
 - Built from the verified v0.7.19 result.
