@@ -402,3 +402,36 @@ Detailed evidence: `docs/checkpoints/V0.7.18_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `5722da5a4f6ee62cabab246b803564265411d33c302f3e883e6fc1a75b6694bd`.  
 **Source patch SHA-256:** `709a39c81a88f2d8008092820df15592f0b879cc7034d76ad84bb176c54308e2`.  
 **Snapshot:** `snapshots/v0.7.19-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.19-alpha real deer preflight
+
+**Area:** MotionSet DictionaryId metadata cross-reference  
+**Result:** **VERIFIED PREFLIGHT / HYPOTHESIS REJECTED**  
+**Evidence:** Golden Deer completed `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL mapping and 48/48 finite decoder preserved.  
+**Probe result:** `targets=3, candidates=483, files=482, bytes=134,298,561, rawHits=3, downstreamRaw=0, semanticFiles=1, semanticHits=3, downstreamSemantic=0, truncated=NO, errors=0, downstreamTypes=-`.  
+**Semantic hits:** entry 289 `DictionaryIds[0]=0xD838F35A`; entry 440 `DictionaryIds[0]=0x30F6D52C`; entry 532 `DictionaryIds[0]=0x72C1DF54`. All three are source/self hits in `MOTION_SETS_FILE`.  
+**Conclusion:** MotionSet DictionaryIds have no downstream enabled-DataFile references and should not be treated as cross-DataFile resource IDs.  
+**Gate:** `ReadyForRsc7Bake=NO`.  
+**Next:** follow per-motion ClipSets present on the exact normal-deer motion records.
+
+High-signal exact gait anchors:
+- `trot -> ClipSet 0x1244E7BC -> CLIP_SETS entry 2805`
+- `canter -> ClipSet 0x2257611B -> CLIP_SETS entry 5229`
+
+Detailed evidence: `docs/checkpoints/V0.7.19_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.20-alpha source checkpoint
+
+**Area:** authoritative normal-deer per-motion ClipSet -> fwClipSet -> DictionaryId -> YCD  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** collect Item/Base/Variant ClipSets from exact `0xC780FE33 / normal` collection; require exact CLIP_SETS key links; deep-expand target fwClipSets; extract `DictionaryIds[] / Groups[].DictId / FallbackId`; resolve exact streamed YCDs; hydrate exact gait-linked clip/animation graphs.  
+**Safety:** diagnostic/hydration only; `ReadyForRsc7Bake` remains unchanged.  
+**Source validation:** C# lexer errors=0; delimiter stack balanced; patch dry-run passed; ZIP integrity passed; local .NET compiler unavailable.  
+**Build kit SHA-256:** `00c5f290253094c6a2c20c956f6b9eeb953c3cbbd7c169359c8ca3436c26a310`.  
+**Source patch SHA-256:** `8c0004977082dfe0b3b0429f3aa5f12b994c17eb70fda05cf8934281d1bb1039`.  
+**Snapshot:** `snapshots/v0.7.20-alpha/README.md`.
