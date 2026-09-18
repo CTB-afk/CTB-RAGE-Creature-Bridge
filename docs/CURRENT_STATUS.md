@@ -12,7 +12,8 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real preflight run: **v0.7.16-alpha**
 - v0.7.16 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — exact normal-deer MotionSet DictionaryId exposed; direct YAD/YCD file-hash mapping rejected**
-- Current source checkpoint: **v0.7.17-alpha — pending local validation**
+- v0.7.17 local build: **FAILED BEFORE PREFLIGHT — CS7036 helper-argument error**
+- Current source checkpoint: **v0.7.18-alpha — compile-only hotfix pending local validation**
 - Active area: **MotionSet DictionaryId -> internal RSC8 YAD dictionary identity**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
@@ -96,11 +97,17 @@ This preserves the exact MotionSet chain but rejects the assumption that `Dictio
 
 Detailed evidence: [`checkpoints/V0.7.16_PREFLIGHT_RESULT.md`](checkpoints/V0.7.16_PREFLIGHT_RESULT.md).
 
-## Current source checkpoint — v0.7.17-alpha
+## v0.7.17 local build result
+
+Status: **FAILED BEFORE PREFLIGHT**
+
+The logical MotionSet -> YAD resolver called `TryGetHashLikeUInt(dict.NameHash, out internalHash)` but the existing helper requires a third `out string text` argument. No v0.7.17 runtime/preflight result exists.
+
+## Current source checkpoint — v0.7.18-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.17 treats the MotionSet DictionaryIds as **internal/logical RSC8 animation-dictionary identities**.
+v0.7.18 preserves the v0.7.17 internal/logical YAD dictionary resolver and only fixes the compile blocker. The call is now `TryGetHashLikeUInt(dict.NameHash, out internalHash, out _)`.
 
 The new resolver:
 
@@ -116,17 +123,17 @@ The new resolver:
 
 Build kit SHA-256:
 
-`c60748bb94d7c4ac02c9976999febd5e7b6bb5bdf50ab0a8aa69bb151a5846e3`
+`2f8005ed181423305ea1371a1c8f738c68660ff74f2de6d318d4eaef4eec430f`
 
 Source patch SHA-256:
 
-`2aad33d8c751c85e1b8784446aab035627898c7c91a0cb278c0389d6c17bc011`
+`5c214e8d6b4eb81b5c402f717bad7a117acd71c58d679fdf10ab7b78662fe56c`
 
-Snapshot: `snapshots/v0.7.17-alpha/README.md`.
+Snapshot: `snapshots/v0.7.18-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.17 and run the same Golden Deer preflight.
+Build v0.7.18 and, if compilation succeeds, run the same Golden Deer preflight.
 
 Inspect:
 
