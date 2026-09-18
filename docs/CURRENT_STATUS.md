@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.22-alpha**
-- v0.7.22 result: **VERIFIED PREFLIGHT / RESOURCE-IDENTITY HYPOTHESIS REJECTED — 5 gait DictionaryIds match neither top-level/internal YCD Clips identity nor YAD Anims identity**
-- Current source checkpoint: **v0.7.23-alpha — pending local validation**
-- Active area: **authoritative gait DictionaryId -> individual RSC8 clip DictHash / motion NameHash**
+- Latest real preflight run: **v0.7.23-alpha**
+- v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
+- Current source checkpoint: **v0.7.24-alpha — pending local validation**
+- Active area: **global raw-assisted gait DictionaryId -> RSC8 clip DictHash / motion NameHash cross-reference**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -101,54 +101,52 @@ The already-resolved deer idle-variation YCDs expose a more precise semantic lay
 
 That suggests the authoritative gait DictionaryIds may identify **clip-level dictionaries**, even though they do not identify the YCD container or YAD dictionary itself.
 
-## Current source checkpoint — v0.7.23-alpha
+## v0.7.23 — verified real result
+
+The owner's local build and Golden Deer preflight completed successfully with `WEIGHT PREFLIGHT SUCCESS`.
+
+```text
+targets=5
+ycdScan=1,314/1,314
+clipsScanned=4,895
+dictMatches=0
+motionMatches=0
+loadedYcds=0
+animationsAdded=0
+truncated=NO
+errors=0
+```
+
+Conclusion: the five unresolved gait DictionaryIds do not appear as individual `Rsc8Clip.DictHash` values inside the complete `clip_creatures_mammal` YCD family.
+
+Detailed evidence: [`checkpoints/V0.7.23_PREFLIGHT_RESULT.md`](checkpoints/V0.7.23_PREFLIGHT_RESULT.md).
+
+## Current source checkpoint — v0.7.24-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.23:
+v0.7.24 performs a global raw-assisted clip-entry scan across all streamed RDR2 YCDs. It raw-prefilters all five gait DictionaryIds, loads only hit files, inspects their individual clip DictHash/NameHash values, records observed identities, and hydrates only exact semantic matches.
 
-- gathers unresolved primary/fallback gait DictionaryIds;
-- scans every YCD in the complete `clip_creatures_mammal` family;
-- inspects every individual `Rsc8Clip`;
-- exact-compares `clip.DictHash` to gait DictionaryIds;
-- derives exact normal-deer motion hashes from `motions.ymt`;
-- exact-compares `clip.NameHash` against the relevant motion hash for trot/canter/idle;
-- records physical YCD, clip type and referenced animation hashes;
-- hydrates every YCD containing an exact clip-dictionary match;
-- persists structured clip-entry evidence;
-- leaves `ReadyForRsc7Bake` unchanged.
+Upgrade ZIP SHA-256:
 
-Build kit SHA-256:
-
-`6a551eac1aecfe8504590dcca5632875533ad45e5c6b7a689d36c4539d41a4c5`
+`878febe6f126e3d9f142ff5e3e0db2dfcadeb264b6b32c61923c64a8a0da88f1`
 
 Source patch SHA-256:
 
-`ea11e0dcf4eeea0c0a0996c05b365de1be981c3e53f31c6efb6c4b3f89ca11cd`
+`225905c3b85695e47b0b988f837651977d096d23ae1ce62841d050038e208984`
 
-Snapshot: `snapshots/v0.7.23-alpha/README.md`.
+Production `ReadyForRsc7Bake` remains unchanged.
 
 ## Immediate next test
 
-Build v0.7.23 and run the same Golden Deer preflight.
+Apply the v0.7.24 upgrade to a copy of the v0.7.23 build kit, compile against the owner's local CodeX tree, then run the same Golden Deer preflight.
 
 Inspect:
 
 ```text
-[RDR-ANIM] Authoritative gait clip-entry probe:
-[RDR-ANIM] authoritative-gait-clip-entry-target
-[RDR-ANIM] authoritative-gait-clip-entry-match
-[RDR-ANIM] authoritative-gait-clip-entry-ycd
-[RDR-ANIM] Authoritative gait clip-entry result:
+[RDR-ANIM] Global authoritative gait clip-entry probe:
+[RDR-ANIM] global-gait-clip-entry-rawhit
+[RDR-ANIM] global-gait-clip-entry-match
+[RDR-ANIM] Global authoritative gait clip-entry result:
 [RDR-ANIM] Summary:
 ```
-
-Highest-value result:
-
-```text
-dict=creatures_mammal@deer@normal@trot
-clip=trot
-motionMatch=YES
-```
-
-or the equivalent canter pair. That would connect exact deer gait metadata to a physical YCD clip entry and its referenced animation hashes. It would still require exact animation/decode validation before opening the production bake gate.
