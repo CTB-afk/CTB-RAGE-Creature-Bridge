@@ -10,11 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.16-alpha**
-- v0.7.16 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — exact normal-deer MotionSet DictionaryId exposed; direct YAD/YCD file-hash mapping rejected**
-- v0.7.17 local build: **FAILED BEFORE PREFLIGHT — CS7036 helper-argument error**
-- Current source checkpoint: **v0.7.18-alpha — compile-only hotfix pending local validation**
-- Active area: **MotionSet DictionaryId -> internal RSC8 YAD dictionary identity**
+- Latest real preflight run: **v0.7.18-alpha**
+- v0.7.18 result: **VERIFIED PREFLIGHT / HYPOTHESIS REJECTED — MotionSet DictionaryIds do not match streamed YAD internal Anims.NameHash**
+- Current source checkpoint: **v0.7.19-alpha — pending local validation**
+- Active area: **MotionSet DictionaryId metadata cross-reference**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -44,7 +43,6 @@ The selected `tree_rub@walk_exit` animation remains decoder-valid but heuristic.
 
 ```text
 DEER TASK_LOCO
-  deer=0x31E50E10
   selector=normal
   CollectionIdentifier=0xC780FE33
     -> motions.ymt entry 1277 exact=YES
@@ -53,99 +51,103 @@ DEER TASK_LOCO
     -> DictionaryIds[0]=0x30F6D52C
 ```
 
-## v0.7.16 — verified real result
+Other exact MotionSet DictionaryIds observed:
+
+```text
+injured  -> 0xD838F35A
+alternate -> 0x72C1DF54
+```
+
+## v0.7.18 — verified real result
 
 The Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
 
-The exact MotionSet probe produced:
+The logical MotionSet -> YAD internal dictionary scan covered the complete current YAD set:
 
 ```text
-normal:
-  collection=0xC780FE33
-  MotionSet=0x97F5DD77
-  MOTION_SETS entry=440
-  DictionaryId=0x30F6D52C
-  direct YAD=NO
-  direct YCD=NO
+targets=3
+totalYad=12,996
+scanned=12,996 / 12,996
+budget=50,000
 
-injured:
-  MotionSet=0x664E766C
-  entry=289
-  DictionaryId=0xD838F35A
-  direct YAD/YCD=NO
+0x30F6D52C -> matches=0
+0xD838F35A -> matches=0
+0x72C1DF54 -> matches=0
 
-alternate:
-  MotionSet=0xB4E7F076
-  entry=532
-  DictionaryId=0x72C1DF54
-  direct YAD/YCD=NO
+truncated=NO
+errors=0
 ```
 
-Final probe:
+Final MotionSet state:
 
 ```text
 links=4
 entries=3
-dictionaryReferences=3
+dictionaries=3
 exactYads=0
 loadedYads=0
 animationsAdded=0
+yadScan=12,996/12,996
+yadMatches=0
+yadTruncated=NO
 errors=0
 ```
 
-This preserves the exact MotionSet chain but rejects the assumption that `DictionaryIds[]` equal physical YAD/YCD stream hashes.
+Therefore the interpretation
 
-Detailed evidence: [`checkpoints/V0.7.16_PREFLIGHT_RESULT.md`](checkpoints/V0.7.16_PREFLIGHT_RESULT.md).
+```text
+MOTION_SETS DictionaryId == YadFile.Anims.NameHash
+```
 
-## v0.7.17 local build result
+is rejected by a complete non-truncated scan.
 
-Status: **FAILED BEFORE PREFLIGHT**
+Detailed evidence: [`checkpoints/V0.7.18_PREFLIGHT_RESULT.md`](checkpoints/V0.7.18_PREFLIGHT_RESULT.md).
 
-The logical MotionSet -> YAD resolver called `TryGetHashLikeUInt(dict.NameHash, out internalHash)` but the existing helper requires a third `out string text` argument. No v0.7.17 runtime/preflight result exists.
-
-## Current source checkpoint — v0.7.18-alpha
+## Current source checkpoint — v0.7.19-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.18 preserves the v0.7.17 internal/logical YAD dictionary resolver and only fixes the compile blocker. The call is now `TryGetHashLikeUInt(dict.NameHash, out internalHash, out _)`.
+v0.7.19 stops assigning another streamed-resource interpretation and instead asks the metadata graph where the exact MotionSet DictionaryIds are referenced.
 
-The new resolver:
+The new probe:
 
-- gathers unresolved authoritative MotionSet DictionaryIds;
-- enumerates streamed YADs with a 50,000-entry budget;
-- loads each `YadFile` and reads `Anims.NameHash`;
-- exact-compares that internal dictionary identity to `0x30F6D52C`, `0xD838F35A`, `0x72C1DF54`, etc.;
-- records every physical YAD match;
-- promotes a target only if the scan is complete and exactly one YAD matches;
-- hydrates a unique YAD into animation ranking as `authoritative-motion-set-yad-internal`;
-- logs up to 24 animation names from a promoted authoritative YAD;
+- collects authoritative MotionSet DictionaryIds;
+- enumerates every enabled RDR2 DataFile;
+- raw-scans for exact uint hashes;
+- marks MOTION_SETS occurrences as self/source evidence;
+- records exact downstream references in any other DataFile;
+- DataBag-decodes only raw-hit files;
+- reports exact semantic entry index, entry key and matching field paths;
+- summarizes downstream DataFile types;
 - keeps `ReadyForRsc7Bake` unchanged.
 
 Build kit SHA-256:
 
-`2f8005ed181423305ea1371a1c8f738c68660ff74f2de6d318d4eaef4eec430f`
+`5722da5a4f6ee62cabab246b803564265411d33c302f3e883e6fc1a75b6694bd`
 
 Source patch SHA-256:
 
-`5c214e8d6b4eb81b5c402f717bad7a117acd71c58d679fdf10ab7b78662fe56c`
+`709a39c81a88f2d8008092820df15592f0b879cc7034d76ad84bb176c54308e2`
 
-Snapshot: `snapshots/v0.7.18-alpha/README.md`.
+Snapshot: `snapshots/v0.7.19-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.18 and, if compilation succeeds, run the same Golden Deer preflight.
+Build v0.7.19 and run the same Golden Deer preflight.
 
 Inspect:
 
 ```text
-[RDR-ANIM] Logical motion YAD scan:
-[RDR-ANIM] logical-motion-yad-match
-[RDR-ANIM] logical-motion-yad-target
-[RDR-ANIM] authoritative-motion-yad
-[RDR-ANIM] authoritative-motion-yad-animation
-[RDR-ANIM] Logical motion YAD result:
-[RDR-ANIM] Authoritative motion-set result:
+[RDR-ANIM] Motion dictionary metadata probe:
+[RDR-ANIM] motion-dict-meta-target
+[RDR-ANIM] motion-dict-meta-hit
+[RDR-ANIM] motion-dict-meta-semantic
+[RDR-ANIM] Motion dictionary metadata result:
 [RDR-ANIM] Summary:
 ```
 
-The strongest desired result is a **unique, complete internal YAD dictionary match for `0x30F6D52C`**. If found, the next checkpoint will map the normal-deer motion definitions (walk/trot/canter/gallop) to exact animations inside that authoritative YAD before any production RSC7 bake.
+Decision rule:
+
+- **downstreamSemantic > 0**: follow that exact DataFile / entry / field relationship next;
+- **downstreamRaw > 0 but downstreamSemantic = 0**: inspect the raw-hit resource with a more targeted decoder;
+- **no downstream hits at all**: the DictionaryIds are likely local selectors/indices rather than cross-DataFile resource identities, and the next step should derive motion animation mapping from the normal collection's per-motion records instead.
