@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.34-alpha**
+- Latest real preflight run: **v0.7.35-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **v0.7.35-alpha — pending local compile/preflight + Story Mode runtime proof**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**
-- Active area: **authoritative RDR2 runtime GET_PED_BONE_INDEX bridge for the 150 animation BoneIds**n animation BoneId -> exact bone-name semantic bridge**nimation-rig skeleton namespace census**ngBlock/BoneTags index-permutation proof for 150-entry animation rotation namespace**ntry RSC8 animation rotation namespace -> skeleton remap table proof**nal seed RSC8 BonesMap -> canonical animation BoneId proof**nimation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
+- Current source checkpoint: **v0.7.35-alpha — local preflight verified; Story Mode runtime proof pending**nding local compile/preflight + Story Mode runtime proof**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**
+- Active area: **live RDR2 GET_PED_BONE_INDEX result for the 150 animation BoneIds**ntime GET_PED_BONE_INDEX bridge for the 150 animation BoneIds**n animation BoneId -> exact bone-name semantic bridge**nimation-rig skeleton namespace census**ngBlock/BoneTags index-permutation proof for 150-entry animation rotation namespace**ntry RSC8 animation rotation namespace -> skeleton remap table proof**nal seed RSC8 BonesMap -> canonical animation BoneId proof**nimation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -478,3 +478,16 @@ Build ZIP SHA-256: `b56f1abba256ba390d3890065ef8247c13cdc8c22d31c56bc88b0f4ead7a
 Patch SHA-256: `43a3a39258b895fb2ce3abcc6cb9ce7f40d96dfd9b5fc1af42f43fdd26f24303`
 
 Snapshot: `snapshots/v0.7.35-alpha/README.md`.
+
+
+---
+
+## v0.7.35-alpha — runtime probe package — verified preflight
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Generated the Story Mode runtime probe package for all 150 canonical rotation BoneIds.
+- Embedded anchors: 46; alternates: 104.
+- Runtime execution has not yet been performed.
+- Production bake remains blocked until the returned RDR2 bone-index JSON is reviewed.
+
+Detailed evidence: `docs/checkpoints/V0.7.35_PREFLIGHT_RESULT.md`.
