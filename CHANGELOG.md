@@ -537,3 +537,19 @@ Detailed evidence: `docs/checkpoints/V0.7.0_PREFLIGHT_RESULT.md`.
 ## v0.2.x–v0.4.2 — foundation
 
 - Archive scanning, seed selection, skeleton comparison and initial geometry/weight preflight workflow.
+
+---
+
+## v0.7.25-alpha — authoritative gait mega-container proof — pending local validation
+
+- Verified v0.7.24 local preflight completed the full 36,296-YCD scan with `dictMatches=94`, `motionMatches=2`, `truncated=NO`, `errors=0`.
+- All five unresolved normal-deer gait DictionaryIds are real clip `DictHash` values inside `mega_gen@creatures_mammal@deer@normal@2` (file hash `0x3824D005`).
+- Exact idle mapping: `0x322DBB3B -> idle.clip (0x71C21326) -> zzz_fast_mammal_q5@deer@0_0 / 0_1`.
+- v0.7.25 requires one unique complete mega resource, canonicalizes idle/move clips, resolves every AnimationHash from the same resource and finite-decodes every canonical animation reference.
+- Production `ReadyForRsc7Bake` remains unchanged.
+
+Build kit SHA-256: `2c83dfab76e8b11b158717517ccb6495b857bdb49e2273441200071c55756b27`  
+Source patch SHA-256: `ee4f341e72ac9a27d69ed6ecd6deb1ffb15c4723e5179488a38db0c8ec240387`
+
+Detailed v0.7.24 evidence: `docs/checkpoints/V0.7.24_PREFLIGHT_RESULT.md`.  
+Snapshot: `snapshots/v0.7.25-alpha/README.md`.
