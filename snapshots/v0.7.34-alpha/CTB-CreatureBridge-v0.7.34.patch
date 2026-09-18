@@ -1,0 +1,529 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index 24f71a9..e18e039 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.33
++title CTB Creature Bridge - CodeX Engine Builder v0.7.34
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.33
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.34
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index 5151c9b..ec8b41a 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -321,6 +321,10 @@ internal static class Program
+                                                 $"rigCensus={(animReport.Rsc8AnimationRigCensusWritten ? "YES" : "NO")}; " +
+                                                 $"rigBest={animReport.Rsc8AnimationRigBestRotationMatches:N0}/{animReport.Rsc8MappingNamespaceRotationIds:N0}; " +
+                                                 $"rigPerfect={animReport.Rsc8AnimationRigPerfectCandidates:N0}; " +
++                                                $"nameCensus={(animReport.Rsc8AnimationBoneNameCensusWritten ? "YES" : "NO")}; " +
++                                                $"nameAnchors={animReport.Rsc8AnimationBoneNameAnchorExactMatches:N0}/{animReport.Rsc8AnimationBoneNameAnchorTotal:N0}; " +
++                                                $"nameAltLinks={animReport.Rsc8AnimationBoneNameUniqueAlternateLinks:N0}/{animReport.Rsc8AnimationBoneNameAlternateTotal:N0}; " +
++                                                $"nameCollisions={animReport.Rsc8AnimationBoneNameCollisionTargets:N0}; " +
+                                                 "production RSC7 bake stays blocked.");
+                                         }
+                                         else if (animReport.LocomotionCandidateReady)
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index f0db476..09cb11d 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -458,6 +458,16 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 seedRuntimeSkeleton,
+                 log);
+ 
++            // v0.7.34: no standalone YFT skeleton owns the 150-entry animation namespace.
++            // Build semantic evidence for each animation BoneId from every real RDR2 YFT
++            // skeleton where that tag does occur, then bridge exact bone names back to the
++            // 150-bone deer seed skeleton. Calibration is measured against the 46 known anchors.
++            WriteRsc8AnimationBoneNameCensus(
++                manager,
++                report,
++                seedRuntimeSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -471,7 +481,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.33 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
++                    "v0.7.34 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+             if (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative)
+@@ -535,6 +545,10 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"rigSkeletons={report.Rsc8AnimationRigSkeletonsLoaded:N0}, " +
+                 $"rigBest={report.Rsc8AnimationRigBestRotationMatches:N0}/{report.Rsc8MappingNamespaceRotationIds:N0}, " +
+                 $"rigPerfect={report.Rsc8AnimationRigPerfectCandidates:N0}, " +
++                $"nameCensus={(report.Rsc8AnimationBoneNameCensusWritten ? "YES" : "NO")}, " +
++                $"nameAnchors={report.Rsc8AnimationBoneNameAnchorExactMatches:N0}/{report.Rsc8AnimationBoneNameAnchorTotal:N0}, " +
++                $"nameAltLinks={report.Rsc8AnimationBoneNameUniqueAlternateLinks:N0}/{report.Rsc8AnimationBoneNameAlternateTotal:N0}, " +
++                $"nameCollisions={report.Rsc8AnimationBoneNameCollisionTargets:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -7977,6 +7991,366 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++        private static void WriteRsc8AnimationBoneNameCensus(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport report,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Action<string> log)
++        {
++            if (manager == null || report == null || seedRuntimeSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten ||
++                report.Rsc8MappingNamespaceRotationIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var probePath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-animation-bone-name-census.json"
++                    : outputPath + ".rsc8-animation-bone-name-census.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation?.BoneIds.Items?.Length ?? 0)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++
++                var bodyIds = bodyEntry?.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++                var rotationIds = bodyIds
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .OrderBy(x => x)
++                    .ToList();
++                var rotationSet = rotationIds.ToHashSet();
++                if (rotationSet.Count == 0)
++                    throw new InvalidOperationException("Canonical body rotation namespace is empty.");
++
++                var seedBones = (seedRuntimeSkeleton.Bones ?? Array.Empty<Bone>())
++                    .OfType<Rsc8SkeletonBone>()
++                    .OrderBy(x => x.Index)
++                    .ToList();
++                var seedMap = seedRuntimeSkeleton.BonesMap ?? new Dictionary<ushort, Rsc8SkeletonBone>();
++                var seedTagSet = seedMap.Keys.ToHashSet();
++                var anchorSet = rotationSet.Where(seedTagSet.Contains).ToHashSet();
++                var alternateSet = rotationSet.Where(x => !seedTagSet.Contains(x)).ToHashSet();
++                var seedOnlyBones = seedBones.Where(x => !rotationSet.Contains(x.Tag)).ToList();
++
++                var seedByName = seedOnlyBones
++                    .Where(x => !string.IsNullOrWhiteSpace(x.Name))
++                    .GroupBy(x => x.Name.Trim(), StringComparer.OrdinalIgnoreCase)
++                    .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
++
++                var allSeedByName = seedBones
++                    .Where(x => !string.IsNullOrWhiteSpace(x.Name))
++                    .GroupBy(x => x.Name.Trim(), StringComparer.OrdinalIgnoreCase)
++                    .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
++
++                var nameCounts = new Dictionary<ushort, Dictionary<string, int>>();
++                var parentNameCounts = new Dictionary<ushort, Dictionary<string, int>>();
++                var skeletonCounts = new Dictionary<ushort, int>();
++                var pathSamples = new Dictionary<ushort, List<string>>();
++
++                void AddCount(Dictionary<ushort, Dictionary<string, int>> table, ushort id, string value)
++                {
++                    value = string.IsNullOrWhiteSpace(value) ? "<null>" : value.Trim();
++                    if (!table.TryGetValue(id, out var map))
++                    {
++                        map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
++                        table[id] = map;
++                    }
++                    map[value] = map.TryGetValue(value, out var count) ? count + 1 : 1;
++                }
++
++                void AddPath(ushort id, string path)
++                {
++                    if (!pathSamples.TryGetValue(id, out var list))
++                    {
++                        list = new List<string>();
++                        pathSamples[id] = list;
++                    }
++                    if (list.Count < 12 && !list.Contains(path, StringComparer.OrdinalIgnoreCase))
++                        list.Add(path);
++                }
++
++                var entries = manager.EntryDict.Values
++                    .OfType<GameArchiveFileInfo>()
++                    .Where(x =>
++                    {
++                        var name = x.Name ?? Path.GetFileName(x.Path ?? string.Empty);
++                        return !string.IsNullOrWhiteSpace(name) &&
++                               name.EndsWith(".yft", StringComparison.OrdinalIgnoreCase) &&
++                               !string.IsNullOrWhiteSpace(x.Path);
++                    })
++                    .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .Select(g => g.First())
++                    .OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                report.Rsc8AnimationBoneNameCensusPath = probePath;
++                report.Rsc8AnimationBoneNameYftEntriesTotal = entries.Count;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 animation BoneId name census: yftTotal={entries.Count:N0}, " +
++                    $"rotationIds={rotationSet.Count:N0}, anchors={anchorSet.Count:N0}, alternates={alternateSet.Count:N0}");
++
++                foreach (var entry in entries)
++                {
++                    try
++                    {
++                        var pack = manager.LoadPiecePack(entry, null, false);
++                        var skeleton = pack?.Piece?.Skeleton as Rsc8Skeleton;
++                        if (skeleton?.BonesMap == null || skeleton.BonesMap.Count == 0) continue;
++
++                        report.Rsc8AnimationBoneNameSkeletonsLoaded++;
++                        var foundThisSkeleton = new HashSet<ushort>();
++
++                        foreach (var pair in skeleton.BonesMap)
++                        {
++                            var id = pair.Key;
++                            if (!rotationSet.Contains(id)) continue;
++                            var bone = pair.Value;
++                            var name = bone?.Name;
++                            var parentName = (bone?.Parent as Rsc8SkeletonBone)?.Name;
++
++                            AddCount(nameCounts, id, name);
++                            AddCount(parentNameCounts, id, parentName);
++                            AddPath(id, entry.Path);
++
++                            if (foundThisSkeleton.Add(id))
++                                skeletonCounts[id] = skeletonCounts.TryGetValue(id, out var count) ? count + 1 : 1;
++                        }
++                    }
++                    catch (Exception ex)
++                    {
++                        report.Rsc8AnimationBoneNameErrors++;
++                        if (report.Rsc8AnimationBoneNameErrors <= 20)
++                            log?.Invoke($"[RDR-ANIM] bone-name-census-error path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                    }
++                }
++
++                var anchorExact = 0;
++                var anchorObserved = 0;
++                foreach (var id in anchorSet)
++                {
++                    if (!nameCounts.TryGetValue(id, out var names) || names.Count == 0) continue;
++                    anchorObserved++;
++                    if (seedMap.TryGetValue(id, out var seedBone) &&
++                        seedBone != null &&
++                        !string.IsNullOrWhiteSpace(seedBone.Name) &&
++                        names.Keys.Any(x => string.Equals(x, seedBone.Name, StringComparison.OrdinalIgnoreCase)))
++                    {
++                        anchorExact++;
++                    }
++                }
++
++                var evidenceRows = new List<object>();
++                var alternateLinks = new Dictionary<ushort, Rsc8SkeletonBone>();
++                var ambiguousAlternateIds = new HashSet<ushort>();
++
++                foreach (var id in rotationIds)
++                {
++                    nameCounts.TryGetValue(id, out var names);
++                    parentNameCounts.TryGetValue(id, out var parentNames);
++                    names ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
++                    parentNames ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
++
++                    var orderedNames = names
++                        .OrderByDescending(x => x.Value)
++                        .ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
++                        .ToList();
++
++                    var exactSeedCandidates = new Dictionary<int, Rsc8SkeletonBone>();
++                    if (alternateSet.Contains(id))
++                    {
++                        foreach (var name in orderedNames.Select(x => x.Key).Where(x => x != "<null>"))
++                        {
++                            if (!seedByName.TryGetValue(name, out var candidates)) continue;
++                            foreach (var candidate in candidates)
++                                exactSeedCandidates[candidate.Index] = candidate;
++                        }
++
++                        if (exactSeedCandidates.Count == 1)
++                            alternateLinks[id] = exactSeedCandidates.Values.Single();
++                        else if (exactSeedCandidates.Count > 1)
++                            ambiguousAlternateIds.Add(id);
++                    }
++
++                    Rsc8SkeletonBone directSeed = null;
++                    if (anchorSet.Contains(id))
++                        seedMap.TryGetValue(id, out directSeed);
++
++                    evidenceRows.Add(new
++                    {
++                        BoneId = $"0x{id:X4}",
++                        Kind = anchorSet.Contains(id) ? "anchor" : "alternate",
++                        SkeletonOccurrences = skeletonCounts.TryGetValue(id, out var skelCount) ? skelCount : 0,
++                        Names = orderedNames.Select(x => new { Name = x.Key, Count = x.Value }).Take(24).ToList(),
++                        ParentNames = parentNames
++                            .OrderByDescending(x => x.Value)
++                            .ThenBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
++                            .Select(x => new { Name = x.Key, Count = x.Value })
++                            .Take(16).ToList(),
++                        DirectSeed = directSeed == null ? null : new
++                        {
++                            directSeed.Index,
++                            Tag = $"0x{directSeed.Tag:X4}",
++                            directSeed.Name,
++                        },
++                        ExactSeedNameCandidates = exactSeedCandidates.Values
++                            .OrderBy(x => x.Index)
++                            .Select(x => new
++                            {
++                                x.Index,
++                                Tag = $"0x{x.Tag:X4}",
++                                x.Name,
++                                x.ParentIndex,
++                            }).ToList(),
++                        UniqueExactNameLink = alternateLinks.TryGetValue(id, out var linked) ? new
++                        {
++                            linked.Index,
++                            Tag = $"0x{linked.Tag:X4}",
++                            linked.Name,
++                            linked.ParentIndex,
++                        } : null,
++                        PathSamples = pathSamples.TryGetValue(id, out var paths) ? paths : new List<string>(),
++                    });
++                }
++
++                var collisionGroups = alternateLinks
++                    .GroupBy(x => x.Value.Index)
++                    .Where(g => g.Count() > 1)
++                    .ToList();
++                var collisionTargets = collisionGroups.Count;
++                var collidingIds = collisionGroups
++                    .SelectMany(g => g.Select(x => x.Key))
++                    .ToHashSet();
++
++                var uniqueBijectionLinks = alternateLinks
++                    .Where(x => !collidingIds.Contains(x.Key))
++                    .ToDictionary(x => x.Key, x => x.Value);
++
++                report.Rsc8AnimationBoneNameAnchorTotal = anchorSet.Count;
++                report.Rsc8AnimationBoneNameAnchorObserved = anchorObserved;
++                report.Rsc8AnimationBoneNameAnchorExactMatches = anchorExact;
++                report.Rsc8AnimationBoneNameAlternateTotal = alternateSet.Count;
++                report.Rsc8AnimationBoneNameAlternateObserved = alternateSet.Count(id => nameCounts.ContainsKey(id));
++                report.Rsc8AnimationBoneNameExactAlternateLinks = alternateLinks.Count;
++                report.Rsc8AnimationBoneNameUniqueAlternateLinks = uniqueBijectionLinks.Count;
++                report.Rsc8AnimationBoneNameAmbiguousAlternateIds = ambiguousAlternateIds.Count;
++                report.Rsc8AnimationBoneNameCollisionTargets = collisionTargets;
++                report.Rsc8AnimationBoneNameRemainingAlternateIds = alternateSet.Count - uniqueBijectionLinks.Count;
++                report.Rsc8AnimationBoneNameCensusWritten = true;
++
++                var probe = new
++                {
++                    Format = "CTB-RSC8-ANIMATION-BONE-NAME-CENSUS-v1",
++                    report.PedName,
++                    BodyAnimation = bodyEntry?.Name,
++                    BodySignature = bodyEntry != null ? $"0x{bodyEntry.Signature:X8}" : null,
++                    RotationNamespace = new
++                    {
++                        Total = rotationSet.Count,
++                        Anchors = anchorSet.Count,
++                        Alternates = alternateSet.Count,
++                    },
++                    Scan = new
++                    {
++                        YftEntriesTotal = entries.Count,
++                        SkeletonsLoaded = report.Rsc8AnimationBoneNameSkeletonsLoaded,
++                        Errors = report.Rsc8AnimationBoneNameErrors,
++                    },
++                    Calibration = new
++                    {
++                        AnchorTotal = anchorSet.Count,
++                        AnchorObserved = anchorObserved,
++                        AnchorExactNameMatches = anchorExact,
++                    },
++                    AlternateNameBridge = new
++                    {
++                        AlternateTotal = alternateSet.Count,
++                        AlternateObserved = report.Rsc8AnimationBoneNameAlternateObserved,
++                        ExactAlternateLinks = alternateLinks.Count,
++                        UniqueBijectionLinks = uniqueBijectionLinks.Count,
++                        AmbiguousAlternateIds = ambiguousAlternateIds.Count,
++                        CollisionTargets = collisionTargets,
++                        RemainingAlternateIds = report.Rsc8AnimationBoneNameRemainingAlternateIds,
++                        CompleteBijectionCandidate =
++                            uniqueBijectionLinks.Count == alternateSet.Count &&
++                            collisionTargets == 0 &&
++                            ambiguousAlternateIds.Count == 0,
++                    },
++                    UniqueLinkMap = uniqueBijectionLinks
++                        .OrderBy(x => x.Key)
++                        .Select(x => new
++                        {
++                            AnimationBoneId = $"0x{x.Key:X4}",
++                            SeedIndex = x.Value.Index,
++                            SeedTag = $"0x{x.Value.Tag:X4}",
++                            SeedName = x.Value.Name,
++                            SeedParentIndex = x.Value.ParentIndex,
++                        }).ToList(),
++                    Evidence = evidenceRows,
++                    Note = "Diagnostic only. Exact name evidence is calibrated against the 46 known native-tag anchors. Alternate IDs are linked only by exact case-insensitive bone-name equality to a unique seed-only deer bone; no fuzzy or positional mapping is promoted in v0.7.34.",
++                };
++
++                File.WriteAllText(
++                    probePath,
++                    JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 animation BoneId name census result: skeletons={report.Rsc8AnimationBoneNameSkeletonsLoaded:N0}/{entries.Count:N0}, " +
++                    $"anchors={anchorExact:N0}/{anchorSet.Count:N0} exact ({anchorObserved:N0} observed), " +
++                    $"alternatesObserved={report.Rsc8AnimationBoneNameAlternateObserved:N0}/{alternateSet.Count:N0}, " +
++                    $"exactLinks={alternateLinks.Count:N0}, uniqueLinks={uniqueBijectionLinks.Count:N0}/{alternateSet.Count:N0}, " +
++                    $"ambiguous={ambiguousAlternateIds.Count:N0}, collisions={collisionTargets:N0}, " +
++                    $"remaining={report.Rsc8AnimationBoneNameRemainingAlternateIds:N0}, errors={report.Rsc8AnimationBoneNameErrors:N0}");
++
++                foreach (var link in uniqueBijectionLinks.OrderBy(x => x.Key).Take(24))
++                {
++                    log?.Invoke(
++                        $"[RDR-ANIM] bone-name-link anim=0x{link.Key:X4} -> seedIndex={link.Value.Index:N0} " +
++                        $"seedTag=0x{link.Value.Tag:X4} name={link.Value.Name}");
++                }
++
++                log?.Invoke($"[RDR-ANIM] RSC8 ANIMATION BONE NAME CENSUS REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc8AnimationBoneNameCensusWritten = false;
++                report.Rsc8AnimationBoneNameErrors++;
++                report.Rsc8AnimationBoneNameError = ex.Message;
++                log?.Invoke($"[RDR-ANIM] RSC8 ANIMATION BONE NAME CENSUS ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
++
+         private static void WriteAuthoritativeGaitRsc7BakeManifest(
+             Rdr2AnimationDiscoveryReport report,
+             Action<string> log)
+@@ -8204,6 +8578,25 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                         report.Rsc8AnimationRigErrors,
+                         report.Rsc8AnimationRigError,
+                     },
++                    AnimationBoneNameCensus = new
++                    {
++                        report.Rsc8AnimationBoneNameCensusPath,
++                        report.Rsc8AnimationBoneNameCensusWritten,
++                        report.Rsc8AnimationBoneNameYftEntriesTotal,
++                        report.Rsc8AnimationBoneNameSkeletonsLoaded,
++                        report.Rsc8AnimationBoneNameAnchorTotal,
++                        report.Rsc8AnimationBoneNameAnchorObserved,
++                        report.Rsc8AnimationBoneNameAnchorExactMatches,
++                        report.Rsc8AnimationBoneNameAlternateTotal,
++                        report.Rsc8AnimationBoneNameAlternateObserved,
++                        report.Rsc8AnimationBoneNameExactAlternateLinks,
++                        report.Rsc8AnimationBoneNameUniqueAlternateLinks,
++                        report.Rsc8AnimationBoneNameAmbiguousAlternateIds,
++                        report.Rsc8AnimationBoneNameCollisionTargets,
++                        report.Rsc8AnimationBoneNameRemainingAlternateIds,
++                        report.Rsc8AnimationBoneNameErrors,
++                        report.Rsc8AnimationBoneNameError,
++                    },
+                     AuthoritativeGaitMega = new
+                     {
+                         FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
+@@ -10748,6 +11141,22 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public bool Rsc8AnimationRigScanTruncated { get; set; }
+         public int Rsc8AnimationRigErrors { get; set; }
+         public string Rsc8AnimationRigError { get; set; }
++        public string Rsc8AnimationBoneNameCensusPath { get; set; }
++        public bool Rsc8AnimationBoneNameCensusWritten { get; set; }
++        public int Rsc8AnimationBoneNameYftEntriesTotal { get; set; }
++        public int Rsc8AnimationBoneNameSkeletonsLoaded { get; set; }
++        public int Rsc8AnimationBoneNameAnchorTotal { get; set; }
++        public int Rsc8AnimationBoneNameAnchorObserved { get; set; }
++        public int Rsc8AnimationBoneNameAnchorExactMatches { get; set; }
++        public int Rsc8AnimationBoneNameAlternateTotal { get; set; }
++        public int Rsc8AnimationBoneNameAlternateObserved { get; set; }
++        public int Rsc8AnimationBoneNameExactAlternateLinks { get; set; }
++        public int Rsc8AnimationBoneNameUniqueAlternateLinks { get; set; }
++        public int Rsc8AnimationBoneNameAmbiguousAlternateIds { get; set; }
++        public int Rsc8AnimationBoneNameCollisionTargets { get; set; }
++        public int Rsc8AnimationBoneNameRemainingAlternateIds { get; set; }
++        public int Rsc8AnimationBoneNameErrors { get; set; }
++        public string Rsc8AnimationBoneNameError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/HOTFIX_v0.7.34_ANIMATION_BONE_NAME_CENSUS.txt b/HOTFIX_v0.7.34_ANIMATION_BONE_NAME_CENSUS.txt
+new file mode 100644
+index 0000000..6f5ad5c
+--- /dev/null
++++ b/HOTFIX_v0.7.34_ANIMATION_BONE_NAME_CENSUS.txt
+@@ -0,0 +1,11 @@
++CTB Creature Bridge v0.7.34-alpha
++
++- Follows verified v0.7.33 global YFT animation-rig skeleton census.
++- v0.7.33 found no standalone YFT skeleton matching the 150-entry animation rotation namespace (best 48/150, alt 4, perfect 0).
++- Loads real RDR2 YFT skeletons and gathers exact BoneId -> BoneName / ParentName evidence for all 150 animation IDs.
++- Calibrates semantic name evidence against the 46 known direct-tag anchors.
++- Alternate IDs link to deer seed-only bones only by exact case-insensitive bone-name equality and only when the deer target is unique.
++- Reports collisions, ambiguity, observed IDs, and unique bijection links.
++- Writes .rsc8-animation-bone-name-census.json.
++- Diagnostic only: ReadyForRsc7Bake is unchanged and no production RSC7 YCD is written.
++- No geometry, skin-weight, material, physics, or behavior changes.
+diff --git a/README.txt b/README.txt
+index c7ce4c9..bd93c94 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.33-alpha
++CTB Creature Bridge Engine Build Kit v0.7.34-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -88,3 +88,6 @@ v0.7.32-alpha follows the verified v0.7.31 mapping-namespace probe. v0.7.31 prov
+ 
+ 
+ v0.7.33-alpha follows the verified v0.7.32 mapping-structure probe. v0.7.32 proved that MappingBlock.Indices is the 150-bone parent hierarchy and DebugIndices is a debug traversal permutation; neither maps the sorted 150-entry animation rotation namespace to the model skeleton (best anchor score 1/46). v0.7.33 therefore moves outside the seed/composite skeleton structures and performs a global RDR2 YFT skeleton census. It raw-prefilters YFT resources for distinctive alternate animation IDs, loads candidate PiecePack skeletons without dependency expansion, and scores every real RSC8 BonesMap against the complete 150-entry rotation namespace. A 150/150 match would identify a strong animation-rig skeleton candidate. This checkpoint remains diagnostic-only and does not write a production RSC7 YCD.
++
++
++v0.7.34-alpha follows the verified v0.7.33 global YFT skeleton census. v0.7.33 scanned all 10,024 RDR2 YFT entries (6.225 GB raw), loaded 8,060 candidate skeletons, and found no skeleton owning the 150-entry canonical animation rotation namespace; the best real skeleton matched only 48/150 IDs and 4/104 alternate IDs. v0.7.34 therefore treats the alternate IDs as semantic tags that may occur individually across other animal rigs. It loads real YFT skeletons, gathers exact BoneId -> BoneName/ParentName evidence for all 150 animation IDs, calibrates the method against the 46 known direct-tag anchors, and links alternate IDs back to deer seed-only bones only when exact case-insensitive bone names identify one unique deer bone. No fuzzy/positional mapping is promoted, ReadyForRsc7Bake is unchanged, and no production YCD is written.
+diff --git a/VERSION.txt b/VERSION.txt
+index 08b9764..5e9ebbb 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.33-alpha
++v0.7.34-alpha
