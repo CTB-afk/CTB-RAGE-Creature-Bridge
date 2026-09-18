@@ -10,11 +10,11 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.12-alpha**
-- v0.7.12 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — exact movement fwClipSet and DictionaryId resolved; physical authoritative YCD still unresolved**
-- v0.7.13 local build: **FAILED BEFORE PREFLIGHT — CS0103 helper-scope error**
-- Current source checkpoint: **v0.7.14-alpha — compile-only hotfix pending local validation**
-- Active area: **logical clip-dictionary hash 0x322DBB3B -> physical streamed YCD**
+- Latest real preflight run: **v0.7.14-alpha**
+- v0.7.14 result: **VERIFIED PREFLIGHT / PARTIAL SUCCESS — logical YCD raw scan executes cleanly, but 12,000 / 36,296 entries is incomplete**
+- v0.7.13 result: **compile failed before preflight; fixed in v0.7.14**
+- Current source checkpoint: **v0.7.15-alpha — pending local validation**
+- Active area: **DictionaryId 0x322DBB3B -> physical streamed YCD**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -65,91 +65,85 @@ DEER TASK_LOCO
     -> MOTION_SETS entry 440 exact=YES
 ```
 
-## v0.7.12 — verified real result
-
-The local build and Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
-
-The authoritative CLIP_SETS probe now reaches entry 28,062:
+The v0.7.12 movement branch also remains exact:
 
 ```text
-entryBudget=40,000
 MovementClipSet=0xBB22CDED
-entry=28062
-key=NbzbDDA_0xBB22CDED
-semanticScalars=45
-movementEntry=YES
+  -> CLIP_SETS entry 28062 exact=YES
+  -> DictionaryIds[0]=xkRBgQA_0x322DBB3B
+  -> DictionaryHash=0x322DBB3B
+  -> physical YCD unresolved
 ```
 
-The exact fwClipSet contains:
+## v0.7.14 — verified real result
+
+The local build succeeded after the v0.7.13 compile hotfix and the Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+
+Logical YCD scan:
 
 ```text
-DictionaryIds[0] = xkRBgQA_0x322DBB3B
-DictionaryHash   = 0x322DBB3B
-StreamingPolicy  = 1
-GetupSet         = nmbs_deer_getups
+target      = 0x322DBB3B
+totalYcd    = 36,296
+entryBudget = 12,000
+scanned     = 12,000
+bytes       = 1,234,638,784
+rawHits     = 0
+loaded      = 0
+exactMatches= 0
+ambiguous   = NO
+truncated   = YES
+errors      = 0
 ```
 
-Final control result:
+This result is intentionally **inconclusive**, not a rejection:
+
+1. 24,296 YCD entries were not scanned;
+2. if the logical dictionary is stored as a string, its Jenkins hash may not occur as a literal 4-byte value in raw YCD bytes.
+
+The exact movement fwClipSet remains healthy and the final gate remains:
 
 ```text
-anchors=8
-exactEntries=8
-dictionaries=8
-exactYcdLinks=7
 movementEntry=YES
 movementYcd=NO
-errors=0
+readyForRsc7Bake=NO
 ```
 
-The seven fall/eyes/swim/tail/ear control ClipSets still resolve to exact YCDs. The only unresolved edge is movement DictionaryId `0x322DBB3B`.
+Detailed evidence: [`checkpoints/V0.7.14_PREFLIGHT_RESULT.md`](checkpoints/V0.7.14_PREFLIGHT_RESULT.md).
 
-Important: `0x322DBB3B` is also the Ped `ClipDictionaryName` hash. Direct physical YCD lookup by stream hash, file hash and file name still fails. This strongly motivates checking the YCD's **internal logical clip-dictionary identity** rather than its physical filename/hash.
-
-Detailed evidence: [`checkpoints/V0.7.12_PREFLIGHT_RESULT.md`](checkpoints/V0.7.12_PREFLIGHT_RESULT.md).
-
-## v0.7.13 local build result
-
-Status: **FAILED BEFORE PREFLIGHT**
-
-The new logical-YCD resolver called `ReadUInt32LE` / `ReadUInt32BE`, but those helpers were local functions inside a different method and therefore out of scope. No v0.7.13 runtime/preflight result exists.
-
-## Current source checkpoint — v0.7.14-alpha
+## Current source checkpoint — v0.7.15-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.14 preserves the v0.7.13 bounded logical-YCD dictionary resolver and only fixes the compile blocker. The raw hash prefilter now decodes LE/BE uint values inline inside `ResolveYcdByLogicalClipDictionaryHash`.
+v0.7.15 adds a semantic-first resolution path before the large raw scan:
 
-The intended resolver still:
-
-- enumerate physical YCD entries;
-- raw-prefilter YCD bytes for `0x322DBB3B`;
-- load only raw-hit YCDs;
-- compare internal `Clips.Name` plus reflected `NameHash / DictionaryHash / Hash`;
-- persist every exact logical dictionary match;
-- treat ambiguous or truncated scans as diagnostic only;
-- when exactly one complete match exists, promote it as the authoritative movement YCD;
-- hydrate that YCD's clips, embedded dictionaries and YAD imports before ranking;
-- retain the existing exact source-path bake gate.
+- enumerate every YCD in the verified `clip_creatures_mammal` stream family;
+- load each family YCD and inspect internal `Clips.Name / NameHash / DictionaryHash / Hash`;
+- compare the resulting identity directly to `0x322DBB3B`;
+- accept only a unique non-truncated family match;
+- if no family match exists, expand the raw scan to **40,000 entries / 8 GiB**, enough to cover the currently observed 36,296 YCD set;
+- use `Span.IndexOf` for faster LE/BE raw-hash search;
+- preserve the exact selected-source-path production bake gate.
 
 Build kit SHA-256:
 
-`232b582e2a705fe5320d87d8e33916a88d8cb649256d497e327db07b60b8160e`
+`5e5e8279e4ac7ee1a549471a3441b92a6e32ba12c51879b6113e5a86a8bf5f97`
 
 Source patch SHA-256:
 
-`58c90bedd99d628fbe4814586cfed98223b32087b6c0cfea527de08c3b216796`
+`84cf24e8d33a3600f179909bd04cc97ffb8716d696de3281bbdf6e969933d160`
 
-Snapshot: `snapshots/v0.7.14-alpha/README.md`.
+Snapshot: `snapshots/v0.7.15-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.14 and, if compilation succeeds, run the same Golden Deer preflight.
+Build v0.7.15 and run the same Golden Deer preflight.
 
 Inspect:
 
 ```text
-[RDR-ANIM] Logical YCD dictionary scan:
-[RDR-ANIM] logical-ycd-dictionary-match
+[RDR-ANIM] Logical YCD family scan:
+[RDR-ANIM] logical-ycd-family-match
+[RDR-ANIM] Logical YCD family result:
 [RDR-ANIM] Logical YCD dictionary result:
 [RDR-ANIM] authoritative-movement-ycd-hydrate
 [RDR-ANIM] Authoritative movement YCD hydration result:
@@ -159,7 +153,7 @@ Inspect:
 
 Decision rule:
 
-- **1 exact match + truncated=NO**: accept the internal dictionary -> physical YCD edge as authoritative;
-- **multiple matches**: keep bake blocked and resolve stream precedence/override semantics;
-- **0 matches**: inspect another internal YCD identity field / YAD indirection rather than guessing;
+- **family exactMatches=1 + family truncated=NO**: resolve that physical YCD and hydrate it;
+- **family exactMatches>1**: keep bake blocked and resolve precedence/override;
+- **family exactMatches=0**: let the full raw scan run and inspect whether the global scan completes;
 - only open the production bake gate if the selected decoded candidate comes from the exact authoritative movement YCD.
