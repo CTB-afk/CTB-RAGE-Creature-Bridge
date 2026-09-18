@@ -879,3 +879,31 @@ Snapshot: `snapshots/v0.7.35-alpha/README.md`.
 - Production bake remains blocked until the returned RDR2 bone-index JSON is reviewed.
 
 Detailed evidence: `docs/checkpoints/V0.7.35_PREFLIGHT_RESULT.md`.
+
+
+---
+
+## v0.7.35-alpha — Story Mode runtime BoneId proof — verified
+
+- Live `A_C_Deer_01` runtime query completed.
+- Known anchors: 46/46 exact expected composite indexes.
+- Alternate IDs resolved: 0/104.
+- All invalid sentinels returned -1.
+- All 104 alternate IDs also returned -1.
+- Direct CPed bone-tag lookup hypothesis rejected.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.35_RUNTIME_RESULT.md`.
+
+## v0.7.36-alpha — animation position-signature probe — pending local validation
+
+- Evaluates Type0/Track0 position-like channels at 3 frames.
+- Calibrates against known seed-bone positions first.
+- If calibration passes, reports static unique nearest candidates for alternate IDs.
+- No candidate is promoted to production mapping in this checkpoint.
+- No production YCD is written.
+
+Build ZIP SHA-256: `83b286bf68a890775834cc0f5845bdb6e3d430fca6aca9c3a619103a855daf55`  
+Patch SHA-256: `2d70956e8c41e24665cebe09307ad39cbe5111868d03efe233cbe616e0d0a3f6`
+
+Snapshot: `snapshots/v0.7.36-alpha/README.md`.
