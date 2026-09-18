@@ -1,0 +1,317 @@
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -377,7 +377,7 @@
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.20 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.21 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
+             }
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -3820,6 +3820,23 @@
+                 return null;
+             }
+ 
++            (int Index, string KeyText, object Entry) ResolveExactClipSetEntry(string path, uint hash)
++            {
++                if (string.IsNullOrWhiteSpace(path) || hash == 0) return (-1, null, null);
++                object clipBag = null;
++                try { clipBag = manager.GetFileDataBag(path); }
++                catch { }
++                if (clipBag == null) return (-1, null, null);
++
++                foreach (var indexed in EnumerateDataBagIndexedEntries(clipBag, 40000))
++                {
++                    if (!TryGetDataBagEntryKeyHash(indexed.Entry, out var keyHash, out var keyText)) continue;
++                    if (keyHash != hash) continue;
++                    return (indexed.Index, keyText, indexed.Entry);
++                }
++                return (-1, null, null);
++            }
++
+             foreach (var group in groups)
+             {
+                 var clipHash = group.Key;
+@@ -3967,6 +3984,7 @@
+                     continue;
+                 }
+ 
++                var primaryResolvedAny = false;
+                 foreach (var dictName in dictNames)
+                 {
+                     report.AuthoritativeGaitClipSetDictionaryReferences++;
+@@ -3997,7 +4015,11 @@
+                         ClipSetSemanticScalars = semantic.Take(1200).ToList(),
+                     };
+                     report.AuthoritativeGaitClipSetLinks.Add(link);
+-                    if (ycd != null) report.AuthoritativeGaitClipSetExactYcdLinks++;
++                    if (ycd != null)
++                    {
++                        report.AuthoritativeGaitClipSetExactYcdLinks++;
++                        primaryResolvedAny = true;
++                    }
+ 
+                     log?.Invoke(
+                         $"[RDR-ANIM] authoritative-gait-clipset-link clip={FormatHash(clipHash)} " +
+@@ -4072,6 +4094,201 @@
+                                 $"error={ex.GetType().Name}: {ex.Message}");
+                     }
+                 }
++
++                // v0.7.20 proved that the named trot_slow/canter_slow dictionaries are
++                // authoritative fwClipSet DictionaryIds but do not resolve directly to
++                // physical YCDs. Their fwClipSet entries also provide FallbackId. Follow
++                // that explicit metadata edge recursively rather than guessing another
++                // hash namespace. Fallback YCDs are useful runtime evidence only and do
++                // not upgrade the primary gait source or open the production bake gate.
++                if (!primaryResolvedAny && fallbackHash != 0)
++                {
++                    var visitedFallbacks = new HashSet<uint> { clipHash };
++                    var currentFallback = fallbackHash;
++
++                    for (var depth = 1; depth <= 4 && currentFallback != 0; depth++)
++                    {
++                        if (!visitedFallbacks.Add(currentFallback))
++                        {
++                            log?.Invoke(
++                                $"[RDR-ANIM] authoritative-gait-fallback-cycle rootClip={FormatHash(clipHash)} " +
++                                $"fallback={FormatHash(currentFallback)} depth={depth}");
++                            break;
++                        }
++
++                        var resolvedFallback = ResolveExactClipSetEntry(keyLink.Path, currentFallback);
++                        if (resolvedFallback.Entry == null)
++                        {
++                            report.AuthoritativeGaitFallbackErrors++;
++                            log?.Invoke(
++                                $"[RDR-ANIM] authoritative-gait-fallback rootClip={FormatHash(clipHash)} " +
++                                $"gaits={(gaitNames.Count == 0 ? "-" : string.Join(",", gaitNames))} " +
++                                $"depth={depth} clip={FormatHash(currentFallback)} entry=- exact=NO");
++                            break;
++                        }
++
++                        report.AuthoritativeGaitFallbackExactEntries++;
++                        var fallbackSemantic = FlattenDataBagSemanticScalars(resolvedFallback.Entry, 18, 120000, 12000);
++                        var fallbackDicts = new List<string>();
++                        uint nextFallbackHash = 0;
++                        string nextFallbackName = null;
++
++                        foreach (var scalar in fallbackSemantic)
++                        {
++                            if (string.IsNullOrWhiteSpace(scalar)) continue;
++                            var fallbackDictMatch = Regex.Match(
++                                scalar,
++                                @"^entry\.Item\.(?:DictionaryIds\[\d+\]|Groups\[\d+\]\.DictId)=(?<value>.+)$",
++                                RegexOptions.IgnoreCase);
++                            if (fallbackDictMatch.Success)
++                            {
++                                var value = fallbackDictMatch.Groups["value"].Value?.Trim();
++                                if (!string.IsNullOrWhiteSpace(value) &&
++                                    !fallbackDicts.Any(x => string.Equals(x, value, StringComparison.OrdinalIgnoreCase)))
++                                    fallbackDicts.Add(value);
++                                continue;
++                            }
++
++                            if (scalar.StartsWith("entry.Item.FallbackId=", StringComparison.OrdinalIgnoreCase))
++                                nextFallbackName = scalar.Substring("entry.Item.FallbackId=".Length).Trim();
++                            else if (scalar.StartsWith("entry.Item.FallbackId.Hash=", StringComparison.OrdinalIgnoreCase))
++                            {
++                                var raw = scalar.Substring("entry.Item.FallbackId.Hash=".Length).Trim();
++                                uint.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out nextFallbackHash);
++                            }
++                        }
++
++                        log?.Invoke(
++                            $"[RDR-ANIM] authoritative-gait-fallback rootClip={FormatHash(clipHash)} " +
++                            $"gaits={(gaitNames.Count == 0 ? "-" : string.Join(",", gaitNames))} depth={depth} " +
++                            $"clip={FormatHash(currentFallback)} entry={resolvedFallback.Index} " +
++                            $"key={resolvedFallback.KeyText ?? FormatHash(currentFallback)} exact=YES " +
++                            $"dicts={fallbackDicts.Count:N0} next={(nextFallbackHash != 0 ? FormatHash(nextFallbackHash) : (nextFallbackName ?? "-"))} " +
++                            $"scalars={fallbackSemantic.Count:N0}");
++
++                        var fallbackResolvedYcd = false;
++                        foreach (var fallbackDict in fallbackDicts)
++                        {
++                            report.AuthoritativeGaitFallbackDictionaryReferences++;
++                            var fallbackYcd = ResolveExactYcd(fallbackDict, out var fallbackDictHash, out var fallbackResolution);
++
++                            var fallbackLink = new Rdr2AuthoritativeGaitFallbackLink
++                            {
++                                SourceCollectionIdentifier = graph.CollectionIdentifier,
++                                SelectorHash = graph.SelectorHash,
++                                SelectorText = graph.SelectorText,
++                                RootClipSetHash = clipHash,
++                                RootClipSetName = clipName,
++                                RootGaitLabels = gaitNames.ToList(),
++                                Depth = depth,
++                                FallbackClipSetHash = currentFallback,
++                                FallbackClipSetEntryIndex = resolvedFallback.Index,
++                                FallbackClipSetKeyText = resolvedFallback.KeyText,
++                                DictionaryName = fallbackDict,
++                                DictionaryHash = fallbackDictHash,
++                                NextFallbackName = nextFallbackName,
++                                NextFallbackHash = nextFallbackHash,
++                                YcdPath = fallbackYcd?.Path,
++                                YcdName = fallbackYcd == null ? null : Path.GetFileNameWithoutExtension(fallbackYcd.Name),
++                                YcdFileHash = fallbackYcd?.FileHash.Hash ?? 0,
++                                YcdResolutionKind = fallbackResolution,
++                                ExactYcd = fallbackYcd != null,
++                                Evidence = "normal deer gait ClipSet -> fwClipSet FallbackId -> exact fallback CLIP_SETS key -> DictionaryId -> exact YCD",
++                                SemanticScalars = fallbackSemantic.Take(1200).ToList(),
++                            };
++                            report.AuthoritativeGaitFallbackLinks.Add(fallbackLink);
++
++                            if (fallbackYcd != null)
++                            {
++                                report.AuthoritativeGaitFallbackExactYcdLinks++;
++                                fallbackResolvedYcd = true;
++                            }
++
++                            log?.Invoke(
++                                $"[RDR-ANIM] authoritative-gait-fallback-link rootClip={FormatHash(clipHash)} " +
++                                $"gaits={(gaitNames.Count == 0 ? "-" : string.Join(",", gaitNames))} depth={depth} " +
++                                $"fallbackClip={FormatHash(currentFallback)} dict={fallbackDict} " +
++                                $"dictHash={FormatHash(fallbackDictHash)} ycd={fallbackYcd?.Path ?? "-"} " +
++                                $"exactYcd={(fallbackYcd != null ? "YES" : "NO")}");
++
++                            if (fallbackYcd == null || string.IsNullOrWhiteSpace(fallbackYcd.Path) ||
++                                !loadedYcds.Add(fallbackYcd.Path)) continue;
++
++                            try
++                            {
++                                var before = report.AnimationEntries.Count;
++                                var ycdFile = manager.LoadFilePack<YcdFile>(fallbackYcd);
++                                var clips = ycdFile?.Clips;
++                                if (clips == null) continue;
++
++                                report.AuthoritativeGaitFallbackYcdsLoaded++;
++                                CaptureClips(clips, fallbackYcd.Path, report, log: null);
++
++                                if (clips.AnimDicts.Items != null)
++                                {
++                                    for (var i = 0; i < clips.AnimDicts.Items.Length; i++)
++                                    {
++                                        var dict = clips.AnimDicts.Items[i];
++                                        if (dict == null) continue;
++                                        report.AnimationDictionaries++;
++                                        AddDictionary(
++                                            dict,
++                                            $"authoritative-gait-fallback-ycd-embedded:{i}",
++                                            fallbackYcd.Path,
++                                            skeletonTags,
++                                            report,
++                                            seen,
++                                            log: null);
++                                    }
++                                }
++
++                                if (clips.AnimDictImports.Items != null)
++                                {
++                                    foreach (var import in clips.AnimDictImports.Items)
++                                    {
++                                        Rpf8FileEntry yadEntry = null;
++                                        try { yadEntry = dfm.TryGetStreamEntry(import.Hash, Rpf8FileExt.yad); }
++                                        catch { }
++                                        if (yadEntry == null) continue;
++                                        var yad = manager.LoadFilePack<YadFile>(yadEntry);
++                                        var dict = yad?.Anims;
++                                        if (dict == null) continue;
++                                        report.AnimationDictionaries++;
++                                        AddDictionary(
++                                            dict,
++                                            "authoritative-gait-fallback-ycd-import",
++                                            fallbackYcd.Path + " -> " + yadEntry.Path,
++                                            skeletonTags,
++                                            report,
++                                            seen,
++                                            log: null);
++                                    }
++                                }
++
++                                var added = Math.Max(0, report.AnimationEntries.Count - before);
++                                report.AuthoritativeGaitFallbackAnimationsAdded += added;
++                                report.AuthoritativeGaitAnimationsAdded += added;
++                                log?.Invoke(
++                                    $"[RDR-ANIM] authoritative-gait-fallback-ycd rootClip={FormatHash(clipHash)} " +
++                                    $"gaits={(gaitNames.Count == 0 ? "-" : string.Join(",", gaitNames))} depth={depth} " +
++                                    $"path={fallbackYcd.Path} dict={clips.Name ?? "(unknown)"} " +
++                                    $"clips={(clips.Clips?.Length ?? 0):N0} animMap={(int)clips.AnimMapCount:N0} added={added:N0}");
++                            }
++                            catch (Exception ex)
++                            {
++                                report.AuthoritativeGaitFallbackErrors++;
++                                if (report.AuthoritativeGaitFallbackErrors <= 20)
++                                    log?.Invoke(
++                                        $"[RDR-ANIM] authoritative-gait-fallback-error stage=hydrate " +
++                                        $"rootClip={FormatHash(clipHash)} ycd={fallbackYcd.Path} " +
++                                        $"error={ex.GetType().Name}: {ex.Message}");
++                            }
++                        }
++
++                        if (fallbackResolvedYcd) break;
++                        currentFallback = nextFallbackHash;
++                    }
++                }
+             }
+ 
+             log?.Invoke(
+@@ -4079,7 +4296,10 @@
+                 $"unique={report.AuthoritativeGaitClipSetUniqueHashes:N0}, exactEntries={report.AuthoritativeGaitClipSetExactEntries:N0}, " +
+                 $"dictionaries={report.AuthoritativeGaitClipSetDictionaryReferences:N0}, exactYcdLinks={report.AuthoritativeGaitClipSetExactYcdLinks:N0}, " +
+                 $"loadedYcds={report.AuthoritativeGaitYcdsLoaded:N0}, animationsAdded={report.AuthoritativeGaitAnimationsAdded:N0}, " +
+-                $"errors={report.AuthoritativeGaitClipSetErrors:N0}");
++                $"fallbackEntries={report.AuthoritativeGaitFallbackExactEntries:N0}, fallbackDicts={report.AuthoritativeGaitFallbackDictionaryReferences:N0}, " +
++                $"fallbackYcdLinks={report.AuthoritativeGaitFallbackExactYcdLinks:N0}, fallbackLoaded={report.AuthoritativeGaitFallbackYcdsLoaded:N0}, " +
++                $"fallbackAnimations={report.AuthoritativeGaitFallbackAnimationsAdded:N0}, " +
++                $"errors={(report.AuthoritativeGaitClipSetErrors + report.AuthoritativeGaitFallbackErrors):N0}");
+         }
+ 
+ 
+@@ -6627,6 +6847,13 @@
+         public int AuthoritativeGaitAnimationsAdded { get; set; }
+         public int AuthoritativeGaitClipSetErrors { get; set; }
+         public List<Rdr2AuthoritativeGaitClipSetLink> AuthoritativeGaitClipSetLinks { get; set; } = new();
++        public int AuthoritativeGaitFallbackExactEntries { get; set; }
++        public int AuthoritativeGaitFallbackDictionaryReferences { get; set; }
++        public int AuthoritativeGaitFallbackExactYcdLinks { get; set; }
++        public int AuthoritativeGaitFallbackYcdsLoaded { get; set; }
++        public int AuthoritativeGaitFallbackAnimationsAdded { get; set; }
++        public int AuthoritativeGaitFallbackErrors { get; set; }
++        public List<Rdr2AuthoritativeGaitFallbackLink> AuthoritativeGaitFallbackLinks { get; set; } = new();
+         public int AuthoritativeMotionSetProbeLinks { get; set; }
+         public int AuthoritativeMotionSetEntries { get; set; }
+         public int AuthoritativeMotionSetDictionaryReferences { get; set; }
+@@ -6870,6 +7097,32 @@
+     }
+ 
+ 
++    public sealed class Rdr2AuthoritativeGaitFallbackLink
++    {
++        public uint SourceCollectionIdentifier { get; set; }
++        public uint SelectorHash { get; set; }
++        public string SelectorText { get; set; }
++        public uint RootClipSetHash { get; set; }
++        public string RootClipSetName { get; set; }
++        public List<string> RootGaitLabels { get; set; } = new();
++        public int Depth { get; set; }
++        public uint FallbackClipSetHash { get; set; }
++        public int FallbackClipSetEntryIndex { get; set; } = -1;
++        public string FallbackClipSetKeyText { get; set; }
++        public string DictionaryName { get; set; }
++        public uint DictionaryHash { get; set; }
++        public string NextFallbackName { get; set; }
++        public uint NextFallbackHash { get; set; }
++        public string YcdPath { get; set; }
++        public string YcdName { get; set; }
++        public uint YcdFileHash { get; set; }
++        public string YcdResolutionKind { get; set; }
++        public bool ExactYcd { get; set; }
++        public string Evidence { get; set; }
++        public List<string> SemanticScalars { get; set; } = new();
++    }
++
++
+     public sealed class Rdr2AuthoritativeMotionYadMatch
+     {
+         public string DictionaryName { get; set; }
