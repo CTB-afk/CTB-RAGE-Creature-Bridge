@@ -5,6 +5,36 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.16-alpha — authoritative MotionSet -> YAD probe — pending validation
+
+- Built from the verified v0.7.15 result.
+- Retires the completed `0x322DBB3B -> top-level/physical YCD dictionary` hypothesis.
+- Follows exact `DEER TASK_LOCO -> motions collection -> MotionSet -> MOTION_SETS` edges.
+- Prioritizes normal deer collection `0xC780FE33` / MotionSet `0x97F5DD77` / MOTION_SETS entry 440.
+- Deep-expands exact motion-set entries and extracts `DictionaryIds[]` plus `FallbackId`.
+- Resolves dictionary hashes to streamed YAD and diagnostic YCD resources.
+- Loads exact YAD dictionaries and injects their animations into ranking as `authoritative-motion-set-yad`.
+- Logs up to 16 animation names from each newly loaded authoritative YAD.
+- Does not alter the production bake gate.
+
+Build kit SHA-256: `27947888640da2d84cca32fb8882a6d86b8c415d9175de3e050ee40104bea25a`  
+Source patch SHA-256: `5d3b9d16721ff41fa5a0518fbb990f732b59b2f81e22f274fe8959174a051ca1`
+
+Snapshot: `snapshots/v0.7.16-alpha/README.md`.
+
+## v0.7.15-alpha — completed logical YCD identity test — verified preflight / hypothesis rejected
+
+- Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL mapping and 48/48 finite decoder.
+- Complete `clip_creatures_mammal` semantic scan: 1,314/1,314 loaded, zero exact internal identity matches.
+- Complete streamed-YCD raw scan: 36,296/36,296 files, 6,750,367,808 bytes, 3 raw hits loaded, zero exact internal dictionary matches.
+- Both scans completed with `truncated=NO`, `errors=0`.
+- Rejects the current interpretation that `0x322DBB3B` is itself a physical/top-level YCD clip-dictionary identity.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.15_PREFLIGHT_RESULT.md`.
+
+
 ## v0.7.15-alpha — semantic family logical-YCD resolver — pending validation
 
 - Built from the verified v0.7.14 preflight.
