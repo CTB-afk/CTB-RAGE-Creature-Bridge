@@ -5,6 +5,37 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.19-alpha — MotionSet DictionaryId metadata cross-reference — pending validation
+
+- Built from the verified v0.7.18 result.
+- Retires the complete `MotionSet DictionaryId == YadFile.Anims.NameHash` hypothesis.
+- Collects exact authoritative MotionSet DictionaryIds.
+- Raw-scans every enabled RDR2 DataFile for those uint hashes.
+- Separates MOTION_SETS source/self hits from downstream references.
+- DataBag-decodes only exact-hit files.
+- Records semantic entry index, entry key and matching field paths.
+- Summarizes downstream DataFile types.
+- Production bake gate remains unchanged.
+
+Build kit SHA-256: `5722da5a4f6ee62cabab246b803564265411d33c302f3e883e6fc1a75b6694bd`  
+Source patch SHA-256: `709a39c81a88f2d8008092820df15592f0b879cc7034d76ad84bb176c54308e2`
+
+Snapshot: `snapshots/v0.7.19-alpha/README.md`.
+
+## v0.7.18-alpha — complete internal YAD identity scan — verified preflight / hypothesis rejected
+
+- Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL mapping and 48/48 finite decoder.
+- Complete streamed-YAD scan: `12,996/12,996`, budget `50,000`, `truncated=NO`, `errors=0`.
+- MotionSet DictionaryId `0x30F6D52C`: zero internal `Anims.NameHash` matches.
+- Injured `0xD838F35A`: zero matches.
+- Alternate `0x72C1DF54`: zero matches.
+- Rejects the interpretation that authoritative MotionSet DictionaryIds are streamed YAD internal dictionary identities.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.18_PREFLIGHT_RESULT.md`.
+
+
 ## v0.7.18-alpha — logical YAD resolver compile hotfix — pending validation
 
 - Fixes v0.7.17 `CS7036` caused by calling `TryGetHashLikeUInt` without its required third `out string` argument.
