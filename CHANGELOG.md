@@ -5,6 +5,38 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.17-alpha — internal YAD dictionary resolver — pending validation
+
+- Built from the verified v0.7.16 MotionSet result.
+- Treats authoritative MotionSet `DictionaryIds[]` as logical/internal RSC8 animation-dictionary identities rather than stream-file hashes.
+- Enumerates streamed YADs with a 50,000-entry budget.
+- Loads `YadFile.Anims` and exact-compares `Anims.NameHash` to unresolved MotionSet DictionaryIds.
+- Records every exact physical YAD match and scan coverage.
+- Promotes only a unique match from a complete, non-truncated scan.
+- Hydrates a unique authoritative YAD into animation ranking as `authoritative-motion-set-yad-internal`.
+- Logs up to 24 animations from a promoted YAD.
+- Production bake gate remains unchanged.
+
+Build kit SHA-256: `c60748bb94d7c4ac02c9976999febd5e7b6bb5bdf50ab0a8aa69bb151a5846e3`  
+Source patch SHA-256: `2aad33d8c751c85e1b8784446aab035627898c7c91a0cb278c0389d6c17bc011`
+
+Snapshot: `snapshots/v0.7.17-alpha/README.md`.
+
+## v0.7.16-alpha — exact MotionSet DictionaryId — verified preflight / major partial success
+
+- Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL skeleton and 48/48 finite decoder.
+- Exact normal-deer chain reached `MotionSet=0x97F5DD77 -> MOTION_SETS entry 440`.
+- Deep expansion exposed `DictionaryIds[0]=0x30F6D52C`.
+- Direct `0x30F6D52C` YAD/YCD stream-hash lookup returned no resource.
+- Injured `0x664E766C -> 0xD838F35A` and alternate `0xB4E7F076 -> 0x72C1DF54` behaved the same way.
+- Probe result: `links=4, entries=3, dictionaries=3, exactYads=0, loadedYads=0, animationsAdded=0, errors=0`.
+- Conclusion: MotionSet DictionaryIds are not physical YAD/YCD stream hashes.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.16_PREFLIGHT_RESULT.md`.
+
+
 ## v0.7.16-alpha — authoritative MotionSet -> YAD probe — pending validation
 
 - Built from the verified v0.7.15 result.
