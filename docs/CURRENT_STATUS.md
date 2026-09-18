@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.25-alpha**
+- Latest real preflight run: **v0.7.27-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **v0.7.27-alpha — pending local validation**
-- Active area: **compile hotfix for the verified gait -> RSC7 bake manifest transition**
+- Current source checkpoint: **v0.7.28-alpha — pending local validation**
+- Active area: **canonical RSC8 BoneId -> preserved 311-bone skeleton track-map proof**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -28,15 +28,19 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current animation state
 
+v0.7.27 verified the authoritative source mapping and deterministic bake-input manifest:
+
 ```text
-selected = pack:/mammal_q5@deer@0_1.anim
-TargetAnimalMatch = true
-Decode probe = 48/48 finite
-LocomotionCandidateReady = true
-ReadyForRsc7Bake = false
+canonicalMappings=5/5
+animationRefs=10/10
+uniqueAnimations=7
+decode=10/10
+finite=447/447
+gaitMegaAuthoritative=YES
+bakeManifest=YES
 ```
 
-The old `tree_rub@walk_exit` candidate remains decoder-valid but heuristic.
+The v0.7.27 implementation reported `ReadyForRsc7Bake=YES`, but manifest inspection also shows incomplete direct BoneId -> 311-bone tag coverage in several canonical body streams (for example 47 matched / 104 missing). v0.7.28 therefore tightens the production gate and requires a complete authoritative track map before any production RSC7 encoder is allowed to run.
 
 ## Verified authoritative locomotion chain
 
@@ -222,3 +226,33 @@ v0.7.27 is a compile-only hotfix: class-level `NormalizeAnimationLeaf` plus the 
 Build kit SHA-256: `a468b6bf79a739586fe7c5e34850174a3f4615b36355fabfc0ed2429dd8d104b`
 
 Source patch SHA-256: `543b5fa8e37a0c0bd522276894f99f4bddb1f92350c366c847d25dfb5761ff23`
+
+
+## v0.7.27 verified result — bake-input manifest passed
+
+The owner's real v0.7.27 run completed with `WEIGHT PREFLIGHT SUCCESS`.
+
+```text
+canonicalMappings=5/5
+animationRefs=10/10
+uniqueAnimations=7
+decode=10/10
+finite=447/447
+gaitMegaAuthoritative=YES
+readyForRsc7Bake=YES
+bakeManifest=YES
+```
+
+The generated manifest is internally complete, but its canonical body animation metadata exposes unresolved direct skeleton-tag coverage: q2/q3 body streams report 151 unique BoneIds with 47 direct matches and 104 missing. This means source identity is proven but production track encoding is not yet proven.
+
+Detailed evidence: [`checkpoints/V0.7.27_PREFLIGHT_RESULT.md`](checkpoints/V0.7.27_PREFLIGHT_RESULT.md).
+
+## Current source checkpoint — v0.7.28-alpha
+
+Status: **pending local CodeX compile + Golden Deer preflight**
+
+v0.7.28 emits a per-track RSC8 BoneId census for all seven unique canonical animations. It records direct source-tag mappings and unresolved IDs, treats numeric index equality as diagnostics only, and keeps the production bake gate closed whenever any non-zero BoneId remains unresolved.
+
+Build kit SHA-256: `789b30877cd3a591df5bd7ca6074ca7655ef1662a7b6e5f102d11e6ae726fa6c`
+
+Source patch SHA-256: `1464440bd5e58786e1657ebd9af66d572f2cee0554b06e0f0e6516af666a1ecc`
