@@ -288,3 +288,33 @@ Detailed evidence: `docs/checkpoints/V0.7.14_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `5e5e8279e4ac7ee1a549471a3441b92a6e32ba12c51879b6113e5a86a8bf5f97`.  
 **Source patch SHA-256:** `84cf24e8d33a3600f179909bd04cc97ffb8716d696de3281bbdf6e969933d160`.  
 **Snapshot:** `snapshots/v0.7.15-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.15-alpha real deer preflight
+
+**Area:** complete logical clip-dictionary -> physical YCD test  
+**Result:** **VERIFIED PREFLIGHT / HYPOTHESIS REJECTED**  
+**Evidence:** Golden Deer completed `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL mapping and 48/48 finite decoder remain intact.  
+**Family semantic scan:** `clip_creatures_mammal: 1,314/1,314 loaded, exactMatches=0, truncated=NO, errors=0`.  
+**Global YCD raw scan:** `36,296/36,296 scanned, 6,750,367,808 bytes, rawHits=3, loaded=3, internalExactMatches=0, truncated=NO, errors=0`.  
+**Conclusion:** the current interpretation `0x322DBB3B = physical/top-level YCD clip-dictionary identity` is rejected by the complete scan.  
+**Additional clue:** the same Ped ClipDictionaryName hash is shared by multiple cervid peds while their MovementClipSets can differ, which is more consistent with a shared/base logical grouping.  
+**Gate:** `ReadyForRsc7Bake=NO` remains correct.  
+**Next:** pivot to exact normal-deer MotionSet `0x97F5DD77 -> MOTION_SETS entry 440 -> DictionaryIds -> streamed YAD`.
+
+Detailed evidence: `docs/checkpoints/V0.7.15_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.16-alpha source checkpoint
+
+**Area:** authoritative MotionSet -> streamed YAD  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** deep-expand exact MOTION_SETS links from the verified TASK_LOCO/motions graph; prioritize normal deer collection `0xC780FE33`; extract `DictionaryIds[]` and `FallbackId`; resolve dictionary hashes to YAD/YCD; load exact YAD animation dictionaries and add their animations to ranking as `authoritative-motion-set-yad`.  
+**Safety:** this checkpoint is diagnostic/hydration only and does not alter `ReadyForRsc7Bake`.  
+**Source validation:** C# lexer errors=0; delimiter balance passed; patch dry-run passed; ZIP integrity passed; local .NET compiler unavailable.  
+**Build kit SHA-256:** `27947888640da2d84cca32fb8882a6d86b8c415d9175de3e050ee40104bea25a`.  
+**Source patch SHA-256:** `5d3b9d16721ff41fa5a0518fbb990f732b59b2f81e22f274fe8959174a051ca1`.  
+**Snapshot:** `snapshots/v0.7.16-alpha/README.md`.
