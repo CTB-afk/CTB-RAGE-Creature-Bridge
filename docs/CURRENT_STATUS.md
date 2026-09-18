@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.23-alpha**
+- Latest real preflight run: **v0.7.24-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **v0.7.24-alpha — pending local validation**
-- Active area: **global raw-assisted gait DictionaryId -> RSC8 clip DictHash / motion NameHash cross-reference**
+- Current source checkpoint: **v0.7.25-alpha — pending local validation**
+- Active area: **authoritative gait mega-container -> canonical clip -> animation decode proof**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -150,3 +150,31 @@ Inspect:
 [RDR-ANIM] Global authoritative gait clip-entry result:
 [RDR-ANIM] Summary:
 ```
+
+
+## v0.7.24 verified result — gait mega dictionary located
+
+The full 36,296-YCD scan found all five authoritative normal-deer gait DictionaryIds as real clip DictHash values inside `mega_gen@creatures_mammal@deer@normal@2` (file hash `0x3824D005`).
+
+```text
+dictMatches=94
+motionMatches=2
+loadedYcds=2
+animationsAdded=24
+truncated=NO
+errors=0
+```
+
+Detailed evidence: [`checkpoints/V0.7.24_PREFLIGHT_RESULT.md`](checkpoints/V0.7.24_PREFLIGHT_RESULT.md).
+
+## Current source checkpoint — v0.7.25-alpha
+
+Status: **pending local CodeX compile + Golden Deer preflight**
+
+v0.7.25 requires one unique complete mega-container identity, canonicalizes idle/move clips for all five gait dictionaries, resolves every canonical AnimationHash to the same resource, and finite-decodes each canonical animation reference.
+
+Build kit SHA-256: `2c83dfab76e8b11b158717517ccb6495b857bdb49e2273441200071c55756b27`
+
+Source patch SHA-256: `ee4f341e72ac9a27d69ed6ecd6deb1ffb15c4723e5179488a38db0c8ec240387`
+
+`ReadyForRsc7Bake` remains intentionally unchanged.
