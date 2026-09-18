@@ -12,8 +12,8 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real preflight run: **v0.7.25-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **v0.7.26-alpha — pending local validation**
-- Active area: **verified authoritative gait mapping -> RSC7 bake manifest contract**
+- Current source checkpoint: **v0.7.27-alpha — pending local validation**
+- Active area: **compile hotfix for the verified gait -> RSC7 bake manifest transition**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -205,3 +205,20 @@ v0.7.26 opens `ReadyForRsc7Bake` from the authoritative mega proof and emits a d
 Build kit SHA-256: `85b1d94a939238b84446d43c98e9d8f85029dcd2fd1718a0a2a06152211c196e`
 
 Source patch SHA-256: `1c125dd8c5ef4d17a382dca11cfc22089cf87123f82511fc30d260215e8b6d30`
+
+
+## v0.7.26 local build — compile failure
+
+The owner's local build failed before preflight with two `CS0103` errors because the new manifest writer referenced the local-only `AnimLeaf` helper. No v0.7.26 preflight exists. v0.7.25 remains the latest verified real run.
+
+Detailed evidence: [`checkpoints/V0.7.26_BUILD_RESULT.md`](checkpoints/V0.7.26_BUILD_RESULT.md).
+
+## Current source checkpoint — v0.7.27-alpha
+
+Status: **pending local CodeX compile + Golden Deer preflight**
+
+v0.7.27 is a compile-only hotfix: class-level `NormalizeAnimationLeaf` plus the two manifest-writer call-site replacements. The v0.7.26 bake-gate/manifest design is otherwise unchanged.
+
+Build kit SHA-256: `a468b6bf79a739586fe7c5e34850174a3f4615b36355fabfc0ed2429dd8d104b`
+
+Source patch SHA-256: `543b5fa8e37a0c0bd522276894f99f4bddb1f92350c366c847d25dfb5761ff23`
