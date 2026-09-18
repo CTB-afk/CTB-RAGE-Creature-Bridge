@@ -318,3 +318,34 @@ Detailed evidence: `docs/checkpoints/V0.7.15_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `27947888640da2d84cca32fb8882a6d86b8c415d9175de3e050ee40104bea25a`.  
 **Source patch SHA-256:** `5d3b9d16721ff41fa5a0518fbb990f732b59b2f81e22f274fe8959174a051ca1`.  
 **Snapshot:** `snapshots/v0.7.16-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.16-alpha real deer preflight
+
+**Area:** authoritative MotionSet -> DictionaryId -> streamed animation resource  
+**Result:** **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS**  
+**Evidence:** Golden Deer completed `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL state and 48/48 finite decoder preserved.  
+**Normal deer:** collection `0xC780FE33` / selector `normal` -> MotionSet `0x97F5DD77` -> MOTION_SETS entry 440 exact=YES -> `DictionaryIds[0]=0x30F6D52C`.  
+**Direct stream lookup:** `0x30F6D52C -> YAD=NO, YCD=NO`.  
+**Other exact examples:** injured `0x664E766C -> DictionaryId 0xD838F35A`; alternate `0xB4E7F076 -> DictionaryId 0x72C1DF54`; neither maps directly to a YAD/YCD file hash.  
+**Probe result:** `links=4, entries=3, dictionaries=3, exactYads=0, loadedYads=0, animationsAdded=0, errors=0`.  
+**Conclusion:** exact MotionSet graph is valid, but MotionSet DictionaryIds are not physical YAD/YCD stream hashes.  
+**Gate:** `ReadyForRsc7Bake=NO`.  
+**Next:** scan loaded YAD internal `Anims.NameHash` for exact logical dictionary identity.
+
+Detailed evidence: `docs/checkpoints/V0.7.16_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.17-alpha source checkpoint
+
+**Area:** logical MotionSet dictionary identity -> physical streamed YAD  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** enumerate streamed YADs (budget 50,000), load each `YadFile`, compare `Anims.NameHash` to unresolved authoritative MotionSet DictionaryIds, record all physical matches, and promote/hydrate only a unique match from a complete scan.  
+**Safety:** production `ReadyForRsc7Bake` is unchanged.  
+**Source validation:** C# lexer errors=0; delimiter balance passed; patch dry-run against v0.7.16 passed; ZIP integrity passed; local .NET compiler unavailable.  
+**Build kit SHA-256:** `c60748bb94d7c4ac02c9976999febd5e7b6bb5bdf50ab0a8aa69bb151a5846e3`.  
+**Source patch SHA-256:** `2aad33d8c751c85e1b8784446aab035627898c7c91a0cb278c0389d6c17bc011`.  
+**Snapshot:** `snapshots/v0.7.17-alpha/README.md`.
