@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.32-alpha** (verified: simple MappingBlock permutation rejected, best 1/46 anchors). **v0.7.33-alpha** is the current global RDR2 animation-rig skeleton census checkpoint.n Deer preflight is **v0.7.31-alpha** (verified 150-entry rotation namespace; direct MappingBlock/BoneTags ID-value search rejected). **v0.7.32-alpha** is the current index/permutation mapping-structure checkpoint.n Deer preflight is **v0.7.30-alpha** (verified rejection of seed BonesMap as the 104-ID resolver). **v0.7.31-alpha** is the current mapping-namespace / MappingBlock checkpoint.n Deer preflight is **v0.7.29-alpha** (verified BoneId semantic diagnostic: 104 structured unresolved IDs; transforms/runtime graph rejected). **v0.7.30-alpha** is the current exact seed-BonesMap checkpoint.n Deer preflight is **v0.7.28-alpha** (verified track-map result: 104 unresolved non-zero RSC8 BoneIds; production bake correctly blocked). **v0.7.29-alpha** is the current diagnostic checkpoint for RSC8 BoneId namespace/remap semantics.n Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
+> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.33-alpha** (verified: all 10,024 RDR2 YFTs scanned; no standalone 150/150 animation rig, best 48/150). **v0.7.34-alpha** is the current exact BoneId-to-bone-name semantic census checkpoint.n Deer preflight is **v0.7.32-alpha** (verified: simple MappingBlock permutation rejected, best 1/46 anchors). **v0.7.33-alpha** is the current global RDR2 animation-rig skeleton census checkpoint.n Deer preflight is **v0.7.31-alpha** (verified 150-entry rotation namespace; direct MappingBlock/BoneTags ID-value search rejected). **v0.7.32-alpha** is the current index/permutation mapping-structure checkpoint.n Deer preflight is **v0.7.30-alpha** (verified rejection of seed BonesMap as the 104-ID resolver). **v0.7.31-alpha** is the current mapping-namespace / MappingBlock checkpoint.n Deer preflight is **v0.7.29-alpha** (verified BoneId semantic diagnostic: 104 structured unresolved IDs; transforms/runtime graph rejected). **v0.7.30-alpha** is the current exact seed-BonesMap checkpoint.n Deer preflight is **v0.7.28-alpha** (verified track-map result: 104 unresolved non-zero RSC8 BoneIds; production bake correctly blocked). **v0.7.29-alpha** is the current diagnostic checkpoint for RSC8 BoneId namespace/remap semantics.n Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -327,3 +327,32 @@ Build ZIP SHA-256: `2ec96cc533132845de401ce68a95f046ae2569296975c31246151380030b
 Patch SHA-256: `d5f190253f73a2e63c179a41cf3bfead2b6b74bfbdb4d96fb928ad3ad3aaccca`
 
 Snapshot: `snapshots/v0.7.33-alpha/README.md`.
+
+
+---
+
+## v0.7.33-alpha — global YFT animation-rig skeleton census — verified
+
+- Real Golden Deer run completed with `WEIGHT PREFLIGHT SUCCESS`.
+- All 10,024 RDR2 YFT entries scanned; 6.225 GB raw inspected.
+- 8,060 candidate skeletons loaded.
+- Best real skeleton matched 48/150 canonical rotation IDs and only 4/104 alternate IDs.
+- Perfect 150/150 candidates: 0.
+- Standalone YFT animation-rig skeleton hypothesis rejected.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.33_PREFLIGHT_RESULT.md`.
+
+## v0.7.34-alpha — animation BoneId name census — pending local validation
+
+- Collects exact BoneId -> BoneName / ParentName evidence across real RDR2 YFT skeletons.
+- Calibrates against all 46 known direct-tag anchors.
+- Links alternate IDs only through exact names to unique seed-only deer bones.
+- Reports ambiguity, target collisions, unique bijection links and remaining IDs.
+- No fuzzy/positional mapping is promoted.
+- No production YCD is written.
+
+Build ZIP SHA-256: `4860f8d4e8719509822ad3c5e857cb55f4e57e86bad419971ea302efd2180784`  
+Patch SHA-256: `bf520a65bd06333131d6815f2352495d543fdbe03e40c04e076e3abb50505569`
+
+Snapshot: `snapshots/v0.7.34-alpha/README.md`.
