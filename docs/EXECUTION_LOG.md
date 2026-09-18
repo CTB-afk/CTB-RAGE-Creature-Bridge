@@ -495,3 +495,33 @@ Detailed evidence: `docs/checkpoints/V0.7.21_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `090883bf2fb29204ecc77a075498d36820db5e308c0e5f4c248b0dd6200c8e86`.  
 **Source patch SHA-256:** `cd29f4efdcd40418219fbf223b1feb657f0dbd07da8e878333a832063347cdf8`.  
 **Snapshot:** `snapshots/v0.7.22-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.22-alpha real deer preflight
+
+**Area:** authoritative gait DictionaryId -> internal YCD/YAD resource identity  
+**Result:** **VERIFIED PREFLIGHT / HYPOTHESIS REJECTED**  
+**Evidence:** Golden Deer completed `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL mapping and 48/48 finite decoder preserved.  
+**Targets:** `0x1829EA97 canter_slow`, `0x24F29F3A trot`, `0x322DBB3B idle`, `0x78B09332 trot_slow`, `0xF36640B6 canter`.  
+**Complete scans:** `YCD 1,314/1,314, matches=0`; `YAD 12,996/12,996, matches=0`; `uniqueTargets=0, loaded=0, animationsAdded=0, truncated=NO, errors=0`.  
+**Conclusion:** gait DictionaryIds are not top-level/internal YCD Clips identities and are not streamed YAD Anims identities.  
+**Gate:** `ReadyForRsc7Bake=NO`.  
+**Next:** inspect individual RSC8 clip `DictHash` / `NameHash` inside the complete creature-mammal YCD family.
+
+Detailed evidence: `docs/checkpoints/V0.7.22_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.23-alpha source checkpoint
+
+**Area:** authoritative gait DictionaryId -> individual RSC8 clip entry  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** scan every clip in the complete `clip_creatures_mammal` YCD family; compare `clip.DictHash` to unresolved authoritative gait DictionaryIds; compare `clip.NameHash` to exact normal-deer motion hashes; record referenced animation hashes and hydrate matching YCD graphs.  
+**Rationale:** verified idle-variation YCDs show the individual clip layer carries logical dictionary and clip identities even when higher-level resource identity tests do not.  
+**Safety:** diagnostic/hydration only; `ReadyForRsc7Bake` unchanged.  
+**Source validation:** C# lexer errors=0; braces/parens balanced; patch dry-run passed; ZIP integrity passed; local .NET compiler unavailable.  
+**Build kit SHA-256:** `6a551eac1aecfe8504590dcca5632875533ad45e5c6b7a689d36c4539d41a4c5`.  
+**Source patch SHA-256:** `ea11e0dcf4eeea0c0a0996c05b365de1be981c3e53f31c6efb6c4b3f89ca11cd`.  
+**Snapshot:** `snapshots/v0.7.23-alpha/README.md`.
