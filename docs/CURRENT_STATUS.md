@@ -10,11 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.14-alpha**
-- v0.7.14 result: **VERIFIED PREFLIGHT / PARTIAL SUCCESS — logical YCD raw scan executes cleanly, but 12,000 / 36,296 entries is incomplete**
-- v0.7.13 result: **compile failed before preflight; fixed in v0.7.14**
-- Current source checkpoint: **v0.7.15-alpha — pending local validation**
-- Active area: **DictionaryId 0x322DBB3B -> physical streamed YCD**
+- Latest real preflight run: **v0.7.15-alpha**
+- v0.7.15 result: **VERIFIED PREFLIGHT / HYPOTHESIS REJECTED — complete YCD scan did not map 0x322DBB3B to a top-level/physical YCD dictionary identity**
+- Current source checkpoint: **v0.7.16-alpha — pending local validation**
+- Active area: **authoritative deer MotionSet -> DictionaryIds -> streamed YAD**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -26,14 +25,6 @@ A feature is **verified** only after it is tested against the owner's real local
 - source index -> exported index: **1:1**
 - semantic skeleton collapse: **0**
 - RDR-FULL YDR succeeds
-- selected target-deer decoder candidate remains healthy
-
-### Top-4 skin constraint
-
-- vertices with >4 source influences: 2,127 / 9,052
-- total omitted normalized source weight: 146.215691
-- average omitted weight per vertex: ~0.016153
-- maximum local per-vertex loss: ~0.325490
 
 ## Animation status
 
@@ -46,114 +37,114 @@ LocomotionCandidateReady = true
 ReadyForRsc7Bake = false
 ```
 
-The selected `tree_rub@walk_exit` source is still heuristic. It must not be promoted unless the authoritative metadata graph reaches that exact source path.
+The selected `tree_rub@walk_exit` source remains heuristic and is not authoritative.
 
 ## Verified authoritative locomotion graph
-
-The v0.7.11 chain remains valid:
 
 ```text
 DEER TASK_LOCO
   deer=0x31E50E10
   selector=normal
   CollectionIdentifier=0xC780FE33
-    -> motions.ymt entry 1277 / key 0xC780FE33 exact=YES
+    -> motions.ymt entry 1277 exact=YES
     -> 16 motion definitions
-    -> 11 referenced ClipSets
-    -> 11/11 exact CLIP_SETS key links
     -> MotionSet=0x97F5DD77
     -> MOTION_SETS entry 440 exact=YES
 ```
 
-The v0.7.12 movement branch also remains exact:
+The Ped movement branch is also exact through its logical dictionary reference:
 
 ```text
 MovementClipSet=0xBB22CDED
   -> CLIP_SETS entry 28062 exact=YES
   -> DictionaryIds[0]=xkRBgQA_0x322DBB3B
-  -> DictionaryHash=0x322DBB3B
-  -> physical YCD unresolved
 ```
 
-## v0.7.14 — verified real result
+## v0.7.15 — verified real result
 
-The local build succeeded after the v0.7.13 compile hotfix and the Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+The v0.7.15 Engine ran the Golden Deer preflight and completed with `WEIGHT PREFLIGHT SUCCESS`.
 
-Logical YCD scan:
+The semantic family test was complete:
 
 ```text
-target      = 0x322DBB3B
-totalYcd    = 36,296
-entryBudget = 12,000
-scanned     = 12,000
-bytes       = 1,234,638,784
-rawHits     = 0
-loaded      = 0
-exactMatches= 0
-ambiguous   = NO
-truncated   = YES
-errors      = 0
+clip_creatures_mammal entries=1,314
+loaded=1,314
+exactMatches=0
+truncated=NO
+errors=0
 ```
 
-This result is intentionally **inconclusive**, not a rejection:
-
-1. 24,296 YCD entries were not scanned;
-2. if the logical dictionary is stored as a string, its Jenkins hash may not occur as a literal 4-byte value in raw YCD bytes.
-
-The exact movement fwClipSet remains healthy and the final gate remains:
+The global streamed-YCD test was also complete:
 
 ```text
-movementEntry=YES
-movementYcd=NO
-readyForRsc7Bake=NO
+totalYcd=36,296
+scanned=36,296
+bytes=6,750,367,808
+rawHashHits=3
+loadedRawHits=3
+internalExactMatches=0
+ambiguous=NO
+truncated=NO
+errors=0
 ```
 
-Detailed evidence: [`checkpoints/V0.7.14_PREFLIGHT_RESULT.md`](checkpoints/V0.7.14_PREFLIGHT_RESULT.md).
+Therefore the working hypothesis that `0x322DBB3B` is itself a physical/top-level YCD dictionary identity is rejected by the complete current scan.
 
-## Current source checkpoint — v0.7.15-alpha
+The hash also appears as a shared Ped `ClipDictionaryName` across multiple cervid records, while those peds can use different MovementClipSets. Treat it as a shared/base logical grouping until stronger evidence says otherwise.
+
+Detailed evidence: [`checkpoints/V0.7.15_PREFLIGHT_RESULT.md`](checkpoints/V0.7.15_PREFLIGHT_RESULT.md).
+
+## Current source checkpoint — v0.7.16-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.15 adds a semantic-first resolution path before the large raw scan:
+v0.7.16 pivots to the stronger motion-set route:
 
-- enumerate every YCD in the verified `clip_creatures_mammal` stream family;
-- load each family YCD and inspect internal `Clips.Name / NameHash / DictionaryHash / Hash`;
-- compare the resulting identity directly to `0x322DBB3B`;
-- accept only a unique non-truncated family match;
-- if no family match exists, expand the raw scan to **40,000 entries / 8 GiB**, enough to cover the currently observed 36,296 YCD set;
-- use `Span.IndexOf` for faster LE/BE raw-hash search;
-- preserve the exact selected-source-path production bake gate.
+```text
+DEER TASK_LOCO
+-> normal collection 0xC780FE33
+-> MotionSet 0x97F5DD77
+-> MOTION_SETS entry 440
+-> DictionaryIds[]
+-> streamed YAD
+-> RSC8 animation dictionary
+```
+
+The new probe:
+
+- deep-expands exact MOTION_SETS links discovered by the authoritative locomotion graph;
+- prioritizes the normal deer collection;
+- extracts `DictionaryIds[]` and `FallbackId`;
+- resolves dictionary hashes to YAD and diagnostic YCD stream entries;
+- loads exact YAD animation dictionaries;
+- adds YAD animations to ranking as `authoritative-motion-set-yad`;
+- logs the first animation names for direct inspection;
+- does not change the production bake gate.
 
 Build kit SHA-256:
 
-`5e5e8279e4ac7ee1a549471a3441b92a6e32ba12c51879b6113e5a86a8bf5f97`
+`27947888640da2d84cca32fb8882a6d86b8c415d9175de3e050ee40104bea25a`
 
 Source patch SHA-256:
 
-`84cf24e8d33a3600f179909bd04cc97ffb8716d696de3281bbdf6e969933d160`
+`5d3b9d16721ff41fa5a0518fbb990f732b59b2f81e22f274fe8959174a051ca1`
 
-Snapshot: `snapshots/v0.7.15-alpha/README.md`.
+Snapshot: `snapshots/v0.7.16-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.15 and run the same Golden Deer preflight.
+Build v0.7.16 and run the same Golden Deer preflight.
 
 Inspect:
 
 ```text
-[RDR-ANIM] Logical YCD family scan:
-[RDR-ANIM] logical-ycd-family-match
-[RDR-ANIM] Logical YCD family result:
-[RDR-ANIM] Logical YCD dictionary result:
-[RDR-ANIM] authoritative-movement-ycd-hydrate
-[RDR-ANIM] Authoritative movement YCD hydration result:
-[RDR-ANIM] authoritative-clipset-link kind=ped-movement-clipset
+[RDR-ANIM] Authoritative motion-set probe:
+[RDR-ANIM] authoritative-motion-set-entry
+[RDR-ANIM] authoritative-motion-dictionary
+[RDR-ANIM] authoritative-motion-yad
+[RDR-ANIM] authoritative-motion-yad-animation
+[RDR-ANIM] Authoritative motion-set result:
 [RDR-ANIM] Summary:
 ```
 
-Decision rule:
-
-- **family exactMatches=1 + family truncated=NO**: resolve that physical YCD and hydrate it;
-- **family exactMatches>1**: keep bake blocked and resolve precedence/override;
-- **family exactMatches=0**: let the full raw scan run and inspect whether the global scan completes;
-- only open the production bake gate if the selected decoded candidate comes from the exact authoritative movement YCD.
+The strongest expected result is an exact `MOTION_SETS entry 440 -> DictionaryId -> YAD` link containing real deer locomotion animation dictionaries. Even if that succeeds, v0.7.16 remains diagnostic; the next gate will verify which YAD animations correspond to walk/trot/canter/gallop before the first production RSC7 YCD bake.
