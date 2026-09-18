@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.21-alpha**
-- v0.7.21 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — exact trot/canter fallback fwClipSets resolved; fallback gait dictionaries still have no physical YCD**
-- Current source checkpoint: **v0.7.22-alpha — pending local validation**
-- Active area: **authoritative gait DictionaryId -> internal YCD/YAD resource identity**
+- Latest real preflight run: **v0.7.22-alpha**
+- v0.7.22 result: **VERIFIED PREFLIGHT / RESOURCE-IDENTITY HYPOTHESIS REJECTED — 5 gait DictionaryIds match neither top-level/internal YCD Clips identity nor YAD Anims identity**
+- Current source checkpoint: **v0.7.23-alpha — pending local validation**
+- Active area: **authoritative gait DictionaryId -> individual RSC8 clip DictHash / motion NameHash**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -49,98 +49,106 @@ DEER TASK_LOCO
 -> per-motion exact ClipSets
 ```
 
-## v0.7.21 — verified real result
-
-The fallback graph is exact:
+High-signal gait metadata remains:
 
 ```text
 trot:
   primary ClipSet 0x1244E7BC
-  primary dict creatures_mammal@deer@normal@trot_slow / 0x78B09332
-  FallbackId 0x0978B445
-  -> CLIP_SETS entry 1472
-  -> creatures_mammal@deer@normal@trot / 0x24F29F3A
-  -> next fallback none
-  -> YCD none
+  primary DictionaryId 0x78B09332 = creatures_mammal@deer@normal@trot_slow
+  fallback ClipSet 0x0978B445
+  fallback DictionaryId 0x24F29F3A = creatures_mammal@deer@normal@trot
 
 canter:
   primary ClipSet 0x2257611B
-  primary dict creatures_mammal@deer@normal@canter_slow / 0x1829EA97
-  FallbackId 0xCBC5944A
-  -> CLIP_SETS entry 30541
-  -> creatures_mammal@deer@normal@canter / 0xF36640B6
-  -> next fallback none
-  -> YCD none
+  primary DictionaryId 0x1829EA97 = creatures_mammal@deer@normal@canter_slow
+  fallback ClipSet 0xCBC5944A
+  fallback DictionaryId 0xF36640B6 = creatures_mammal@deer@normal@canter
 ```
 
-Probe result:
+## v0.7.22 — verified real result
+
+The Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+
+Authoritative gait dictionary resource scan:
 
 ```text
-exactEntries=11
-exactYcdLinks=8
-loadedYcds=8
-animationsAdded=16
-fallbackEntries=2
-fallbackDicts=2
-fallbackYcdLinks=0
-fallbackLoaded=0
-fallbackAnimations=0
+targets=5
+YCD family scan=1,314/1,314
+YCD matches=0
+YAD scan=12,996/12,996
+YAD matches=0
+uniqueTargets=0
+loaded=0
+animationsAdded=0
+truncated=NO
 errors=0
 ```
 
-Detailed evidence: [`checkpoints/V0.7.21_PREFLIGHT_RESULT.md`](checkpoints/V0.7.21_PREFLIGHT_RESULT.md).
+All five targets reported `matches=0 authoritative=NO`.
 
-## Current source checkpoint — v0.7.22-alpha
+Therefore these two interpretations are rejected:
+
+```text
+fwClipSet DictionaryId == top-level/internal YCD Clips identity
+fwClipSet DictionaryId == streamed YAD Anims identity
+```
+
+Detailed evidence: [`checkpoints/V0.7.22_PREFLIGHT_RESULT.md`](checkpoints/V0.7.22_PREFLIGHT_RESULT.md).
+
+## Why v0.7.23 moves to clip entries
+
+The already-resolved deer idle-variation YCDs expose a more precise semantic layer: an individual RSC8 clip carries a logical `DictHash` plus a logical clip `NameHash`.
+
+That suggests the authoritative gait DictionaryIds may identify **clip-level dictionaries**, even though they do not identify the YCD container or YAD dictionary itself.
+
+## Current source checkpoint — v0.7.23-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.22 tests the unresolved gait dictionary IDs as internal resource identities rather than physical file names/hashes.
+v0.7.23:
 
-The new probe:
-
-- collects unresolved primary/fallback gait DictionaryIds;
-- semantic-scans the complete `clip_creatures_mammal` YCD family for exact loaded internal `Clips` identity;
-- scans the complete streamed YAD set for exact loaded internal `Anims` identity;
-- records every exact resource match;
-- hydrates only a unique target from complete non-truncated scans;
-- logs animation names when a unique YAD is found;
+- gathers unresolved primary/fallback gait DictionaryIds;
+- scans every YCD in the complete `clip_creatures_mammal` family;
+- inspects every individual `Rsc8Clip`;
+- exact-compares `clip.DictHash` to gait DictionaryIds;
+- derives exact normal-deer motion hashes from `motions.ymt`;
+- exact-compares `clip.NameHash` against the relevant motion hash for trot/canter/idle;
+- records physical YCD, clip type and referenced animation hashes;
+- hydrates every YCD containing an exact clip-dictionary match;
+- persists structured clip-entry evidence;
 - leaves `ReadyForRsc7Bake` unchanged.
-
-Primary target set includes:
-
-```text
-0x78B09332 = creatures_mammal@deer@normal@trot_slow
-0x24F29F3A = creatures_mammal@deer@normal@trot
-0x1829EA97 = creatures_mammal@deer@normal@canter_slow
-0xF36640B6 = creatures_mammal@deer@normal@canter
-0x322DBB3B = creatures_mammal@deer@normal@idle
-```
 
 Build kit SHA-256:
 
-`090883bf2fb29204ecc77a075498d36820db5e308c0e5f4c248b0dd6200c8e86`
+`6a551eac1aecfe8504590dcca5632875533ad45e5c6b7a689d36c4539d41a4c5`
 
 Source patch SHA-256:
 
-`cd29f4efdcd40418219fbf223b1feb657f0dbd07da8e878333a832063347cdf8`
+`ea11e0dcf4eeea0c0a0996c05b365de1be981c3e53f31c6efb6c4b3f89ca11cd`
 
-Snapshot: `snapshots/v0.7.22-alpha/README.md`.
+Snapshot: `snapshots/v0.7.23-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.22 and run the same Golden Deer preflight.
+Build v0.7.23 and run the same Golden Deer preflight.
 
 Inspect:
 
 ```text
-[RDR-ANIM] Authoritative gait dictionary resource probe:
-[RDR-ANIM] authoritative-gait-dictionary-target
-[RDR-ANIM] authoritative-gait-dictionary-resource-match
-[RDR-ANIM] authoritative-gait-dictionary-target-result
-[RDR-ANIM] authoritative-gait-dictionary-resource
-[RDR-ANIM] authoritative-gait-dictionary-animation
-[RDR-ANIM] Authoritative gait dictionary resource result:
+[RDR-ANIM] Authoritative gait clip-entry probe:
+[RDR-ANIM] authoritative-gait-clip-entry-target
+[RDR-ANIM] authoritative-gait-clip-entry-match
+[RDR-ANIM] authoritative-gait-clip-entry-ycd
+[RDR-ANIM] Authoritative gait clip-entry result:
 [RDR-ANIM] Summary:
 ```
 
-A complete unique YAD/YCD match for `trot` or `canter` would be the strongest locomotion-resource proof so far. It is still diagnostic evidence, not an automatic production-bake approval.
+Highest-value result:
+
+```text
+dict=creatures_mammal@deer@normal@trot
+clip=trot
+motionMatch=YES
+```
+
+or the equivalent canter pair. That would connect exact deer gait metadata to a physical YCD clip entry and its referenced animation hashes. It would still require exact animation/decode validation before opening the production bake gate.
