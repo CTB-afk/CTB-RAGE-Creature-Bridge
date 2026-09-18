@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.28-alpha** (verified track-map result: 104 unresolved non-zero RSC8 BoneIds; production bake correctly blocked). **v0.7.29-alpha** is the current diagnostic checkpoint for RSC8 BoneId namespace/remap semantics.n Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
+> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.29-alpha** (verified BoneId semantic diagnostic: 104 structured unresolved IDs; transforms/runtime graph rejected). **v0.7.30-alpha** is the current exact seed-BonesMap checkpoint.n Deer preflight is **v0.7.28-alpha** (verified track-map result: 104 unresolved non-zero RSC8 BoneIds; production bake correctly blocked). **v0.7.29-alpha** is the current diagnostic checkpoint for RSC8 BoneId namespace/remap semantics.n Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -219,3 +219,29 @@ Build ZIP SHA-256: `7632f8331ef98a1118d37413a5882a3d5e8e6a054ae91f5a6620c7757a42
 Patch SHA-256: `2627c86d293ae8d765d8e759f96a7420c84c7c5393889d7dd0876165cb1accc9`
 
 Snapshot: `snapshots/v0.7.29-alpha/README.md`.
+
+
+---
+
+## v0.7.29-alpha — RSC8 BoneId semantic probe — verified
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- 104 unresolved IDs remained; 17 contiguous ranges / 5 signatures.
+- Byte-swap, high-bit and byte-swap+high-bit transforms all produced 0 source-tag matches.
+- Targeted composite runtime graph search visited 5,964 nodes and found 0 unresolved-ID hits.
+- The large body signature `0xE40287B8` carries 151 unique non-zero BoneIds: 47 direct + 104 unresolved.
+- Production bake remains correctly blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.29_PREFLIGHT_RESULT.md`.
+
+## v0.7.30-alpha — original seed RSC8 BonesMap probe — pending local validation
+
+- Tests the original seed skeleton's native `BonesMap` before MetaPed composite rebuilding.
+- Exact native-map hits are linked back to the 311-bone composite by native tag/name.
+- Diagnostic/proof-only; does not alter production bake readiness.
+- No production YCD is written.
+
+Build ZIP SHA-256: `eaf042e9900f6c1342e4637967508717bc1eb77ad2aa8c6930cbd28fef50a188`  
+Patch SHA-256: `90cea2a5375ccffb7864dc465d185039b0bbf75817ca1b1222b6c53063a5c63e`
+
+Snapshot: `snapshots/v0.7.30-alpha/README.md`.
