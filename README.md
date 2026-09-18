@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.35-alpha** (runtime probe package generated successfully). The next checkpoint is the Story Mode `GET_PED_BONE_INDEX` result; production bake remains blocked.n Deer preflight is **v0.7.34-alpha** (verified exact-name calibration 46/46; alternate exact links 0/104). **v0.7.35-alpha** is the current Story Mode runtime `GET_PED_BONE_INDEX` proof checkpoint.n Deer preflight is **v0.7.33-alpha** (verified: all 10,024 RDR2 YFTs scanned; no standalone 150/150 animation rig, best 48/150). **v0.7.34-alpha** is the current exact BoneId-to-bone-name semantic census checkpoint.n Deer preflight is **v0.7.32-alpha** (verified: simple MappingBlock permutation rejected, best 1/46 anchors). **v0.7.33-alpha** is the current global RDR2 animation-rig skeleton census checkpoint.n Deer preflight is **v0.7.31-alpha** (verified 150-entry rotation namespace; direct MappingBlock/BoneTags ID-value search rejected). **v0.7.32-alpha** is the current index/permutation mapping-structure checkpoint.n Deer preflight is **v0.7.30-alpha** (verified rejection of seed BonesMap as the 104-ID resolver). **v0.7.31-alpha** is the current mapping-namespace / MappingBlock checkpoint.n Deer preflight is **v0.7.29-alpha** (verified BoneId semantic diagnostic: 104 structured unresolved IDs; transforms/runtime graph rejected). **v0.7.30-alpha** is the current exact seed-BonesMap checkpoint.n Deer preflight is **v0.7.28-alpha** (verified track-map result: 104 unresolved non-zero RSC8 BoneIds; production bake correctly blocked). **v0.7.29-alpha** is the current diagnostic checkpoint for RSC8 BoneId namespace/remap semantics.n Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
+> **Repository status:** private research project. v0.7.35 Story Mode runtime proof is verified: 46/46 direct anchors resolve to exact expected indexes while all 104 alternate animation IDs return native not-found (-1). **v0.7.36-alpha** is the current animation position-signature checkpoint; production bake remains blocked.n Deer preflight is **v0.7.35-alpha** (runtime probe package generated successfully). The next checkpoint is the Story Mode `GET_PED_BONE_INDEX` result; production bake remains blocked.n Deer preflight is **v0.7.34-alpha** (verified exact-name calibration 46/46; alternate exact links 0/104). **v0.7.35-alpha** is the current Story Mode runtime `GET_PED_BONE_INDEX` proof checkpoint.n Deer preflight is **v0.7.33-alpha** (verified: all 10,024 RDR2 YFTs scanned; no standalone 150/150 animation rig, best 48/150). **v0.7.34-alpha** is the current exact BoneId-to-bone-name semantic census checkpoint.n Deer preflight is **v0.7.32-alpha** (verified: simple MappingBlock permutation rejected, best 1/46 anchors). **v0.7.33-alpha** is the current global RDR2 animation-rig skeleton census checkpoint.n Deer preflight is **v0.7.31-alpha** (verified 150-entry rotation namespace; direct MappingBlock/BoneTags ID-value search rejected). **v0.7.32-alpha** is the current index/permutation mapping-structure checkpoint.n Deer preflight is **v0.7.30-alpha** (verified rejection of seed BonesMap as the 104-ID resolver). **v0.7.31-alpha** is the current mapping-namespace / MappingBlock checkpoint.n Deer preflight is **v0.7.29-alpha** (verified BoneId semantic diagnostic: 104 structured unresolved IDs; transforms/runtime graph rejected). **v0.7.30-alpha** is the current exact seed-BonesMap checkpoint.n Deer preflight is **v0.7.28-alpha** (verified track-map result: 104 unresolved non-zero RSC8 BoneIds; production bake correctly blocked). **v0.7.29-alpha** is the current diagnostic checkpoint for RSC8 BoneId namespace/remap semantics.n Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -397,3 +397,31 @@ Snapshot: `snapshots/v0.7.35-alpha/README.md`.
 - Production bake remains blocked until the returned RDR2 bone-index JSON is reviewed.
 
 Detailed evidence: `docs/checkpoints/V0.7.35_PREFLIGHT_RESULT.md`.
+
+
+---
+
+## v0.7.35-alpha — Story Mode runtime BoneId proof — verified
+
+- Live `A_C_Deer_01` runtime query completed.
+- Known anchors: 46/46 exact expected composite indexes.
+- Alternate IDs resolved: 0/104.
+- All invalid sentinels returned -1.
+- All 104 alternate IDs also returned -1.
+- Direct CPed bone-tag lookup hypothesis rejected.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.35_RUNTIME_RESULT.md`.
+
+## v0.7.36-alpha — animation position-signature probe — pending local validation
+
+- Evaluates Type0/Track0 position-like channels at 3 frames.
+- Calibrates against known seed-bone positions first.
+- If calibration passes, reports static unique nearest candidates for alternate IDs.
+- No candidate is promoted to production mapping in this checkpoint.
+- No production YCD is written.
+
+Build ZIP SHA-256: `83b286bf68a890775834cc0f5845bdb6e3d430fca6aca9c3a619103a855daf55`  
+Patch SHA-256: `2d70956e8c41e24665cebe09307ad39cbe5111868d03efe233cbe616e0d0a3f6`
+
+Snapshot: `snapshots/v0.7.36-alpha/README.md`.
