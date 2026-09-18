@@ -1,7 +1,8 @@
-diff -ruN a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index 3b01c83..78dd484 100644
 --- a/BUILD_ENGINE.bat
 +++ b/BUILD_ENGINE.bat
-@@ -1,7 +1,7 @@
+@@ -1,9 +1,9 @@
  @echo off
  setlocal
  cd /d "%~dp0"
@@ -11,10 +12,14 @@ diff -ruN a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
 -echo CTB Creature Bridge - CodeX Engine Builder v0.7.23
 +echo CTB Creature Bridge - CodeX Engine Builder v0.7.24
  echo.
-diff -ruN a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index 06755ac..5a79067 100644
 --- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
 +++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
-@@ -292,3 +292,10 @@
+@@ -287,6 +287,13 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 report,
                  log);
  
 +            ProbeGlobalAuthoritativeGaitClipEntries(
@@ -25,14 +30,18 @@ diff -ruN a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b
 +                log);
 +
              ProbeAuthoritativeMotionSetDictionaries(
-@@ -391,5 +398,5 @@
+                 manager,
+                 skeletonTags,
+@@ -391,7 +398,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
              {
                  log?.Invoke(
                      "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
 -                    "v0.7.23 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
 +                    "v0.7.24 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
              }
-@@ -4960,4 +4967,390 @@
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -4954,6 +4961,392 @@ namespace CodeX.Games.CreatureBridge.Geometry
          }
  
  
@@ -423,7 +432,10 @@ diff -ruN a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b
 +        }
 +
          private static void ProbeAuthoritativeMotionSetDictionaries(
-@@ -7530,3 +7914,21 @@
+             Rpf8FileManager manager,
+             HashSet<ushort> skeletonTags,
+@@ -7530,6 +7923,24 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public bool AuthoritativeGaitClipEntryScanTruncated { get; set; }
          public int AuthoritativeGaitClipEntryErrors { get; set; }
          public List<Rdr2AuthoritativeGaitClipEntryMatch> AuthoritativeGaitClipEntryMatches { get; set; } = new();
 +        public int AuthoritativeGaitGlobalClipEntryTargets { get; set; }
@@ -445,9 +457,11 @@ diff -ruN a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b
 +        public List<Rdr2AuthoritativeGaitClipEntryMatch> AuthoritativeGaitGlobalClipEntryMatches { get; set; } = new();
 +        public List<Rdr2AuthoritativeGaitRawYcdHit> AuthoritativeGaitGlobalClipEntryRawYcdHits { get; set; } = new();
          public int AuthoritativeMotionSetProbeLinks { get; set; }
-@@ -7835,4 +8237,18 @@
-         public string Evidence { get; set; }
+         public int AuthoritativeMotionSetEntries { get; set; }
+         public int AuthoritativeMotionSetDictionaryReferences { get; set; }
+@@ -7836,6 +8247,21 @@ namespace CodeX.Games.CreatureBridge.Geometry
      }
+ 
  
 +    public sealed class Rdr2AuthoritativeGaitRawYcdHit
 +    {
@@ -463,11 +477,15 @@ diff -ruN a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b
 +        public string Evidence { get; set; }
 +    }
 +
++
      public sealed class Rdr2AuthoritativeMotionYadMatch
-diff -ruN a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+     {
+         public string DictionaryName { get; set; }
+diff --git a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+index 5625f9c..4ab4713 100644
 --- a/CodeX.Games.CreatureBridge/README.md
 +++ b/CodeX.Games.CreatureBridge/README.md
-@@ -1,3 +1,7 @@
+@@ -1,5 +1,9 @@
  # CTB Creature Bridge
  
 +## v0.7.24-alpha — global raw-assisted gait clip-entry resolver
@@ -475,8 +493,12 @@ diff -ruN a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/RE
 +v0.7.23 completed the full `clip_creatures_mammal` individual-clip scan: 1,314/1,314 YCDs and 4,895 clips, with zero authoritative gait `clip.DictHash` matches. Earlier global YCD scanning had already found three raw occurrences of the idle gait DictionaryId `0x322DBB3B` across the full 36,296-YCD set. v0.7.24 combines those results: it raw-prefilters every streamed YCD for all five unresolved gait DictionaryIds, loads only raw-hit YCDs, inspects every individual `Rsc8Clip.DictHash` / `NameHash`, records where raw hits live even when they are not clip fields, and hydrates exact matches only as diagnostic evidence. Production `ReadyForRsc7Bake` remains unchanged.
 +
  ## v0.7.23-alpha — authoritative gait clip-entry resolver
-diff -ruN a/HOTFIX_v0.7.24_GLOBAL_GAIT_CLIP_ENTRY_SCAN.txt b/HOTFIX_v0.7.24_GLOBAL_GAIT_CLIP_ENTRY_SCAN.txt
---- a/HOTFIX_v0.7.24_GLOBAL_GAIT_CLIP_ENTRY_SCAN.txt
+ 
+ v0.7.22 proved that the unresolved gait DictionaryIds do not match top-level/internal YCD Clips identities or YAD Anims identities. v0.7.23 scans individual RSC8 clip entries in the complete `clip_creatures_mammal` family and matches `clip.DictHash` against the authoritative gait DictionaryIds. It also compares `clip.NameHash` to the exact normal-deer motion hashes from `motions.ymt` (notably trot/canter/idle), records referenced animation hashes, and hydrates matched YCD graphs as diagnostic evidence. Production `ReadyForRsc7Bake` remains unchanged.
+diff --git a/HOTFIX_v0.7.24_GLOBAL_GAIT_CLIP_ENTRY_SCAN.txt b/HOTFIX_v0.7.24_GLOBAL_GAIT_CLIP_ENTRY_SCAN.txt
+new file mode 100644
+index 0000000..5580fe2
+--- /dev/null
 +++ b/HOTFIX_v0.7.24_GLOBAL_GAIT_CLIP_ENTRY_SCAN.txt
 @@ -0,0 +1,35 @@
 +CTB Creature Bridge v0.7.24-alpha
@@ -514,19 +536,25 @@ diff -ruN a/HOTFIX_v0.7.24_GLOBAL_GAIT_CLIP_ENTRY_SCAN.txt b/HOTFIX_v0.7.24_GLOB
 +[RDR-ANIM] global-gait-clip-entry-ycd
 +[RDR-ANIM] Global authoritative gait clip-entry result:
 +[RDR-ANIM] Summary:
-diff -ruN a/README.txt b/README.txt
+diff --git a/README.txt b/README.txt
+index bc16bb8..683a990 100644
 --- a/README.txt
 +++ b/README.txt
-@@ -1,1 +1,1 @@
+@@ -1,7 +1,9 @@
 -CTB Creature Bridge Engine Build Kit v0.7.23-alpha
 +CTB Creature Bridge Engine Build Kit v0.7.24-alpha
-@@ -50,1 +50,3 @@
+ 
  v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
-+
+ 
 +v0.7.24-alpha follows the verified v0.7.23 preflight. v0.7.23 completed 1,314/1,314 clip_creatures_mammal YCDs and inspected 4,895 individual clips with zero gait DictHash matches. Earlier full-YCD raw scanning found three raw occurrences of idle DictionaryId 0x322DBB3B in the complete 36,296-YCD set. v0.7.24 therefore scans all streamed YCDs for all five gait DictionaryIds, loads only raw-hit files, checks individual clip.DictHash / NameHash, records raw-hit paths and observed clip hashes even on negative semantic matches, and hydrates exact matches only for diagnosis. ReadyForRsc7Bake remains unchanged.
-diff -ruN a/VERSION.txt b/VERSION.txt
++
+ BUILD
+ 1. Double-click BUILD_ENGINE.bat.
+ 2. Provide your CodeX source folder.
+diff --git a/VERSION.txt b/VERSION.txt
+index d72b78c..5b876ea 100644
 --- a/VERSION.txt
 +++ b/VERSION.txt
-@@ -1,1 +1,1 @@
+@@ -1 +1 @@
 -v0.7.23-alpha
 +v0.7.24-alpha
