@@ -261,3 +261,30 @@ Detailed evidence: `docs/checkpoints/V0.7.12_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `232b582e2a705fe5320d87d8e33916a88d8cb649256d497e327db07b60b8160e`.  
 **Source patch SHA-256:** `58c90bedd99d628fbe4814586cfed98223b32087b6c0cfea527de08c3b216796`.  
 **Snapshot:** `snapshots/v0.7.14-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.14-alpha real deer preflight
+
+**Area:** logical clip-dictionary -> physical streamed YCD probe  
+**Result:** **VERIFIED PREFLIGHT / PARTIAL SUCCESS — SCAN INCOMPLETE**  
+**Evidence:** local build succeeded and Golden Deer finished `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL state and 48/48 finite decoder preserved.  
+**Logical YCD result:** `totalYcd=36,296, entryBudget=12,000, scanned=12,000, bytes=1,234,638,784, rawHits=0, loaded=0, exactMatches=0, ambiguous=NO, truncated=YES, errors=0`.  
+**Interpretation:** zero raw hits cannot reject the logical-dictionary hypothesis because the scan omitted 24,296 YCDs and an internal dictionary name may be string-backed rather than exposing its Jenkins hash as four raw bytes.  
+**Movement state:** `movementEntry=YES, movementYcd=NO, ReadyForRsc7Bake=NO`.  
+**Next:** semantic scan of the verified `clip_creatures_mammal` family, then complete the raw scan if needed.
+
+Detailed evidence: `docs/checkpoints/V0.7.14_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.15-alpha source checkpoint
+
+**Area:** semantic-first logical YCD resolution + full raw fallback  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** semantically load every YCD in `clip_creatures_mammal` (up to 5,000, expected to be complete) and compare loaded internal clip-dictionary identity directly to `0x322DBB3B`. If no unique family match exists, expand raw scan to `40,000 entries / 8 GiB`, covering the current 36,296 YCD set. Raw 4-byte matching uses `Span.IndexOf`.  
+**Safety:** family ambiguity/truncation cannot promote a YCD; production bake gate remains exact-source-path only.  
+**Build kit SHA-256:** `5e5e8279e4ac7ee1a549471a3441b92a6e32ba12c51879b6113e5a86a8bf5f97`.  
+**Source patch SHA-256:** `84cf24e8d33a3600f179909bd04cc97ffb8716d696de3281bbdf6e969933d160`.  
+**Snapshot:** `snapshots/v0.7.15-alpha/README.md`.
