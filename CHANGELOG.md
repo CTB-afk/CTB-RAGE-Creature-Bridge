@@ -850,3 +850,16 @@ Build ZIP SHA-256: `b56f1abba256ba390d3890065ef8247c13cdc8c22d31c56bc88b0f4ead7a
 Patch SHA-256: `43a3a39258b895fb2ce3abcc6cb9ce7f40d96dfd9b5fc1af42f43fdd26f24303`
 
 Snapshot: `snapshots/v0.7.35-alpha/README.md`.
+
+
+---
+
+## v0.7.35-alpha — runtime probe package — verified preflight
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Generated the Story Mode runtime probe package for all 150 canonical rotation BoneIds.
+- Embedded anchors: 46; alternates: 104.
+- Runtime execution has not yet been performed.
+- Production bake remains blocked until the returned RDR2 bone-index JSON is reviewed.
+
+Detailed evidence: `docs/checkpoints/V0.7.35_PREFLIGHT_RESULT.md`.
