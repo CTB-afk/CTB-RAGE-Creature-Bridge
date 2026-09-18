@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.36-alpha**
+- Latest real preflight run: **v0.7.37-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **v0.7.37-alpha — pending local validation**nding local validation**ntime proof pending**nding local compile/preflight + Story Mode runtime proof**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**
-- Active area: **global one-to-one assignment of 103 static animation position signatures to 104 seed-only bones**nimation Type0/Track0 position-signature bridge for the 104 alternate BoneIds**nimation BoneIds**ntime GET_PED_BONE_INDEX bridge for the 150 animation BoneIds**n animation BoneId -> exact bone-name semantic bridge**nimation-rig skeleton namespace census**ngBlock/BoneTags index-permutation proof for 150-entry animation rotation namespace**ntry RSC8 animation rotation namespace -> skeleton remap table proof**nal seed RSC8 BonesMap -> canonical animation BoneId proof**nimation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
+- Current source checkpoint: **Live Deer Recorder v0.1.1 — runtime test pending**nding local validation**nding local validation**ntime proof pending**nding local compile/preflight + Story Mode runtime proof**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**
+- Active area: **live RDR2 A_C_Deer_01 motion capture and trajectory-based animation-track resolver**ne-to-one assignment of 103 static animation position signatures to 104 seed-only bones**nimation Type0/Track0 position-signature bridge for the 104 alternate BoneIds**nimation BoneIds**ntime GET_PED_BONE_INDEX bridge for the 150 animation BoneIds**n animation BoneId -> exact bone-name semantic bridge**nimation-rig skeleton namespace census**ngBlock/BoneTags index-permutation proof for 150-entry animation rotation namespace**ntry RSC8 animation rotation namespace -> skeleton remap table proof**nal seed RSC8 BonesMap -> canonical animation BoneId proof**nimation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
