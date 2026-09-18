@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.27-alpha** (verified authoritative gait mapping + deterministic bake-input manifest). **v0.7.28-alpha** is the current source checkpoint and tightens production bake readiness by proving every canonical RSC8 animation BoneId against the preserved 311-bone skeleton.
+> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
