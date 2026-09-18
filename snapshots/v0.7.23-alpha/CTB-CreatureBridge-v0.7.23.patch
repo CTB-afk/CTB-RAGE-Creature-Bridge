@@ -1,0 +1,437 @@
+diff -ruN a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+--- a/BUILD_ENGINE.bat	2026-09-18 02:38:20.158868801 +0000
++++ b/BUILD_ENGINE.bat	2026-09-18 03:10:17.812285533 +0000
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.22
++title CTB Creature Bridge - CodeX Engine Builder v0.7.23
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.22
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.23
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff -ruN a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs	2026-09-18 02:38:41.721719499 +0000
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs	2026-09-18 03:10:17.812017188 +0000
+@@ -280,6 +280,13 @@
+                 report,
+                 log);
+ 
++            ProbeAuthoritativeGaitClipEntries(
++                manager,
++                skeletonTags,
++                seen,
++                report,
++                log);
++
+             ProbeAuthoritativeMotionSetDictionaries(
+                 manager,
+                 skeletonTags,
+@@ -384,7 +391,7 @@
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.22 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.23 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
+             }
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -4643,6 +4650,310 @@
+         }
+ 
+ 
++
++
++        private static void ProbeAuthoritativeGaitClipEntries(
++            Rpf8FileManager manager,
++            HashSet<ushort> skeletonTags,
++            HashSet<string> seen,
++            Rdr2AnimationDiscoveryReport report,
++            Action<string> log)
++        {
++            if (manager == null || skeletonTags == null || seen == null || report == null) return;
++            var dfm = manager.DataFileMgr;
++            if (dfm == null) return;
++
++            // v0.7.22 completed both resource-level identity scans for the exact gait
++            // DictionaryIds (top-level YCD Clips identity and YAD Anims identity) with
++            // zero matches. The resolved idle-variation YCDs show the missing semantic
++            // level: individual RSC8 clip entries carry DictHash equal to the fwClipSet
++            // DictionaryId, while clip.NameHash carries the logical motion/clip name.
++            // Probe that exact pair for the authoritative normal-deer gait dictionaries.
++            const uint normalDeerCollection = 0xC780FE33;
++            const uint normalSelector = 0x4F485502;
++
++            var graph = report.LocoCollectionGraphEntries.FirstOrDefault(x =>
++                x != null && x.ExactCollectionMatch &&
++                x.CollectionIdentifier == normalDeerCollection &&
++                x.SelectorHash == normalSelector);
++            if (graph == null || graph.Motions == null) return;
++
++            var targets = new Dictionary<uint, (string Name, HashSet<string> Sources, HashSet<uint> RootClips, HashSet<string> Gaits)>();
++
++            void AddTarget(uint hash, string name, string source, uint rootClip, IEnumerable<string> gaits)
++            {
++                if (hash == 0) return;
++                if (!targets.TryGetValue(hash, out var target))
++                {
++                    target = (
++                        name,
++                        new HashSet<string>(StringComparer.OrdinalIgnoreCase),
++                        new HashSet<uint>(),
++                        new HashSet<string>(StringComparer.OrdinalIgnoreCase));
++                }
++                if (string.IsNullOrWhiteSpace(target.Name) && !string.IsNullOrWhiteSpace(name)) target.Name = name;
++                if (!string.IsNullOrWhiteSpace(source)) target.Sources.Add(source);
++                if (rootClip != 0) target.RootClips.Add(rootClip);
++                foreach (var gait in gaits ?? Array.Empty<string>())
++                    if (!string.IsNullOrWhiteSpace(gait)) target.Gaits.Add(gait);
++                targets[hash] = target;
++            }
++
++            foreach (var link in report.AuthoritativeGaitClipSetLinks ?? new List<Rdr2AuthoritativeGaitClipSetLink>())
++            {
++                if (link == null || link.DictionaryHash == 0 || link.ExactYcd) continue;
++                if (link.GaitLabels == null || link.GaitLabels.Count == 0) continue;
++                AddTarget(link.DictionaryHash, link.DictionaryName, "primary-fwclipset-dictionary", link.ClipSetHash, link.GaitLabels);
++            }
++
++            foreach (var link in report.AuthoritativeGaitFallbackLinks ?? new List<Rdr2AuthoritativeGaitFallbackLink>())
++            {
++                if (link == null || link.DictionaryHash == 0 || link.ExactYcd) continue;
++                AddTarget(link.DictionaryHash, link.DictionaryName, "fallback-fwclipset-dictionary", link.RootClipSetHash, link.RootGaitLabels);
++            }
++
++            if (targets.Count == 0) return;
++            report.AuthoritativeGaitClipEntryTargets = targets.Count;
++
++            string NormalizeClipToken(string value)
++            {
++                if (string.IsNullOrWhiteSpace(value)) return null;
++                var text = value.Trim().Replace('\\', '/').ToLowerInvariant();
++                if (text.StartsWith("pack:/", StringComparison.Ordinal)) text = text.Substring("pack:/".Length);
++                if (text.EndsWith(".clip", StringComparison.Ordinal)) text = text.Substring(0, text.Length - ".clip".Length);
++                var slash = text.LastIndexOf('/');
++                if (slash >= 0 && slash + 1 < text.Length) text = text.Substring(slash + 1);
++                return text;
++            }
++
++            var expectedByGait = new Dictionary<string, HashSet<uint>>(StringComparer.OrdinalIgnoreCase);
++            void AddExpected(string label, uint hash)
++            {
++                var normalized = NormalizeClipToken(label);
++                if (string.IsNullOrWhiteSpace(normalized)) return;
++                if (hash == 0) hash = new JenkHash(normalized).Hash;
++                if (hash == 0) return;
++                if (!expectedByGait.TryGetValue(normalized, out var set))
++                {
++                    set = new HashSet<uint>();
++                    expectedByGait[normalized] = set;
++                }
++                set.Add(hash);
++            }
++
++            void AddNode(Rdr2LocoMotionNode node)
++            {
++                if (node == null) return;
++                AddExpected(node.Motion, node.MotionHash);
++                AddExpected(node.Name, node.NameHash);
++            }
++
++            foreach (var motion in graph.Motions)
++            {
++                if (motion == null) continue;
++                AddNode(motion.Item);
++                AddNode(motion.Base);
++                foreach (var variant in motion.Variants ?? new List<Rdr2LocoMotionNode>()) AddNode(variant);
++            }
++
++            // Runtime idle ClipSets use an idle dictionary with a clip named "idle" even
++            // when the motion-collection source label is "idle_base".
++            AddExpected("idle", new JenkHash("idle").Hash);
++
++            HashSet<uint> GetExpectedHashes(IEnumerable<string> gaits)
++            {
++                var result = new HashSet<uint>();
++                foreach (var gait in gaits ?? Array.Empty<string>())
++                {
++                    var normalized = NormalizeClipToken(gait);
++                    if (string.IsNullOrWhiteSpace(normalized)) continue;
++                    if (expectedByGait.TryGetValue(normalized, out var set)) result.UnionWith(set);
++                    if (string.Equals(normalized, "idle_base", StringComparison.OrdinalIgnoreCase) &&
++                        expectedByGait.TryGetValue("idle", out var idleSet)) result.UnionWith(idleSet);
++                }
++                return result;
++            }
++
++            const int ycdBudget = 5000;
++            var ycdEntries = manager.EntryDict.Values
++                .OfType<Rpf8FileEntry>()
++                .Where(x => x.FileExtId == Rpf8FileExt.ycd && !string.IsNullOrWhiteSpace(x.Path))
++                .Where(x => (x.Path ?? string.Empty).Replace('/', '\\').IndexOf("clip_creatures_mammal", StringComparison.OrdinalIgnoreCase) >= 0)
++                .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                .Select(g => g.First())
++                .OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                .ToList();
++
++            report.AuthoritativeGaitClipEntryYcdEntriesTotal = ycdEntries.Count;
++            report.AuthoritativeGaitClipEntryScanTruncated = ycdEntries.Count > ycdBudget;
++
++            log?.Invoke(
++                $"[RDR-ANIM] Authoritative gait clip-entry probe: targets={targets.Count:N0}, familyYcd={ycdEntries.Count:N0}");
++
++            foreach (var pair in targets.OrderBy(x => x.Key))
++            {
++                var expected = GetExpectedHashes(pair.Value.Gaits);
++                log?.Invoke(
++                    $"[RDR-ANIM] authoritative-gait-clip-entry-target dictHash={FormatHash(pair.Key)} " +
++                    $"dict={pair.Value.Name ?? "-"} gaits={(pair.Value.Gaits.Count == 0 ? "-" : string.Join(",", pair.Value.Gaits.OrderBy(x => x)))} " +
++                    $"expectedClipHashes={(expected.Count == 0 ? "-" : string.Join(",", expected.OrderBy(x => x).Select(FormatHash)))}");
++            }
++
++            var matchedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++
++            foreach (var entry in ycdEntries.Take(ycdBudget))
++            {
++                report.AuthoritativeGaitClipEntryYcdFilesScanned++;
++                try
++                {
++                    var ycd = manager.LoadFilePack<YcdFile>(entry);
++                    var clips = ycd?.Clips;
++                    if (clips?.Clips == null) continue;
++
++                    foreach (var clip in clips.Clips)
++                    {
++                        if (clip == null) continue;
++                        report.AuthoritativeGaitClipEntriesScanned++;
++
++                        if (!TryGetHashLikeUInt(clip.DictHash, out var dictHash, out var dictText) || dictHash == 0) continue;
++                        if (!targets.TryGetValue(dictHash, out var target)) continue;
++
++                        report.AuthoritativeGaitClipEntryDictionaryMatches++;
++
++                        TryGetHashLikeUInt(clip.NameHash, out var clipNameHash, out var clipNameHashText);
++                        var clipName = clip.Name;
++                        if (clipNameHash == 0)
++                        {
++                            var normalizedClip = NormalizeClipToken(clipName);
++                            if (!string.IsNullOrWhiteSpace(normalizedClip)) clipNameHash = new JenkHash(normalizedClip).Hash;
++                        }
++
++                        var expectedHashes = GetExpectedHashes(target.Gaits);
++                        var motionMatch = clipNameHash != 0 && expectedHashes.Contains(clipNameHash);
++                        if (motionMatch) report.AuthoritativeGaitClipEntryMotionMatches++;
++
++                        var animationHashes = new List<string>();
++                        if (clip is Rsc8ClipSingle single)
++                        {
++                            animationHashes.Add(single.AnimationHash.ToString());
++                        }
++                        else if (clip is Rsc8ClipMulti multi && multi.Parts.Items != null)
++                        {
++                            foreach (var part in multi.Parts.Items)
++                            {
++                                if (part?.Clips.Items == null) continue;
++                                foreach (var sub in part.Clips.Items)
++                                {
++                                    if (sub == null) continue;
++                                    var text = sub.AnimationHash.ToString();
++                                    if (!animationHashes.Contains(text, StringComparer.OrdinalIgnoreCase)) animationHashes.Add(text);
++                                }
++                            }
++                        }
++
++                        var match = new Rdr2AuthoritativeGaitClipEntryMatch
++                        {
++                            DictionaryName = target.Name,
++                            DictionaryHash = dictHash,
++                            SourceKinds = target.Sources.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
++                            RootClipSetHashes = target.RootClips.OrderBy(x => x).ToList(),
++                            GaitLabels = target.Gaits.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList(),
++                            YcdPath = entry.Path,
++                            YcdFileHash = entry.FileHash.Hash,
++                            YcdDictionaryName = clips.Name,
++                            ClipName = clipName,
++                            ClipNameHash = clipNameHash,
++                            ClipType = clip.Type.ToString(),
++                            MotionNameMatch = motionMatch,
++                            AnimationHashes = animationHashes,
++                            Evidence = "loaded RSC8 clip.DictHash == authoritative gait fwClipSet DictionaryId; motion match compares clip.NameHash to exact normal-deer motion hash",
++                        };
++                        report.AuthoritativeGaitClipEntryMatches.Add(match);
++                        matchedPaths.Add(entry.Path);
++
++                        log?.Invoke(
++                            $"[RDR-ANIM] authoritative-gait-clip-entry-match dict={target.Name ?? (dictText ?? FormatHash(dictHash))} " +
++                            $"dictHash={FormatHash(dictHash)} clip={clipName ?? clipNameHashText ?? "-"} clipHash={FormatHash(clipNameHash)} " +
++                            $"motionMatch={(motionMatch ? "YES" : "NO")} type={clip.Type} anims={animationHashes.Count:N0} " +
++                            $"fileHash={FormatHash(entry.FileHash.Hash)} path={entry.Path}");
++                    }
++                }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeGaitClipEntryErrors++;
++                    if (report.AuthoritativeGaitClipEntryErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] authoritative-gait-clip-entry-error stage=scan path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                }
++            }
++
++            var loaded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++            foreach (var path in matchedPaths.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
++            {
++                if (!loaded.Add(path)) continue;
++                var entry = ycdEntries.FirstOrDefault(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
++                if (entry == null) continue;
++
++                try
++                {
++                    var before = report.AnimationEntries.Count;
++                    var ycd = manager.LoadFilePack<YcdFile>(entry);
++                    var clips = ycd?.Clips;
++                    if (clips == null) continue;
++
++                    report.AuthoritativeGaitClipEntryYcdsLoaded++;
++                    CaptureClips(clips, entry.Path, report, log: null);
++
++                    if (clips.AnimDicts.Items != null)
++                    {
++                        for (var i = 0; i < clips.AnimDicts.Items.Length; i++)
++                        {
++                            var dict = clips.AnimDicts.Items[i];
++                            if (dict == null) continue;
++                            report.AnimationDictionaries++;
++                            AddDictionary(dict, $"authoritative-gait-clip-entry-ycd-embedded:{i}", entry.Path, skeletonTags, report, seen, log: null);
++                        }
++                    }
++
++                    if (clips.AnimDictImports.Items != null)
++                    {
++                        foreach (var import in clips.AnimDictImports.Items)
++                        {
++                            Rpf8FileEntry yadEntry = null;
++                            try { yadEntry = dfm.TryGetStreamEntry(import.Hash, Rpf8FileExt.yad); }
++                            catch { }
++                            if (yadEntry == null) continue;
++                            var yad = manager.LoadFilePack<YadFile>(yadEntry);
++                            var dict = yad?.Anims;
++                            if (dict == null) continue;
++                            report.AnimationDictionaries++;
++                            AddDictionary(dict, "authoritative-gait-clip-entry-ycd-import", entry.Path + " -> " + yadEntry.Path, skeletonTags, report, seen, log: null);
++                        }
++                    }
++
++                    var added = Math.Max(0, report.AnimationEntries.Count - before);
++                    report.AuthoritativeGaitClipEntryAnimationsAdded += added;
++                    log?.Invoke(
++                        $"[RDR-ANIM] authoritative-gait-clip-entry-ycd path={entry.Path} dict={clips.Name ?? "(unknown)"} " +
++                        $"clips={(clips.Clips?.Length ?? 0):N0} animMap={(int)clips.AnimMapCount:N0} added={added:N0}");
++                }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeGaitClipEntryErrors++;
++                    if (report.AuthoritativeGaitClipEntryErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] authoritative-gait-clip-entry-error stage=hydrate path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                }
++            }
++
++            log?.Invoke(
++                $"[RDR-ANIM] Authoritative gait clip-entry result: targets={report.AuthoritativeGaitClipEntryTargets:N0}, " +
++                $"ycdScan={report.AuthoritativeGaitClipEntryYcdFilesScanned:N0}/{report.AuthoritativeGaitClipEntryYcdEntriesTotal:N0}, " +
++                $"clipsScanned={report.AuthoritativeGaitClipEntriesScanned:N0}, dictMatches={report.AuthoritativeGaitClipEntryDictionaryMatches:N0}, " +
++                $"motionMatches={report.AuthoritativeGaitClipEntryMotionMatches:N0}, loadedYcds={report.AuthoritativeGaitClipEntryYcdsLoaded:N0}, " +
++                $"animationsAdded={report.AuthoritativeGaitClipEntryAnimationsAdded:N0}, truncated={(report.AuthoritativeGaitClipEntryScanTruncated ? "YES" : "NO")}, " +
++                $"errors={report.AuthoritativeGaitClipEntryErrors:N0}");
++        }
++
++
+         private static void ProbeAuthoritativeMotionSetDictionaries(
+             Rpf8FileManager manager,
+             HashSet<ushort> skeletonTags,
+@@ -7208,6 +7519,17 @@
+         public int AuthoritativeGaitDictionaryAnimationsAdded { get; set; }
+         public int AuthoritativeGaitDictionaryResourceErrors { get; set; }
+         public List<Rdr2AuthoritativeGaitDictionaryResourceMatch> AuthoritativeGaitDictionaryResourceMatches { get; set; } = new();
++        public int AuthoritativeGaitClipEntryTargets { get; set; }
++        public int AuthoritativeGaitClipEntryYcdEntriesTotal { get; set; }
++        public int AuthoritativeGaitClipEntryYcdFilesScanned { get; set; }
++        public int AuthoritativeGaitClipEntriesScanned { get; set; }
++        public int AuthoritativeGaitClipEntryDictionaryMatches { get; set; }
++        public int AuthoritativeGaitClipEntryMotionMatches { get; set; }
++        public int AuthoritativeGaitClipEntryYcdsLoaded { get; set; }
++        public int AuthoritativeGaitClipEntryAnimationsAdded { get; set; }
++        public bool AuthoritativeGaitClipEntryScanTruncated { get; set; }
++        public int AuthoritativeGaitClipEntryErrors { get; set; }
++        public List<Rdr2AuthoritativeGaitClipEntryMatch> AuthoritativeGaitClipEntryMatches { get; set; } = new();
+         public int AuthoritativeMotionSetProbeLinks { get; set; }
+         public int AuthoritativeMotionSetEntries { get; set; }
+         public int AuthoritativeMotionSetDictionaryReferences { get; set; }
+@@ -7494,6 +7816,25 @@
+         public string Evidence { get; set; }
+     }
+ 
++
++    public sealed class Rdr2AuthoritativeGaitClipEntryMatch
++    {
++        public string DictionaryName { get; set; }
++        public uint DictionaryHash { get; set; }
++        public List<string> SourceKinds { get; set; } = new();
++        public List<uint> RootClipSetHashes { get; set; } = new();
++        public List<string> GaitLabels { get; set; } = new();
++        public string YcdPath { get; set; }
++        public uint YcdFileHash { get; set; }
++        public string YcdDictionaryName { get; set; }
++        public string ClipName { get; set; }
++        public uint ClipNameHash { get; set; }
++        public string ClipType { get; set; }
++        public bool MotionNameMatch { get; set; }
++        public List<string> AnimationHashes { get; set; } = new();
++        public string Evidence { get; set; }
++    }
++
+ 
+     public sealed class Rdr2AuthoritativeMotionYadMatch
+     {
+diff -ruN a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+--- a/CodeX.Games.CreatureBridge/README.md	2026-09-18 02:38:20.160350977 +0000
++++ b/CodeX.Games.CreatureBridge/README.md	2026-09-18 03:10:17.812402740 +0000
+@@ -1,3 +1,8 @@
++# CTB Creature Bridge
++
++## v0.7.23-alpha — authoritative gait clip-entry resolver
++
++v0.7.22 proved that the unresolved gait DictionaryIds do not match top-level/internal YCD Clips identities or YAD Anims identities. v0.7.23 scans individual RSC8 clip entries in the complete `clip_creatures_mammal` family and matches `clip.DictHash` against the authoritative gait DictionaryIds. It also compares `clip.NameHash` to the exact normal-deer motion hashes from `motions.ymt` (notably trot/canter/idle), records referenced animation hashes, and hydrates matched YCD graphs as diagnostic evidence. Production `ReadyForRsc7Bake` remains unchanged.
+ 
+ ## v0.7.22-alpha — authoritative gait dictionary resource identity
+ 
+diff -ruN a/HOTFIX_v0.7.23_GAIT_CLIP_ENTRY_RESOLVER.txt b/HOTFIX_v0.7.23_GAIT_CLIP_ENTRY_RESOLVER.txt
+--- a/HOTFIX_v0.7.23_GAIT_CLIP_ENTRY_RESOLVER.txt	1970-01-01 00:00:00.000000000 +0000
++++ b/HOTFIX_v0.7.23_GAIT_CLIP_ENTRY_RESOLVER.txt	2026-09-18 03:10:17.812455940 +0000
+@@ -0,0 +1,7 @@
++CTB Creature Bridge v0.7.23-alpha
++
++Verified input: v0.7.22 completed the authoritative gait DictionaryId top-level YCD and YAD internal identity scans with zero matches.
++
++v0.7.23 probes the individual RSC8 clip-entry layer: clip.DictHash is compared to authoritative fwClipSet DictionaryIds, clip.NameHash is compared to exact normal-deer motion hashes, matching YCDs are hydrated, and referenced animation hashes are persisted.
++
++ReadyForRsc7Bake is intentionally unchanged.
+diff -ruN a/README.txt b/README.txt
+--- a/README.txt	2026-09-18 02:38:20.159660045 +0000
++++ b/README.txt	2026-09-18 03:10:17.812348538 +0000
+@@ -1,6 +1,6 @@
+-CTB Creature Bridge Engine Build Kit v0.7.22-alpha
++CTB Creature Bridge Engine Build Kit v0.7.23-alpha
+ 
+-v0.7.22-alpha follows the verified v0.7.21 Golden Deer preflight. v0.7.21 proved the explicit gait fallback ClipSets: trot_slow -> FallbackId 0x0978B445 -> creatures_mammal@deer@normal@trot, and canter_slow -> FallbackId 0xCBC5944A -> creatures_mammal@deer@normal@canter. Neither primary nor fallback dictionary resolved as a physical YCD. v0.7.22 therefore tests the remaining precise resource identities directly: it scans the complete clip_creatures_mammal YCD family for matching internal Clips identity and the complete streamed YAD set for matching internal Anims identity for the unresolved authoritative gait dictionaries. A complete unique match may be hydrated into the ranking graph as diagnostic authoritative gait evidence, but ReadyForRsc7Bake remains unchanged.
++v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+ BUILD
+ 1. Double-click BUILD_ENGINE.bat.
+diff -ruN a/VERSION.txt b/VERSION.txt
+--- a/VERSION.txt	2026-09-18 02:38:20.158344099 +0000
++++ b/VERSION.txt	2026-09-18 03:10:17.812228757 +0000
+@@ -1 +1 @@
+-v0.7.22-alpha
++v0.7.23-alpha
