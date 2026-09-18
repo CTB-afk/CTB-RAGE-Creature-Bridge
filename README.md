@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
+> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.28-alpha** (verified track-map result: 104 unresolved non-zero RSC8 BoneIds; production bake correctly blocked). **v0.7.29-alpha** is the current diagnostic checkpoint for RSC8 BoneId namespace/remap semantics.n Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -193,3 +193,29 @@ High-level sequence:
 ---
 
 Private research repository owned by **CTB-afk**.
+
+
+---
+
+## v0.7.28-alpha — track-map preflight — verified
+
+- Real Golden Deer run completed with `WEIGHT PREFLIGHT SUCCESS`.
+- 7/7 canonical animations inspected, 699 tracks total.
+- 23 zero/special tracks, 256 direct-tag tracks.
+- 420 unresolved tracks across 104 unique non-zero BoneIds.
+- SourceIndex candidates: 0.
+- Production gate correctly closed: `trackMapAuthoritative=NO`, `ReadyForRsc7Bake=NO`.
+- Bake-input manifest remained valid.
+- Detailed evidence: `docs/checkpoints/V0.7.28_PREFLIGHT_RESULT.md`.
+
+## v0.7.29-alpha — RSC8 BoneId semantic probe — pending local validation
+
+- Diagnostic-only namespace/remap investigation.
+- Runtime Rsc8Skeleton/Piece object graph is included.
+- No guessed mapping is promoted.
+- No production YCD is written.
+
+Build ZIP SHA-256: `7632f8331ef98a1118d37413a5882a3d5e8e6a054ae91f5a6620c7757a4218f4`  
+Patch SHA-256: `2627c86d293ae8d765d8e759f96a7420c84c7c5393889d7dd0876165cb1accc9`
+
+Snapshot: `snapshots/v0.7.29-alpha/README.md`.
