@@ -5,6 +5,34 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.15-alpha — semantic family logical-YCD resolver — pending validation
+
+- Built from the verified v0.7.14 preflight.
+- Adds a semantic scan of every YCD in the verified `clip_creatures_mammal` family.
+- Compares loaded internal `Clips.Name / NameHash / DictionaryHash / Hash` identity directly to movement DictionaryId `0x322DBB3B`.
+- A unique non-truncated family match can resolve the authoritative physical movement YCD.
+- If no family match exists, expands the raw scan to 40,000 YCDs / 8 GiB, covering the current 36,296-entry set.
+- Replaces the byte-by-byte raw hash loop with `Span.IndexOf` LE/BE pattern search.
+- Production bake gate remains exact-source-path only.
+
+Build kit SHA-256: `5e5e8279e4ac7ee1a549471a3441b92a6e32ba12c51879b6113e5a86a8bf5f97`  
+Source patch SHA-256: `84cf24e8d33a3600f179909bd04cc97ffb8716d696de3281bbdf6e969933d160`
+
+Snapshot: `snapshots/v0.7.15-alpha/README.md`.
+
+## v0.7.14-alpha — logical YCD resolver — verified preflight / partial success
+
+- v0.7.13 compile blocker fixed successfully.
+- Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- Preserved 311-bone RDR-FULL skeleton and 48/48 finite decoder.
+- Logical YCD raw scan result: `36,296 total / 12,000 scanned / 1,234,638,784 bytes / rawHits=0 / exactMatches=0 / truncated=YES / errors=0`.
+- Result is inconclusive because the scan omitted 24,296 YCDs and raw hash presence is not guaranteed when logical dictionary identity is string-backed.
+- Movement remains `movementEntry=YES, movementYcd=NO`.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.14_PREFLIGHT_RESULT.md`.
+
+
 ## v0.7.14-alpha — logical YCD resolver compile hotfix — pending validation
 
 - Fixes v0.7.13 `CS0103` errors caused by calling local-only `ReadUInt32LE` / `ReadUInt32BE` helpers from a separate class method.
