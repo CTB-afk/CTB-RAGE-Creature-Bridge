@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.20-alpha**
-- v0.7.20 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — 11/11 normal-deer ClipSets exact; 8 exact YCDs hydrated; trot/canter primary dictionaries exposed with explicit FallbackIds**
-- Current source checkpoint: **v0.7.21-alpha — pending local validation**
-- Active area: **trot/canter fwClipSet FallbackId chains**
+- Latest real preflight run: **v0.7.21-alpha**
+- v0.7.21 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — exact trot/canter fallback fwClipSets resolved; fallback gait dictionaries still have no physical YCD**
+- Current source checkpoint: **v0.7.22-alpha — pending local validation**
+- Active area: **authoritative gait DictionaryId -> internal YCD/YAD resource identity**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -36,9 +36,9 @@ LocomotionCandidateReady = true
 ReadyForRsc7Bake = false
 ```
 
-The old selected `tree_rub@walk_exit` candidate remains decoder-valid but heuristic.
+The old `tree_rub@walk_exit` candidate remains decoder-valid but heuristic.
 
-## Verified authoritative normal-deer chain
+## Verified authoritative locomotion chain
 
 ```text
 DEER TASK_LOCO
@@ -46,103 +46,101 @@ DEER TASK_LOCO
 -> CollectionIdentifier=0xC780FE33
 -> motions.ymt entry 1277
 -> MotionSet=0x97F5DD77
--> exact per-motion ClipSet references
+-> per-motion exact ClipSets
 ```
 
-## v0.7.20 — verified real result
+## v0.7.21 — verified real result
 
-```text
-Authoritative gait clip-set probe:
-refs=32
-uniqueClipSets=11
-exactEntries=11
-dictionaries=11
-exactYcdLinks=8
-loadedYcds=8
-animationsAdded=16
-errors=0
-```
-
-Eight deer idle/variation ClipSets resolved directly to exact physical YCDs, proving the exact `fwClipSet -> DictionaryId -> physical YCD` resolver works when the resource exists under that identity.
-
-The high-signal gait records are now:
+The fallback graph is exact:
 
 ```text
 trot:
-  ClipSet=0x1244E7BC
-  CLIP_SETS entry=2805
-  DictionaryId=creatures_mammal@deer@normal@trot_slow
-  DictionaryHash=0x78B09332
-  FallbackId=0x0978B445
-  primaryYcd=NO
+  primary ClipSet 0x1244E7BC
+  primary dict creatures_mammal@deer@normal@trot_slow / 0x78B09332
+  FallbackId 0x0978B445
+  -> CLIP_SETS entry 1472
+  -> creatures_mammal@deer@normal@trot / 0x24F29F3A
+  -> next fallback none
+  -> YCD none
 
 canter:
-  ClipSet=0x2257611B
-  CLIP_SETS entry=5229
-  DictionaryId=creatures_mammal@deer@normal@canter_slow
-  DictionaryHash=0x1829EA97
-  FallbackId=0xCBC5944A
-  primaryYcd=NO
+  primary ClipSet 0x2257611B
+  primary dict creatures_mammal@deer@normal@canter_slow / 0x1829EA97
+  FallbackId 0xCBC5944A
+  -> CLIP_SETS entry 30541
+  -> creatures_mammal@deer@normal@canter / 0xF36640B6
+  -> next fallback none
+  -> YCD none
 ```
 
-Base idle also remains exact at the metadata layer:
+Probe result:
 
 ```text
-ClipSet=0xBB22CDED
-entry=28062
-DictionaryId=creatures_mammal@deer@normal@idle
-DictionaryHash=0x322DBB3B
-primaryYcd=NO
+exactEntries=11
+exactYcdLinks=8
+loadedYcds=8
+animationsAdded=16
+fallbackEntries=2
+fallbackDicts=2
+fallbackYcdLinks=0
+fallbackLoaded=0
+fallbackAnimations=0
+errors=0
 ```
 
-Detailed evidence: [`checkpoints/V0.7.20_PREFLIGHT_RESULT.md`](checkpoints/V0.7.20_PREFLIGHT_RESULT.md).
+Detailed evidence: [`checkpoints/V0.7.21_PREFLIGHT_RESULT.md`](checkpoints/V0.7.21_PREFLIGHT_RESULT.md).
 
-## Current source checkpoint — v0.7.21-alpha
+## Current source checkpoint — v0.7.22-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.21 follows the explicit `fwClipSet.FallbackId` edge only when the primary gait dictionary does not resolve.
+v0.7.22 tests the unresolved gait dictionary IDs as internal resource identities rather than physical file names/hashes.
 
-The new resolver:
+The new probe:
 
-- resolves `FallbackId` as an exact `CLIP_SETS_FILE` key;
-- deep-expands the fallback fwClipSet;
-- extracts fallback `DictionaryIds[] / Groups[].DictId / FallbackId`;
-- recursively follows up to 4 hops with cycle protection;
-- resolves exact fallback YCDs;
-- hydrates fallback YCD clip/animation graphs;
-- persists structured fallback links/counters;
-- never promotes a fallback YCD as proof of the primary gait dictionary;
+- collects unresolved primary/fallback gait DictionaryIds;
+- semantic-scans the complete `clip_creatures_mammal` YCD family for exact loaded internal `Clips` identity;
+- scans the complete streamed YAD set for exact loaded internal `Anims` identity;
+- records every exact resource match;
+- hydrates only a unique target from complete non-truncated scans;
+- logs animation names when a unique YAD is found;
 - leaves `ReadyForRsc7Bake` unchanged.
+
+Primary target set includes:
+
+```text
+0x78B09332 = creatures_mammal@deer@normal@trot_slow
+0x24F29F3A = creatures_mammal@deer@normal@trot
+0x1829EA97 = creatures_mammal@deer@normal@canter_slow
+0xF36640B6 = creatures_mammal@deer@normal@canter
+0x322DBB3B = creatures_mammal@deer@normal@idle
+```
 
 Build kit SHA-256:
 
-`68acc1fe660bb728caff01e13c5f6da546e2aa43e7e0f8bc6659968fa27df296`
+`090883bf2fb29204ecc77a075498d36820db5e308c0e5f4c248b0dd6200c8e86`
 
 Source patch SHA-256:
 
-`26a17599cd20cc861caed97d745bbe9a7b9ae55a45dc6f619d224474adc65b49`
+`cd29f4efdcd40418219fbf223b1feb657f0dbd07da8e878333a832063347cdf8`
 
-Snapshot: `snapshots/v0.7.21-alpha/README.md`.
+Snapshot: `snapshots/v0.7.22-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.21 and run the same Golden Deer preflight.
+Build v0.7.22 and run the same Golden Deer preflight.
 
 Inspect:
 
 ```text
-[RDR-ANIM] authoritative-gait-fallback
-[RDR-ANIM] authoritative-gait-fallback-link
-[RDR-ANIM] authoritative-gait-fallback-ycd
-[RDR-ANIM] Authoritative gait clip-set result:
+[RDR-ANIM] Authoritative gait dictionary resource probe:
+[RDR-ANIM] authoritative-gait-dictionary-target
+[RDR-ANIM] authoritative-gait-dictionary-resource-match
+[RDR-ANIM] authoritative-gait-dictionary-target-result
+[RDR-ANIM] authoritative-gait-dictionary-resource
+[RDR-ANIM] authoritative-gait-dictionary-animation
+[RDR-ANIM] Authoritative gait dictionary resource result:
 [RDR-ANIM] Summary:
 ```
 
-Highest-value questions:
-
-- Does `trot 0x1244E7BC -> FallbackId 0x0978B445` resolve to an exact fallback ClipSet/YCD?
-- Does `canter 0x2257611B -> FallbackId 0xCBC5944A` resolve to an exact fallback ClipSet/YCD?
-- If yes, what dictionary names and animation graphs do those fallbacks contain?
-
-Fallback success is evidence about runtime fallback behavior, not permission to bake the primary gait yet.
+A complete unique YAD/YCD match for `trot` or `canter` would be the strongest locomotion-resource proof so far. It is still diagnostic evidence, not an automatic production-bake approval.
