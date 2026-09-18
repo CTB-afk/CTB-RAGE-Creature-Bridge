@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.11-alpha**
-- v0.7.11 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — authoritative DEER TASK_LOCO -> motions collection graph resolved; bake remains blocked**
-- Current source checkpoint: **v0.7.12-alpha — pending local validation**
-- Active area: **exact Ped MovementClipSet fwClipSet -> DictionaryId / Groups.DictId -> streamed YCD**
+- Latest real preflight run: **v0.7.12-alpha**
+- v0.7.12 result: **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS — exact movement fwClipSet and DictionaryId resolved; physical authoritative YCD still unresolved**
+- Current source checkpoint: **v0.7.13-alpha — pending local validation**
+- Active area: **logical clip-dictionary hash 0x322DBB3B -> physical streamed YCD**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -45,59 +45,16 @@ LocomotionCandidateReady = true
 ReadyForRsc7Bake = false
 ```
 
-Important: the selected `tree_rub@walk_exit` animation is still a **heuristic deer decoder candidate**, not yet the authoritative locomotion source.
+The selected `tree_rub@walk_exit` source is still heuristic. It must not be promoted unless the authoritative metadata graph reaches that exact source path.
 
-## Verified Ped / task anchors
+## Verified authoritative locomotion graph
 
-Ped metadata:
-
-```text
-MovementClipSet = NbzbDDA_0xBB22CDED
-MotionTaskDataSetName = deer
-ClipDictionaryName = xkRBgQA_0x322DBB3B
-```
-
-Exact DEER motion-task record includes:
-
-```text
-Name = DEER
-onFoot.Type = DEER_ON_FOOT
-onFoot.QuadIdleNetworkName = DeerIdles
-onFoot.FallClipSetHash = CLIPSET@CREATURES_MAMMAL@DEER@NORMAL@FALL
-onFoot.IdleClipSets = DEER_TAIL / DEER_LEFT_EAR_IDLES / DEER_RIGHT_EAR_IDLES
-onFoot.EyeIdleClipSetHash = DEER_EYES
-inWater.SwimmingNetworkName = MotionSwimming_Mammal
-inWater.DivingNetworkName = MotionSwimming_Mammal
-inWater.SwimmingClipSetHash = CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE
-inWater.SwimmingClipSetBaseHash = CLIPSET@CREATURES_MAMMAL@DEER@SWIMMING@SURFACE@BASE
-```
-
-## v0.7.11 — verified real result
-
-The owner's local CodeX build and Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
-
-Authoritative locomotion-collection result:
-
-```text
-taskEntries=2
-seeds=14
-motionsIndex=1,600
-exactMatches=9
-motionDefs=47
-movementUses=12
-clipRefs=29
-clipKeyLinks=15
-motionSetRefs=8
-motionSetKeyLinks=4
-errors=0
-```
-
-### Exact normal deer chain
+The v0.7.11 chain remains valid:
 
 ```text
 DEER TASK_LOCO
   deer=0x31E50E10
-  selector=normal (0x4F485502)
+  selector=normal
   CollectionIdentifier=0xC780FE33
     -> motions.ymt entry 1277 / key 0xC780FE33 exact=YES
     -> 16 motion definitions
@@ -107,75 +64,93 @@ DEER TASK_LOCO
     -> MOTION_SETS entry 440 exact=YES
 ```
 
-The collection exposes real motion definitions including `trot`, `canter`, `gallop`, `idle`, slope-idle branches, gait ranges, Base records and variants.
+## v0.7.12 — verified real result
 
-### Critical correction to v0.7.10
+The local build and Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
 
-v0.7.11 proves:
+The authoritative CLIP_SETS probe now reaches entry 28,062:
 
 ```text
+entryBudget=40,000
 MovementClipSet=0xBB22CDED
-  -> CLIP_SETS_FILE entry 28062
-  -> key=NbzbDDA_0xBB22CDED
-  -> exact=YES
+entry=28062
+key=NbzbDDA_0xBB22CDED
+semanticScalars=45
+movementEntry=YES
 ```
 
-Therefore the v0.7.10 conclusion that `0xBB22CDED` was not a top-level CLIP_SETS key was a **bounded-scan false negative**.
-
-The cause is now known: the earlier authoritative ClipSet resolver enumerated only the first **28,000** CLIP_SETS entries, while the real key is at **28,062**.
-
-The same value is also used inside exact deer normal-motion Base/Variant records for:
+The exact fwClipSet contains:
 
 ```text
-taskmotioncreature_locoidle
-taskmotioncreature_locoidle_slope
+DictionaryIds[0] = xkRBgQA_0x322DBB3B
+DictionaryHash   = 0x322DBB3B
+StreamingPolicy  = 1
+GetupSet         = nmbs_deer_getups
 ```
 
-So both observations were valid: it is a real fwClipSet key **and** a nested Base/Variant ClipSet reference.
+Final control result:
 
-Detailed evidence: [`checkpoints/V0.7.11_PREFLIGHT_RESULT.md`](checkpoints/V0.7.11_PREFLIGHT_RESULT.md).
+```text
+anchors=8
+exactEntries=8
+dictionaries=8
+exactYcdLinks=7
+movementEntry=YES
+movementYcd=NO
+errors=0
+```
 
-## Current source checkpoint — v0.7.12-alpha
+The seven fall/eyes/swim/tail/ear control ClipSets still resolve to exact YCDs. The only unresolved edge is movement DictionaryId `0x322DBB3B`.
+
+Important: `0x322DBB3B` is also the Ped `ClipDictionaryName` hash. Direct physical YCD lookup by stream hash, file hash and file name still fails. This strongly motivates checking the YCD's **internal logical clip-dictionary identity** rather than its physical filename/hash.
+
+Detailed evidence: [`checkpoints/V0.7.12_PREFLIGHT_RESULT.md`](checkpoints/V0.7.12_PREFLIGHT_RESULT.md).
+
+## Current source checkpoint — v0.7.13-alpha
 
 Status: **pending local CodeX compile + Golden Deer preflight validation**
 
-v0.7.12 is a narrow follow-up to the newly proven entry-28062 boundary:
+v0.7.13 adds a bounded logical-YCD dictionary resolver:
 
-- raises the authoritative CLIP_SETS entry budget from 28,000 to **40,000**;
-- records the scan budget in the report;
-- deep-expands only the exact Ped MovementClipSet fwClipSet entry;
-- persists exact movement entry index/key/scalar count;
-- reuses the existing exact `fwClipSet -> DictionaryId / Groups.DictId -> YCD` resolver;
-- keeps the verified TASK_LOCO -> motions collection graph unchanged;
-- keeps the final production bake gate unchanged.
+- enumerate physical YCD entries;
+- raw-prefilter YCD bytes for `0x322DBB3B`;
+- load only raw-hit YCDs;
+- compare internal `Clips.Name` plus reflected `NameHash / DictionaryHash / Hash`;
+- persist every exact logical dictionary match;
+- treat ambiguous or truncated scans as diagnostic only;
+- when exactly one complete match exists, promote it as the authoritative movement YCD;
+- hydrate that YCD's clips, embedded dictionaries and YAD imports before ranking;
+- retain the existing exact source-path bake gate.
 
 Build kit SHA-256:
 
-`4801addcc2e087315a02113278a5a8617588519e4cbf67eeeae4b3ee3a5c0b3e`
+`3e522fe47b5e0d5e8a9fb0f55875d39145a95f2dcc81dc67af4b180b0214e534`
 
 Source patch SHA-256:
 
-`285e8aebb207a40dc3d20641353fb9c82cb65116d9316816ab41d6d5da314ca8`
+`0eec9b66d16df4a7fbaf95144d42ecf675a6ecc21478fe3c1dc9391ea201c265`
 
-Snapshot: `snapshots/v0.7.12-alpha/README.md`.
+Snapshot: `snapshots/v0.7.13-alpha/README.md`.
 
 ## Immediate next test
 
-Build v0.7.12 against the local CodeX tree and run the same Golden Deer preflight.
+Build v0.7.13 and run the same Golden Deer preflight.
 
 Inspect:
 
 ```text
-[RDR-ANIM] Authoritative clip-set chain probe: ... entryBudget=40,000
-[RDR-ANIM] authoritative-movement-clipset-entry entry=28062 ...
-[RDR-ANIM] authoritative-clipset-link kind=ped-movement-clipset ...
-[RDR-ANIM] Authoritative clip-set chain result: ... movementEntry=YES ...
-[RDR-ANIM] Authoritative loco collection result: ...
-[RDR-ANIM] Summary: ...
+[RDR-ANIM] Logical YCD dictionary scan:
+[RDR-ANIM] logical-ycd-dictionary-match
+[RDR-ANIM] Logical YCD dictionary result:
+[RDR-ANIM] authoritative-movement-ycd-hydrate
+[RDR-ANIM] Authoritative movement YCD hydration result:
+[RDR-ANIM] authoritative-clipset-link kind=ped-movement-clipset
+[RDR-ANIM] Summary:
 ```
 
 Decision rule:
 
-- if entry 28062 yields an exact DictionaryId/YCD and that YCD equals the selected candidate source path, the existing bake gate may legitimately become `ReadyForRsc7Bake=YES`;
-- if it resolves to a different deer YCD, that authoritative source wins — do not force the old `tree_rub` candidate;
-- if the exact fwClipSet has no direct DictionaryId/YCD, inspect its expanded Groups/Fallback structure and continue the authoritative chain without guessing.
+- **1 exact match + truncated=NO**: accept the internal dictionary -> physical YCD edge as authoritative;
+- **multiple matches**: keep bake blocked and resolve stream precedence/override semantics;
+- **0 matches**: inspect another internal YCD identity field / YAD indirection rather than guessing;
+- only open the production bake gate if the selected decoded candidate comes from the exact authoritative movement YCD.
