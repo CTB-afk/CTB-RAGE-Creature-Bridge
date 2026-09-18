@@ -349,3 +349,27 @@ Detailed evidence: `docs/checkpoints/V0.7.16_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `c60748bb94d7c4ac02c9976999febd5e7b6bb5bdf50ab0a8aa69bb151a5846e3`.  
 **Source patch SHA-256:** `2aad33d8c751c85e1b8784446aab035627898c7c91a0cb278c0389d6c17bc011`.  
 **Snapshot:** `snapshots/v0.7.17-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.17-alpha local build
+
+**Area:** logical MotionSet DictionaryId -> internal streamed YAD dictionary resolver  
+**Result:** **FAILED TO COMPILE — NO PREFLIGHT**  
+**Error:** `Rdr2AnimationDiscoveryProbe.cs(4054,21): CS7036` — no argument supplied for required parameter `text` of `TryGetHashLikeUInt(object, out uint, out string)`.  
+**Cause:** v0.7.17 called `TryGetHashLikeUInt(dict.NameHash, out internalHash)` with two arguments even though the existing helper requires the third `out string`.  
+**Unaffected:** all verified v0.7.16 evidence, 311-bone RDR-FULL mapping, 50,000-entry YAD resolver design and bake gating.  
+**Next:** compile-only hotfix passing `out _`.
+
+---
+
+## 2026-09-18 — v0.7.18-alpha source checkpoint
+
+**Area:** v0.7.17 CS7036 compile hotfix  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** change the logical-YAD resolver call to `TryGetHashLikeUInt(dict.NameHash, out internalHash, out _)`.  
+**Semantics:** no changes to YAD scan budget, internal dictionary matching, authoritative promotion, ranking hydration, skeleton behavior or `ReadyForRsc7Bake`.  
+**Build kit SHA-256:** `2f8005ed181423305ea1371a1c8f738c68660ff74f2de6d318d4eaef4eec430f`.  
+**Source patch SHA-256:** `5c214e8d6b4eb81b5c402f717bad7a117acd71c58d679fdf10ab7b78662fe56c`.  
+**Snapshot:** `snapshots/v0.7.18-alpha/README.md`.
