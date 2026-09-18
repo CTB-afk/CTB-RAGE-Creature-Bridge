@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The current verified runtime/source checkpoint is **v0.6.5-alpha**. **v0.6.6-alpha** is the current source checkpoint and still requires a local CodeX build/test before it is considered verified.
+> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.23-alpha** (verified preflight; gait clip-entry hypothesis rejected). **v0.7.24-alpha** is the current source checkpoint and requires the owner's local CodeX build/preflight before it can be considered verified.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -81,22 +81,20 @@ Current animation work therefore separates:
 
 ## Current development focus
 
-### v0.6.6-alpha — locomotion discovery
+### v0.7.24-alpha — global raw-assisted gait clip-entry cross-reference
 
-The current source checkpoint continues from the verified v0.6.5 animation hash/compile hotfix.
+v0.7.23 completed the full `clip_creatures_mammal` semantic clip-entry scan: 1,314/1,314 YCDs, 4,895 clips, zero authoritative gait `DictHash` matches, no truncation and no scan errors.
 
-It changes animation discovery so `CPedModelInfo.ClipDictionaryName` is treated as one reference source, **not proof of general locomotion**. The probe now:
+v0.7.24 combines that result with earlier full-YCD raw evidence:
 
-- scans a bounded set of creature/mammal YCD candidates;
-- ranks dictionaries using path, clip names and decoded animation content;
-- prefers deer/buck/doe + locomotion terms such as idle/walk/trot/run/sprint;
-- penalizes synchronized interaction dictionaries such as pickup, skinning, carcass and cougar/prey/eat scenes;
-- scores skeleton coverage against the 311-bone deer rig;
-- prevents root-only helper animation tracks from outranking full creature motion;
-- captures additional motion/loco metadata for deterministic relationship resolution;
-- separates decoder readiness, locomotion-candidate readiness and RSC7-bake readiness.
+- scan every streamed RDR2 YCD for all five unresolved authoritative gait DictionaryIds;
+- load only raw-hit YCDs;
+- inspect individual `Rsc8Clip.DictHash` and `NameHash`;
+- persist raw-hit paths and observed clip identities even when no exact match exists;
+- hydrate only exact semantic matches for diagnostic animation inspection;
+- keep production `ReadyForRsc7Bake` blocked until the authoritative animation chain is actually proven.
 
-**Important:** v0.6.6 is not marked build-verified until it is compiled against the owner's local CodeX source and the deer preflight is rerun.
+**Important:** v0.7.24 remains pending until it compiles and runs against the owner's local CodeX/RDR2 environment.
 
 ## Repository layout
 
