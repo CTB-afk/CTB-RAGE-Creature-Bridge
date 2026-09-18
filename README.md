@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.24-alpha** (verified; all five gait DictionaryIds located in the deer normal mega dictionary). **v0.7.25-alpha** is the current source checkpoint and requires the owner's local CodeX build/preflight before it can be considered verified.
+> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.25-alpha** (verified authoritative gait mapping: 5/5 canonical mappings, 10/10 animation refs, 447/447 finite samples). **v0.7.26-alpha** is the current source checkpoint and requires the owner's local CodeX build/preflight before it can be considered verified.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -81,19 +81,18 @@ Current animation work therefore separates:
 
 ## Current development focus
 
-### v0.7.25-alpha — authoritative gait mega-container proof
+### v0.7.26-alpha — RSC7 bake gate + manifest contract
 
-v0.7.24 completed the full 36,296-YCD global scan and located all five unresolved normal-deer gait fwClipSet DictionaryIds as real individual RSC8 clip DictHash values inside `mega_gen@creatures_mammal@deer@normal@2` (file hash `0x3824D005`).
+v0.7.25 locally proved the complete authoritative normal-deer gait mapping: 5/5 canonical mappings, 10/10 resolved animation references, 7 unique animations, 10/10 decode probes and 447/447 finite samples with zero errors.
 
-v0.7.25 now proves the complete mapping conservatively:
+v0.7.26 now converts that verified proof into a bake-input checkpoint:
 
-- require all five gait dictionaries in one unique logical mega resource;
-- select canonical `idle.clip` / `move.clip` entries;
-- resolve every canonical AnimationHash to hydrated animations from that resource;
-- run finite decode smoke probes on every canonical animation reference;
-- keep `ReadyForRsc7Bake` blocked until this proof is locally verified.
+- open `ReadyForRsc7Bake` from `AuthoritativeGaitMegaAuthoritative`;
+- emit a deterministic `.rsc7-bake-manifest.json` containing the exact resource identity and canonical mapping set;
+- preserve the 311-bone RDR-FULL path unchanged;
+- defer actual RSC7 YCD encoding until the manifest is locally verified.
 
-**Important:** v0.7.25 is pending the owner's local CodeX build/preflight.
+**Important:** v0.7.26 is pending the owner's local CodeX build/preflight.
 
 ## Repository layout
 
