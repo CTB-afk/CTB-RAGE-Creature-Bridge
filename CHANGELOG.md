@@ -5,6 +5,25 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.18-alpha — logical YAD resolver compile hotfix — pending validation
+
+- Fixes v0.7.17 `CS7036` caused by calling `TryGetHashLikeUInt` without its required third `out string` argument.
+- The call is now `TryGetHashLikeUInt(dict.NameHash, out internalHash, out _)`.
+- No MotionSet DictionaryId semantics, YAD scan behavior, authoritative promotion, hydration or bake-gate logic changed.
+
+Build kit SHA-256: `2f8005ed181423305ea1371a1c8f738c68660ff74f2de6d318d4eaef4eec430f`  
+Source patch SHA-256: `5c214e8d6b4eb81b5c402f717bad7a117acd71c58d679fdf10ab7b78662fe56c`
+
+Snapshot: `snapshots/v0.7.18-alpha/README.md`.
+
+## v0.7.17-alpha — internal YAD dictionary resolver — compile failed
+
+- Local CodeX build failed before preflight with `CS7036` at `Rdr2AnimationDiscoveryProbe.cs:4054`.
+- Root cause: missing required third `out string` argument to `TryGetHashLikeUInt`.
+- Resolver logic was not executed.
+- Fixed in v0.7.18.
+
+
 ## v0.7.17-alpha — internal YAD dictionary resolver — pending validation
 
 - Built from the verified v0.7.16 MotionSet result.
