@@ -5,6 +5,24 @@ All versions are research/alpha checkpoints. **Verified** means a real local bui
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
 
 
+## v0.7.14-alpha — logical YCD resolver compile hotfix — pending validation
+
+- Fixes v0.7.13 `CS0103` errors caused by calling local-only `ReadUInt32LE` / `ReadUInt32BE` helpers from a separate class method.
+- The v0.7.13 YCD raw hash prefilter now decodes LE/BE uint values inline.
+- No logical dictionary resolver behavior or bake-gate semantics changed.
+
+Build kit SHA-256: `232b582e2a705fe5320d87d8e33916a88d8cb649256d497e327db07b60b8160e`  
+Source patch SHA-256: `58c90bedd99d628fbe4814586cfed98223b32087b6c0cfea527de08c3b216796`
+
+Snapshot: `snapshots/v0.7.14-alpha/README.md`.
+
+## v0.7.13-alpha — logical YCD clip-dictionary resolver — compile failed
+
+- Local CodeX build failed before preflight with `CS0103` for `ReadUInt32LE` and `ReadUInt32BE`.
+- Root cause: helper scope, not resolver logic.
+- Fixed in v0.7.14.
+
+
 ## v0.7.13-alpha — logical YCD clip-dictionary resolver — pending validation
 
 - Built from the verified v0.7.12 result.
