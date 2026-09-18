@@ -373,3 +373,32 @@ Detailed evidence: `docs/checkpoints/V0.7.16_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `2f8005ed181423305ea1371a1c8f738c68660ff74f2de6d318d4eaef4eec430f`.  
 **Source patch SHA-256:** `5c214e8d6b4eb81b5c402f717bad7a117acd71c58d679fdf10ab7b78662fe56c`.  
 **Snapshot:** `snapshots/v0.7.18-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.18-alpha real deer preflight
+
+**Area:** MotionSet DictionaryId -> streamed YAD internal dictionary identity  
+**Result:** **VERIFIED PREFLIGHT / HYPOTHESIS REJECTED**  
+**Evidence:** Golden Deer completed `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL mapping and 48/48 finite decoder preserved.  
+**Complete scan:** `targets=3, totalYad=12,996, scanned=12,996/12,996, budget=50,000, matches=0, truncated=NO, errors=0`.  
+**Per target:** `0x30F6D52C=0 matches`, `0xD838F35A=0`, `0x72C1DF54=0`.  
+**Conclusion:** authoritative MotionSet DictionaryIds are not equal to streamed `YadFile.Anims.NameHash`.  
+**Gate:** `ReadyForRsc7Bake=NO`.  
+**Next:** metadata cross-reference of the exact DictionaryIds across all enabled DataFiles.
+
+Detailed evidence: `docs/checkpoints/V0.7.18_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.19-alpha source checkpoint
+
+**Area:** authoritative MotionSet DictionaryId metadata cross-reference  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** scan all enabled RDR2 DataFiles for exact MotionSet DictionaryId uint hashes; mark MOTION_SETS self/source hits; classify downstream raw hits; DataBag-decode only hit files; report exact entry keys and field paths plus downstream DataFile types.  
+**Safety:** diagnostic only; `ReadyForRsc7Bake` unchanged.  
+**Source validation:** C# lexer errors=0; delimiter stack balanced; patch dry-run passed; ZIP integrity passed; local .NET compiler unavailable.  
+**Build kit SHA-256:** `5722da5a4f6ee62cabab246b803564265411d33c302f3e883e6fc1a75b6694bd`.  
+**Source patch SHA-256:** `709a39c81a88f2d8008092820df15592f0b879cc7034d76ad84bb176c54308e2`.  
+**Snapshot:** `snapshots/v0.7.19-alpha/README.md`.
