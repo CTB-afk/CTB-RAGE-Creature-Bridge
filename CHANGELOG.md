@@ -553,3 +553,29 @@ Source patch SHA-256: `ee4f341e72ac9a27d69ed6ecd6deb1ffb15c4723e5179488a38db0c8e
 
 Detailed v0.7.24 evidence: `docs/checkpoints/V0.7.24_PREFLIGHT_RESULT.md`.  
 Snapshot: `snapshots/v0.7.25-alpha/README.md`.
+
+
+---
+
+## v0.7.25-alpha — authoritative gait mega-container proof — verified
+
+- Real local Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- One complete logical mega resource candidate contains all five required gait DictionaryIds.
+- `canonicalMappings=5/5`, `animationRefs=10/10`, `uniqueAnimations=7`.
+- Canonical decode proof: `decode=10/10`, `finite=447/447`, `authoritative=YES`, `errors=0`.
+- The old `ReadyForRsc7Bake=NO` result is stale gate logic, not a mapping failure; v0.7.25 is the checkpoint that fulfills the authoritative-animation-mapping prerequisite.
+
+Detailed evidence: `docs/checkpoints/V0.7.25_PREFLIGHT_RESULT.md`.
+
+## v0.7.26-alpha — RSC7 bake gate + manifest — pending local validation
+
+- Opens `ReadyForRsc7Bake` when the verified `AuthoritativeGaitMegaAuthoritative` proof passes.
+- Writes a deterministic `.rsc7-bake-manifest.json` with the exact mega resource, 5 canonical gait mappings, 10 refs and 7 unique animations.
+- Preserves legacy exact-authoritative gate paths.
+- Does not encode/write a production RSC7 YCD yet; the manifest is the frozen input contract for the encoder checkpoint.
+- Fixes stale v0.7.24 log wording.
+
+Build kit SHA-256: `85b1d94a939238b84446d43c98e9d8f85029dcd2fd1718a0a2a06152211c196e`  
+Source patch SHA-256: `1c125dd8c5ef4d17a382dca11cfc22089cf87123f82511fc30d260215e8b6d30`
+
+Snapshot: `snapshots/v0.7.26-alpha/README.md`.
