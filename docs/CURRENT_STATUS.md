@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.28-alpha**
+- Latest real preflight run: **v0.7.29-alpha**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **v0.7.29-alpha — pending local validation**
-- Active area: **RSC8 animation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
+- Current source checkpoint: **v0.7.30-alpha — pending local validation**nding local validation**
+- Active area: **original seed RSC8 BonesMap -> canonical animation BoneId proof**nimation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -313,3 +313,29 @@ Build ZIP SHA-256: `7632f8331ef98a1118d37413a5882a3d5e8e6a054ae91f5a6620c7757a42
 Patch SHA-256: `2627c86d293ae8d765d8e759f96a7420c84c7c5393889d7dd0876165cb1accc9`
 
 Snapshot: `snapshots/v0.7.29-alpha/README.md`.
+
+
+---
+
+## v0.7.29-alpha — RSC8 BoneId semantic probe — verified
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- 104 unresolved IDs remained; 17 contiguous ranges / 5 signatures.
+- Byte-swap, high-bit and byte-swap+high-bit transforms all produced 0 source-tag matches.
+- Targeted composite runtime graph search visited 5,964 nodes and found 0 unresolved-ID hits.
+- The large body signature `0xE40287B8` carries 151 unique non-zero BoneIds: 47 direct + 104 unresolved.
+- Production bake remains correctly blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.29_PREFLIGHT_RESULT.md`.
+
+## v0.7.30-alpha — original seed RSC8 BonesMap probe — pending local validation
+
+- Tests the original seed skeleton's native `BonesMap` before MetaPed composite rebuilding.
+- Exact native-map hits are linked back to the 311-bone composite by native tag/name.
+- Diagnostic/proof-only; does not alter production bake readiness.
+- No production YCD is written.
+
+Build ZIP SHA-256: `eaf042e9900f6c1342e4637967508717bc1eb77ad2aa8c6930cbd28fef50a188`  
+Patch SHA-256: `90cea2a5375ccffb7864dc465d185039b0bbf75817ca1b1222b6c53063a5c63e`
+
+Snapshot: `snapshots/v0.7.30-alpha/README.md`.
