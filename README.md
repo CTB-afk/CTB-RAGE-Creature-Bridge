@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.31-alpha** (verified 150-entry rotation namespace; direct MappingBlock/BoneTags ID-value search rejected). **v0.7.32-alpha** is the current index/permutation mapping-structure checkpoint.n Deer preflight is **v0.7.30-alpha** (verified rejection of seed BonesMap as the 104-ID resolver). **v0.7.31-alpha** is the current mapping-namespace / MappingBlock checkpoint.n Deer preflight is **v0.7.29-alpha** (verified BoneId semantic diagnostic: 104 structured unresolved IDs; transforms/runtime graph rejected). **v0.7.30-alpha** is the current exact seed-BonesMap checkpoint.n Deer preflight is **v0.7.28-alpha** (verified track-map result: 104 unresolved non-zero RSC8 BoneIds; production bake correctly blocked). **v0.7.29-alpha** is the current diagnostic checkpoint for RSC8 BoneId namespace/remap semantics.n Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
+> **Repository status:** private research project. The latest real Golden Deer preflight is **v0.7.32-alpha** (verified: simple MappingBlock permutation rejected, best 1/46 anchors). **v0.7.33-alpha** is the current global RDR2 animation-rig skeleton census checkpoint.n Deer preflight is **v0.7.31-alpha** (verified 150-entry rotation namespace; direct MappingBlock/BoneTags ID-value search rejected). **v0.7.32-alpha** is the current index/permutation mapping-structure checkpoint.n Deer preflight is **v0.7.30-alpha** (verified rejection of seed BonesMap as the 104-ID resolver). **v0.7.31-alpha** is the current mapping-namespace / MappingBlock checkpoint.n Deer preflight is **v0.7.29-alpha** (verified BoneId semantic diagnostic: 104 structured unresolved IDs; transforms/runtime graph rejected). **v0.7.30-alpha** is the current exact seed-BonesMap checkpoint.n Deer preflight is **v0.7.28-alpha** (verified track-map result: 104 unresolved non-zero RSC8 BoneIds; production bake correctly blocked). **v0.7.29-alpha** is the current diagnostic checkpoint for RSC8 BoneId namespace/remap semantics.n Deer preflight is **v0.7.28-alpha** (verified track-map preflight: authoritative gait source preserved, but 104 non-zero RSC8 BoneIds remain unresolved). **v0.7.29-alpha** is the current source checkpoint for BoneId semantic classification.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -300,3 +300,30 @@ Build ZIP SHA-256: `2daedc5a597016f0dcd236ff95fb0e82f70ab324baa725574bfdf8ef6bb6
 Patch SHA-256: `fda7a47bb43303b26201e364679833fc230eff30570e818d71a216520bff10d6`
 
 Snapshot: `snapshots/v0.7.32-alpha/README.md`.
+
+
+---
+
+## v0.7.32-alpha — mapping structure / permutation probe — verified
+
+- Real Golden Deer run completed with `WEIGHT PREFLIGHT SUCCESS`.
+- 150 body rotation rows / 150 seed bones / 46 shared anchors.
+- 4 integral vectors and 4 complete permutation interpretations found.
+- Best candidate matched only 1/46 anchors.
+- The simple MappingBlock permutation hypothesis is rejected.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.32_PREFLIGHT_RESULT.md`.
+
+## v0.7.33-alpha — animation-rig skeleton census — pending local validation
+
+- Searches real RDR2 YFT skeleton namespaces for the 150 canonical body rotation IDs.
+- Raw-prefilters distinctive alternate IDs before PiecePack loading.
+- Reports exact rotation coverage and 104-alternate-ID coverage.
+- No result is promoted in this checkpoint.
+- No production YCD is written.
+
+Build ZIP SHA-256: `2ec96cc533132845de401ce68a95f046ae2569296975c31246151380030bc65f`  
+Patch SHA-256: `d5f190253f73a2e63c179a41cf3bfead2b6b74bfbdb4d96fb928ad3ad3aaccca`
+
+Snapshot: `snapshots/v0.7.33-alpha/README.md`.
