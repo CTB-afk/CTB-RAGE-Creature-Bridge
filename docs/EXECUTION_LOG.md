@@ -435,3 +435,34 @@ Detailed evidence: `docs/checkpoints/V0.7.19_PREFLIGHT_RESULT.md`.
 **Build kit SHA-256:** `00c5f290253094c6a2c20c956f6b9eeb953c3cbbd7c169359c8ca3436c26a310`.  
 **Source patch SHA-256:** `8c0004977082dfe0b3b0429f3aa5f12b994c17eb70fda05cf8934281d1bb1039`.  
 **Snapshot:** `snapshots/v0.7.20-alpha/README.md`.
+
+
+---
+
+## 2026-09-18 — v0.7.20-alpha real deer preflight
+
+**Area:** authoritative normal-deer per-motion ClipSet -> fwClipSet -> YCD  
+**Result:** **VERIFIED PREFLIGHT / MAJOR PARTIAL SUCCESS**  
+**Evidence:** Golden Deer completed `WEIGHT PREFLIGHT SUCCESS`; 311-bone RDR-FULL mapping and 48/48 finite decoder preserved.  
+**Probe:** `refs=32, unique=11, exactEntries=11, dictionaries=11, exactYcdLinks=8, loadedYcds=8, animationsAdded=16, errors=0`.  
+**Direct YCD proof:** eight exact deer idle/variation ClipSets resolved to physical YCDs and hydrated successfully.  
+**Trot:** `ClipSet=0x1244E7BC -> entry 2805 -> DictionaryId=creatures_mammal@deer@normal@trot_slow (0x78B09332) -> primaryYcd=NO -> FallbackId=0x0978B445`.  
+**Canter:** `ClipSet=0x2257611B -> entry 5229 -> DictionaryId=creatures_mammal@deer@normal@canter_slow (0x1829EA97) -> primaryYcd=NO -> FallbackId=0xCBC5944A`.  
+**Idle base:** `0xBB22CDED -> creatures_mammal@deer@normal@idle (0x322DBB3B) -> primaryYcd=NO`.  
+**Gate:** `ReadyForRsc7Bake=NO`.  
+**Next:** follow explicit fwClipSet FallbackId chains for unresolved locomotion gaits.
+
+Detailed evidence: `docs/checkpoints/V0.7.20_PREFLIGHT_RESULT.md`.
+
+---
+
+## 2026-09-18 — v0.7.21-alpha source checkpoint
+
+**Area:** authoritative gait fwClipSet FallbackId chains  
+**Result:** **PENDING LOCAL VALIDATION**  
+**Action:** for unresolved primary gait dictionaries, resolve `FallbackId` as exact CLIP_SETS keys; deep-expand fallback entries; recursively follow up to four hops; resolve/hydrate fallback YCDs; persist fallback evidence.  
+**Safety:** fallback evidence never promotes the primary gait source and does not change `ReadyForRsc7Bake`.  
+**Source validation:** C# lexer errors=0; delimiter stack balanced; patch dry-run passed; ZIP integrity passed; local .NET compiler unavailable.  
+**Build kit SHA-256:** `68acc1fe660bb728caff01e13c5f6da546e2aa43e7e0f8bc6659968fa27df296`.  
+**Source patch SHA-256:** `26a17599cd20cc861caed97d745bbe9a7b9ae55a45dc6f619d224474adc65b49`.  
+**Snapshot:** `snapshots/v0.7.21-alpha/README.md`.
