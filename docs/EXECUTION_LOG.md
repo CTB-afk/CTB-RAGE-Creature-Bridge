@@ -907,3 +907,30 @@ Build ZIP SHA-256: `83b286bf68a890775834cc0f5845bdb6e3d430fca6aca9c3a619103a855d
 Patch SHA-256: `2d70956e8c41e24665cebe09307ad39cbe5111868d03efe233cbe616e0d0a3f6`
 
 Snapshot: `snapshots/v0.7.36-alpha/README.md`.
+
+
+---
+
+## v0.7.36-alpha — animation position-signature probe — verified
+
+- Real Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
+- 113 Type0/Track0 rows.
+- Strict 1 mm calibration: 5/8 anchors.
+- 103/104 alternate IDs have position rows, and all 103 are static at the sampled frames.
+- Independent nearest-neighbour bridge produced no promotable mapping.
+- Production bake remains blocked.
+
+Detailed evidence: `docs/checkpoints/V0.7.36_PREFLIGHT_RESULT.md`.
+
+## v0.7.37-alpha — global position assignment probe — pending local validation
+
+- Excludes root motion from position calibration.
+- Calibrates seven non-root anchors at 2.5 mm.
+- Solves the full 103x104 position set as a one-to-one Hungarian assignment.
+- Reports residuals, nearest-vs-forced assignments, geometric ambiguity, missing alternate and unmatched seed bones.
+- No mapping is promoted; no production YCD is written.
+
+Build ZIP SHA-256: `379fa8954fb290abd1be0ca7396b3f072941fd8c83c2047d36d147e736677767`  
+Patch SHA-256: `0bc24d856a8c12f194041a00147acaa7d2a67be5581e526f1d72d5f2ae60f5af`
+
+Snapshot: `snapshots/v0.7.37-alpha/README.md`.
