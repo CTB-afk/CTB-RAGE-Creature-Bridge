@@ -1,0 +1,1000 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index 4ad9999..6a0ee8b 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.28
++title CTB Creature Bridge - CodeX Engine Builder v0.7.29
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.28
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.29
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index 87f6957..b8bd0f9 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -291,7 +291,9 @@ internal static class Program
+                                             assembledSourceSkeleton,
+                                             animReportPath,
+                                             text => Console.Error.WriteLine(text),
+-                                            assembly.AnimationMetadata);
++                                            assembly.AnimationMetadata,
++                                            assembly.Piece.Skeleton as CodeX.Games.RDR2.RSC8.Rsc8Skeleton,
++                                            assembly.Piece);
+ 
+                                         if (animReport.ReadyForRsc7Bake)
+                                         {
+@@ -304,6 +306,7 @@ internal static class Program
+                                             Console.Error.WriteLine(
+                                                 $"[RDR-ANIM] TRACK MAP PENDING: authoritative gait source + bake-input manifest are proven, " +
+                                                 $"but {animReport.Rsc7TrackMapUnresolvedBoneIds:N0} non-zero animation BoneId(s) remain unresolved; " +
++                                                $"semanticProbe={(animReport.Rsc8BoneIdSemanticProbeWritten ? "YES" : "NO")}; " +
+                                                 "production RSC7 bake stays blocked.");
+                                         }
+                                         else if (animReport.LocomotionCandidateReady)
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index bb8f5ca..dd97074 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -38,7 +38,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             SkeletonIR sourceSkeleton,
+             string outputPath,
+             Action<string> log = null,
+-            IReadOnlyDictionary<string, string> animationMetadata = null)
++            IReadOnlyDictionary<string, string> animationMetadata = null,
++            Rsc8Skeleton runtimeSkeleton = null,
++            object runtimePiece = null)
+         {
+             if (sourceSkeleton == null) throw new ArgumentNullException(nameof(sourceSkeleton));
+ 
+@@ -407,6 +409,16 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 sourceSkeleton,
+                 log);
+ 
++            // v0.7.29: when canonical BoneIds do not directly map to source tags, inspect the
++            // actual RSC8 animation/runtime rig objects for a second namespace/remap table.
++            // Diagnostic-only: no heuristic mapping is promoted to production readiness.
++            WriteRsc8BoneIdSemanticProbe(
++                report,
++                sourceSkeleton,
++                runtimeSkeleton,
++                runtimePiece,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -420,7 +432,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.28 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
++                    "v0.7.29 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+             if (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative)
+@@ -445,9 +457,12 @@ namespace CodeX.Games.CreatureBridge.Geometry
+ 
+             WriteAuthoritativeGaitRsc7BakeManifest(report, log);
+ 
+-            // Do not serialize runtime Rsc8Anim references.
++            // Do not serialize runtime CodeX object references.
+             foreach (var e in report.AnimationEntries)
++            {
+                 e.RuntimeAnimation = null;
++                e.RuntimeDictionary = null;
++            }
+ 
+             File.WriteAllText(
+                 report.OutputPath,
+@@ -465,6 +480,8 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"trackMap={(report.Rsc7TrackMapWritten ? "YES" : "NO")}, " +
+                 $"trackMapAuthoritative={(report.Rsc7TrackMapAuthoritative ? "YES" : "NO")}, " +
+                 $"trackMapUnresolvedIds={report.Rsc7TrackMapUnresolvedBoneIds:N0}, " +
++                $"boneIdSemanticProbe={(report.Rsc8BoneIdSemanticProbeWritten ? "YES" : "NO")}, " +
++                $"boneIdRuntimeHits={report.Rsc8BoneIdSemanticRuntimeHits:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -555,6 +572,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 if (!seen.Add(key)) continue;
+ 
+                 var info = InspectAnimation(anim, dict.Name, path, skeletonTags);
++                info.RuntimeDictionary = dict;
+                 report.AnimationEntries.Add(info);
+             }
+         }
+@@ -5899,6 +5917,461 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++        private sealed class Rsc8BoneIdObservation
++        {
++            public string Animation { get; set; }
++            public uint Signature { get; set; }
++            public int TrackIndex { get; set; }
++            public ushort BoneId { get; set; }
++            public byte TypeId { get; set; }
++            public byte TrackId { get; set; }
++        }
++
++
++        private static void WriteRsc8BoneIdSemanticProbe(
++            Rdr2AnimationDiscoveryReport report,
++            SkeletonIR sourceSkeleton,
++            Rsc8Skeleton runtimeSkeleton,
++            object runtimePiece,
++            Action<string> log)
++        {
++            if (report == null ||
++                sourceSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc7TrackMapWritten ||
++                report.Rsc7TrackMapUnresolvedBoneIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var semanticPath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-boneid-semantic-probe.json"
++                    : outputPath + ".rsc8-boneid-semantic-probe.json";
++
++                var tagMap = sourceSkeleton.Bones
++                    .Where(x => x != null && x.Tag != 0)
++                    .GroupBy(x => x.Tag)
++                    .ToDictionary(x => x.Key, x => x.First());
++
++                var refs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var entries = new List<Rdr2AnimationEntry>();
++                foreach (var reference in refs)
++                {
++                    var normalized = NormalizeAnimationLeaf(reference);
++                    var entry = report.AnimationEntries
++                        .Where(x => x?.RuntimeAnimation != null &&
++                            report.AuthoritativeGaitMegaPaths.Contains(
++                                x.SourcePath,
++                                StringComparer.OrdinalIgnoreCase) &&
++                            string.Equals(
++                                NormalizeAnimationLeaf(x.Name),
++                                normalized,
++                                StringComparison.OrdinalIgnoreCase))
++                        .OrderByDescending(x => x.MatchedSkeletonTags)
++                        .ThenBy(x => x.MissingSkeletonTags)
++                        .ThenByDescending(x => x.Tracks)
++                        .FirstOrDefault();
++                    if (entry != null) entries.Add(entry);
++                }
++
++                var observations = new List<Rsc8BoneIdObservation>();
++                foreach (var entry in entries)
++                {
++                    var ids = entry.RuntimeAnimation?.BoneIds.Items;
++                    if (ids == null) continue;
++                    for (var i = 0; i < ids.Length; i++)
++                    {
++                        var id = ids[i];
++                        if (id.BoneId == 0 || tagMap.ContainsKey(id.BoneId)) continue;
++                        observations.Add(new Rsc8BoneIdObservation
++                        {
++                            Animation = entry.Name,
++                            Signature = entry.Signature,
++                            TrackIndex = i,
++                            BoneId = id.BoneId,
++                            TypeId = id.TypeId,
++                            TrackId = id.TrackId,
++                        });
++                    }
++                }
++
++                var unresolved = observations
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .OrderBy(x => x)
++                    .ToList();
++                var unresolvedSet = unresolved.ToHashSet();
++
++                var usages = observations
++                    .GroupBy(x => x.BoneId)
++                    .OrderBy(x => x.Key)
++                    .Select(g => new
++                    {
++                        BoneId = $"0x{g.Key:X4}",
++                        Occurrences = g.Count(),
++                        Animations = g.Select(x => x.Animation)
++                            .Where(x => !string.IsNullOrWhiteSpace(x))
++                            .Distinct(StringComparer.OrdinalIgnoreCase)
++                            .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
++                            .ToList(),
++                        Signatures = g.Select(x => x.Signature)
++                            .Distinct()
++                            .OrderBy(x => x)
++                            .Select(x => $"0x{x:X8}")
++                            .ToList(),
++                        TypeIds = g.GroupBy(x => x.TypeId)
++                            .OrderBy(x => x.Key)
++                            .ToDictionary(x => x.Key.ToString(CultureInfo.InvariantCulture), x => x.Count()),
++                        TrackIds = g.GroupBy(x => x.TrackId)
++                            .OrderBy(x => x.Key)
++                            .ToDictionary(x => x.Key.ToString(CultureInfo.InvariantCulture), x => x.Count()),
++                        TrackIndexSample = g.Select(x => x.TrackIndex).Distinct().OrderBy(x => x).Take(12).ToList(),
++                    })
++                    .Cast<object>()
++                    .ToList();
++
++                var ranges = new List<object>();
++                if (unresolved.Count > 0)
++                {
++                    var start = unresolved[0];
++                    var previous = unresolved[0];
++                    for (var i = 1; i <= unresolved.Count; i++)
++                    {
++                        var flush = i == unresolved.Count || unresolved[i] != previous + 1;
++                        if (flush)
++                        {
++                            var end = previous;
++                            ranges.Add(new
++                            {
++                                Start = $"0x{start:X4}",
++                                End = $"0x{end:X4}",
++                                Count = end - start + 1,
++                            });
++                            if (i < unresolved.Count) start = unresolved[i];
++                        }
++                        if (i < unresolved.Count) previous = unresolved[i];
++                    }
++                }
++
++                ushort ByteSwap(ushort value) =>
++                    (ushort)(((value & 0x00FF) << 8) | ((value & 0xFF00) >> 8));
++
++                var byteSwapMatches = unresolved
++                    .Where(x => tagMap.ContainsKey(ByteSwap(x)))
++                    .Select(x => new
++                    {
++                        BoneId = $"0x{x:X4}",
++                        CandidateTag = $"0x{ByteSwap(x):X4}",
++                        Bone = tagMap[ByteSwap(x)].Name,
++                        SourceIndex = tagMap[ByteSwap(x)].Index,
++                    })
++                    .Cast<object>()
++                    .ToList();
++
++                var clearHighMatches = unresolved
++                    .Where(x => tagMap.ContainsKey((ushort)(x & 0x7FFF)))
++                    .Select(x => new
++                    {
++                        BoneId = $"0x{x:X4}",
++                        CandidateTag = $"0x{(ushort)(x & 0x7FFF):X4}",
++                        Bone = tagMap[(ushort)(x & 0x7FFF)].Name,
++                        SourceIndex = tagMap[(ushort)(x & 0x7FFF)].Index,
++                    })
++                    .Cast<object>()
++                    .ToList();
++
++                var byteSwapClearMatches = unresolved
++                    .Select(x => new { BoneId = x, Candidate = (ushort)(ByteSwap(x) & 0x7FFF) })
++                    .Where(x => tagMap.ContainsKey(x.Candidate))
++                    .Select(x => new
++                    {
++                        BoneId = $"0x{x.BoneId:X4}",
++                        CandidateTag = $"0x{x.Candidate:X4}",
++                        Bone = tagMap[x.Candidate].Name,
++                        SourceIndex = tagMap[x.Candidate].Index,
++                    })
++                    .Cast<object>()
++                    .ToList();
++
++                var signatureProfiles = entries
++                    .GroupBy(x => x.Signature)
++                    .OrderBy(x => x.Key)
++                    .Select(g =>
++                    {
++                        var ids = g.SelectMany(x => x.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>())
++                            .Where(x => x.BoneId != 0)
++                            .Select(x => x.BoneId)
++                            .Distinct()
++                            .ToList();
++                        var missing = ids.Where(x => !tagMap.ContainsKey(x)).OrderBy(x => x).ToList();
++                        return (object)new
++                        {
++                            Signature = $"0x{g.Key:X8}",
++                            Animations = g.Select(x => x.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x).ToList(),
++                            Tracks = g.Select(x => x.Tracks).Distinct().OrderBy(x => x).ToList(),
++                            UniqueBoneIds = ids.Count,
++                            DirectTagIds = ids.Count(x => tagMap.ContainsKey(x)),
++                            UnresolvedIds = missing.Count,
++                            UnresolvedSample = missing.Take(24).Select(x => $"0x{x:X4}").ToList(),
++                        };
++                    })
++                    .ToList();
++
++                List<object> DescribeMembers(object value)
++                {
++                    var result = new List<object>();
++                    if (value == null) return result;
++                    var type = value.GetType();
++                    var flags = BindingFlags.Instance | BindingFlags.Public;
++
++                    string Summary(object raw)
++                    {
++                        if (raw == null) return "null";
++                        if (raw is string str) return str.Length <= 160 ? str : str.Substring(0, 160);
++                        var rt = raw.GetType();
++                        if (rt.IsPrimitive || raw is decimal || raw is Enum)
++                            return Convert.ToString(raw, CultureInfo.InvariantCulture);
++                        if (raw is Array array) return $"{rt.GetElementType()?.FullName ?? "?"}[{array.Length:N0}]";
++                        if (raw is ICollection collection) return $"{rt.FullName ?? rt.Name} Count={collection.Count:N0}";
++                        return rt.FullName ?? rt.Name;
++                    }
++
++                    foreach (var property in type.GetProperties(flags).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
++                    {
++                        if (!property.CanRead || property.GetIndexParameters().Length != 0) continue;
++                        object raw = null;
++                        string error = null;
++                        try { raw = property.GetValue(value); } catch (Exception ex) { error = ex.GetType().Name; }
++                        result.Add(new
++                        {
++                            Kind = "property",
++                            property.Name,
++                            Type = property.PropertyType.FullName ?? property.PropertyType.Name,
++                            Value = error ?? Summary(raw),
++                        });
++                    }
++                    foreach (var field in type.GetFields(flags).OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
++                    {
++                        object raw = null;
++                        string error = null;
++                        try { raw = field.GetValue(value); } catch (Exception ex) { error = ex.GetType().Name; }
++                        result.Add(new
++                        {
++                            Kind = "field",
++                            field.Name,
++                            Type = field.FieldType.FullName ?? field.FieldType.Name,
++                            Value = error ?? Summary(raw),
++                        });
++                    }
++                    return result.Take(160).ToList();
++                }
++
++                var runtimeHits = new List<object>();
++                var runtimeVisited = new HashSet<object>(ReferenceObjectComparer.Instance);
++                var runtimeNodes = 0;
++
++                bool IsHeavyMember(string name) =>
++                    name.Equals("Animations", StringComparison.OrdinalIgnoreCase) ||
++                    name.Equals("Sequences", StringComparison.OrdinalIgnoreCase) ||
++                    name.Equals("Tracks", StringComparison.OrdinalIgnoreCase) ||
++                    name.Equals("Channels", StringComparison.OrdinalIgnoreCase) ||
++                    name.Equals("BoneIds", StringComparison.OrdinalIgnoreCase) ||
++                    name.Equals("Bones", StringComparison.OrdinalIgnoreCase);
++
++                bool RelevantRuntimeMember(string name, Type type)
++                {
++                    name ??= string.Empty;
++                    return name.IndexOf("bone", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           name.IndexOf("tag", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           name.IndexOf("skeleton", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           name.IndexOf("rig", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           name.IndexOf("map", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           name.IndexOf("id", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           name.IndexOf("hash", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           name.IndexOf("index", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           name.IndexOf("item", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           name.IndexOf("value", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                           type == typeof(ushort) || type == typeof(short) ||
++                           type == typeof(uint) || type == typeof(int) ||
++                           typeof(IEnumerable).IsAssignableFrom(type);
++                }
++
++                void WalkRuntime(object value, string path, int depth)
++                {
++                    if (value == null || depth > 5 || runtimeNodes >= 60000 || runtimeHits.Count >= 500) return;
++                    runtimeNodes++;
++                    var type = value.GetType();
++
++                    if (value is ushort us)
++                    {
++                        if (unresolvedSet.Contains(us)) runtimeHits.Add(new { Path = path, Type = type.FullName, Value = $"0x{us:X4}" });
++                        return;
++                    }
++                    if (value is short ss)
++                    {
++                        var uss = unchecked((ushort)ss);
++                        if (unresolvedSet.Contains(uss)) runtimeHits.Add(new { Path = path, Type = type.FullName, Value = $"0x{uss:X4}" });
++                        return;
++                    }
++                    if (value is uint ui && ui <= ushort.MaxValue)
++                    {
++                        var usi = (ushort)ui;
++                        if (unresolvedSet.Contains(usi)) runtimeHits.Add(new { Path = path, Type = type.FullName, Value = $"0x{usi:X4}" });
++                        return;
++                    }
++                    if (value is int ii && ii >= 0 && ii <= ushort.MaxValue)
++                    {
++                        var usi = (ushort)ii;
++                        if (unresolvedSet.Contains(usi)) runtimeHits.Add(new { Path = path, Type = type.FullName, Value = $"0x{usi:X4}" });
++                        return;
++                    }
++                    if (value is string || type.IsPrimitive || value is decimal || value is Enum || value is byte[]) return;
++                    if (!type.IsValueType && !runtimeVisited.Add(value)) return;
++
++                    if (value is IDictionary dictionary)
++                    {
++                        var i = 0;
++                        foreach (DictionaryEntry pair in dictionary)
++                        {
++                            if (i >= 1024 || runtimeNodes >= 60000 || runtimeHits.Count >= 500) break;
++                            WalkRuntime(pair.Key, path + $".key[{i}]", depth + 1);
++                            WalkRuntime(pair.Value, path + $".value[{i}]", depth + 1);
++                            i++;
++                        }
++                        return;
++                    }
++                    if (value is IEnumerable enumerable && value is not string)
++                    {
++                        var i = 0;
++                        foreach (var child in enumerable)
++                        {
++                            if (i >= 2048 || runtimeNodes >= 60000 || runtimeHits.Count >= 500) break;
++                            WalkRuntime(child, path + $"[{i}]", depth + 1);
++                            i++;
++                        }
++                        return;
++                    }
++
++                    var flags = BindingFlags.Instance | BindingFlags.Public;
++                    foreach (var property in type.GetProperties(flags))
++                    {
++                        if (!property.CanRead || property.GetIndexParameters().Length != 0) continue;
++                        if (IsHeavyMember(property.Name) || !RelevantRuntimeMember(property.Name, property.PropertyType)) continue;
++                        try { WalkRuntime(property.GetValue(value), path + "." + property.Name, depth + 1); } catch { }
++                    }
++                    foreach (var field in type.GetFields(flags))
++                    {
++                        if (IsHeavyMember(field.Name) || !RelevantRuntimeMember(field.Name, field.FieldType)) continue;
++                        try { WalkRuntime(field.GetValue(value), path + "." + field.Name, depth + 1); } catch { }
++                    }
++                }
++
++                // Inspect one representative authoritative animation/dictionary plus the actual MetaPed runtime
++                // skeleton/piece, while intentionally excluding the known BoneIds arrays themselves.
++                var representative = entries.FirstOrDefault();
++                object representativeBoneId = null;
++                var representativeIds = representative?.RuntimeAnimation?.BoneIds.Items;
++                if (representativeIds != null && representativeIds.Length > 0)
++                    representativeBoneId = representativeIds[0];
++                if (representative?.RuntimeAnimation != null)
++                    WalkRuntime(representative.RuntimeAnimation, "runtime.anim", 0);
++                if (representative?.RuntimeDictionary != null)
++                    WalkRuntime(representative.RuntimeDictionary, "runtime.dictionary", 0);
++                if (runtimeSkeleton != null)
++                    WalkRuntime(runtimeSkeleton, "runtime.skeleton", 0);
++                if (runtimePiece != null)
++                    WalkRuntime(runtimePiece, "runtime.piece", 0);
++
++                report.Rsc8BoneIdSemanticProbePath = semanticPath;
++                report.Rsc8BoneIdSemanticUnresolvedIds = unresolved.Count;
++                report.Rsc8BoneIdSemanticRanges = ranges.Count;
++                report.Rsc8BoneIdSemanticSignatures = signatureProfiles.Count;
++                report.Rsc8BoneIdSemanticRuntimeHits = runtimeHits.Count;
++                report.Rsc8BoneIdSemanticByteSwapTagMatches = byteSwapMatches.Count;
++                report.Rsc8BoneIdSemanticClearHighBitTagMatches = clearHighMatches.Count;
++                report.Rsc8BoneIdSemanticByteSwapClearHighBitTagMatches = byteSwapClearMatches.Count;
++
++                var probe = new
++                {
++                    Format = "CTB-RSC8-BONEID-SEMANTIC-PROBE-v1",
++                    report.PedName,
++                    SourceSkeletonBones = sourceSkeleton.Bones.Count,
++                    SourceSkeletonUniqueNonZeroTags = tagMap.Count,
++                    UnresolvedBoneIds = unresolved.Select(x => $"0x{x:X4}").ToList(),
++                    Ranges = ranges,
++                    Usage = usages,
++                    SignatureProfiles = signatureProfiles,
++                    TransformDiagnostics = new
++                    {
++                        ByteSwap16TagMatches = byteSwapMatches,
++                        ClearHighBitTagMatches = clearHighMatches,
++                        ByteSwapThenClearHighBitTagMatches = byteSwapClearMatches,
++                    },
++                    RuntimeTypes = new
++                    {
++                        BoneId = representativeBoneId?.GetType().FullName,
++                        Animation = representative?.RuntimeAnimation?.GetType().FullName,
++                        AnimationDictionary = representative?.RuntimeDictionary?.GetType().FullName,
++                        RuntimeSkeleton = runtimeSkeleton?.GetType().FullName,
++                        RuntimePiece = runtimePiece?.GetType().FullName,
++                    },
++                    RuntimeMemberInventory = new
++                    {
++                        BoneId = DescribeMembers(representativeBoneId),
++                        Animation = DescribeMembers(representative?.RuntimeAnimation),
++                        AnimationDictionary = DescribeMembers(representative?.RuntimeDictionary),
++                        RuntimeSkeleton = DescribeMembers(runtimeSkeleton),
++                        RuntimePiece = DescribeMembers(runtimePiece),
++                    },
++                    RuntimeSemanticHits = runtimeHits,
++                    RuntimeNodesVisited = runtimeNodes,
++                    Note = "Diagnostic only. No transform/index/runtime hit is promoted to a production mapping without independent evidence.",
++                };
++
++                File.WriteAllText(
++                    semanticPath,
++                    JsonSerializer.Serialize(
++                        probe,
++                        new JsonSerializerOptions { WriteIndented = true }));
++
++                report.Rsc8BoneIdSemanticProbeWritten = true;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 BoneId semantic probe: unresolvedIds={unresolved.Count:N0}, ranges={ranges.Count:N0}, " +
++                    $"signatures={signatureProfiles.Count:N0}, byteSwapTagHits={byteSwapMatches.Count:N0}, " +
++                    $"clearHighBitHits={clearHighMatches.Count:N0}, byteSwapClearHighBitHits={byteSwapClearMatches.Count:N0}, " +
++                    $"runtimeGraphHits={runtimeHits.Count:N0}, runtimeNodes={runtimeNodes:N0}, errors=0");
++
++                foreach (var range in ranges.Take(16))
++                    log?.Invoke($"[RDR-ANIM] rsc8-boneid-range {JsonSerializer.Serialize(range)}");
++
++                foreach (var profile in signatureProfiles.Take(12))
++                    log?.Invoke($"[RDR-ANIM] rsc8-boneid-signature {JsonSerializer.Serialize(profile)}");
++
++                log?.Invoke($"[RDR-ANIM] RSC8 BONEID SEMANTIC REPORT: {semanticPath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc8BoneIdSemanticProbeWritten = false;
++                report.Rsc8BoneIdSemanticErrors++;
++                report.Rsc8BoneIdSemanticError = ex.Message;
++                log?.Invoke($"[RDR-ANIM] RSC8 BONEID SEMANTIC ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
++
+         private static void WriteAuthoritativeGaitRsc7BakeManifest(
+             Rdr2AnimationDiscoveryReport report,
+             Action<string> log)
+@@ -6046,6 +6519,20 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                         report.Rsc7TrackMapErrors,
+                         report.Rsc7TrackMapError,
+                     },
++                    BoneIdSemanticProbe = new
++                    {
++                        report.Rsc8BoneIdSemanticProbePath,
++                        report.Rsc8BoneIdSemanticProbeWritten,
++                        report.Rsc8BoneIdSemanticUnresolvedIds,
++                        report.Rsc8BoneIdSemanticRanges,
++                        report.Rsc8BoneIdSemanticSignatures,
++                        report.Rsc8BoneIdSemanticRuntimeHits,
++                        report.Rsc8BoneIdSemanticByteSwapTagMatches,
++                        report.Rsc8BoneIdSemanticClearHighBitTagMatches,
++                        report.Rsc8BoneIdSemanticByteSwapClearHighBitTagMatches,
++                        report.Rsc8BoneIdSemanticErrors,
++                        report.Rsc8BoneIdSemanticError,
++                    },
+                     AuthoritativeGaitMega = new
+                     {
+                         FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
+@@ -8525,6 +9012,17 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public int Rsc7TrackMapIndexCandidateBoneIds { get; set; }
+         public int Rsc7TrackMapErrors { get; set; }
+         public string Rsc7TrackMapError { get; set; }
++        public string Rsc8BoneIdSemanticProbePath { get; set; }
++        public bool Rsc8BoneIdSemanticProbeWritten { get; set; }
++        public int Rsc8BoneIdSemanticUnresolvedIds { get; set; }
++        public int Rsc8BoneIdSemanticRanges { get; set; }
++        public int Rsc8BoneIdSemanticSignatures { get; set; }
++        public int Rsc8BoneIdSemanticRuntimeHits { get; set; }
++        public int Rsc8BoneIdSemanticByteSwapTagMatches { get; set; }
++        public int Rsc8BoneIdSemanticClearHighBitTagMatches { get; set; }
++        public int Rsc8BoneIdSemanticByteSwapClearHighBitTagMatches { get; set; }
++        public int Rsc8BoneIdSemanticErrors { get; set; }
++        public string Rsc8BoneIdSemanticError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+@@ -9274,6 +9772,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
+ 
+         [System.Text.Json.Serialization.JsonIgnore]
+         public Rsc8Anim RuntimeAnimation { get; set; }
++
++        [System.Text.Json.Serialization.JsonIgnore]
++        public Rsc8AnimDictionary RuntimeDictionary { get; set; }
+     }
+ 
+     public sealed class Rdr2AnimationCandidate
+diff --git a/HOTFIX_v0.7.29_RSC8_BONEID_SEMANTIC_PROBE.txt b/HOTFIX_v0.7.29_RSC8_BONEID_SEMANTIC_PROBE.txt
+new file mode 100644
+index 0000000..179e111
+--- /dev/null
++++ b/HOTFIX_v0.7.29_RSC8_BONEID_SEMANTIC_PROBE.txt
+@@ -0,0 +1,11 @@
++CTB Creature Bridge v0.7.29-alpha
++
++- Follows verified v0.7.28 RSC7 track-map preflight.
++- 104 canonical non-zero RSC8 BoneIds remain unresolved; source-index candidates were zero.
++- Adds signature / TypeId / TrackId usage profiles and contiguous range clustering.
++- Adds byte-swap/high-bit transform diagnostics without promoting them.
++- Passes the actual MetaPed runtime Rsc8Skeleton and Piece into the animation probe.
++- Inventories Rsc8AnimBoneId / Rsc8Anim / Rsc8AnimDictionary / runtime skeleton / runtime piece public members.
++- Searches semantically relevant runtime object graphs for unresolved IDs outside anim.BoneIds arrays.
++- Writes .rsc8-boneid-semantic-probe.json.
++- Keeps production RSC7 bake blocked and writes no production YCD.
+diff --git a/README.txt b/README.txt
+index 0d9b884..1bda3a3 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.28-alpha
++CTB Creature Bridge Engine Build Kit v0.7.29-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -73,3 +73,6 @@ v0.7.27-alpha is a compile-only hotfix for v0.7.26. The v0.7.26 manifest writer
+ 
+ 
+ v0.7.28-alpha follows the verified v0.7.27 bake-input manifest checkpoint. v0.7.27 proved the five canonical gait mappings and wrote a deterministic manifest, but the manifest also exposed canonical body animation streams with many non-zero BoneIds that do not directly equal any of the 311 source skeleton tags (for example 47 matched / 104 missing on the q2/q3 body stream). v0.7.28 therefore tightens the production bake gate: authoritative source identity alone is not enough. It emits a full RSC8 BoneId track-map preflight for the seven unique canonical animations, records every BoneId/TypeId/TrackId, direct source-tag matches, unresolved IDs, and numeric source-index candidates as diagnostics only. ReadyForRsc7Bake is true only if every non-zero canonical BoneId is authoritatively mapped. The bake-input manifest is still written even when the stricter production gate is closed.
++
++
++v0.7.29-alpha follows the verified v0.7.28 track-map preflight. v0.7.28 proved that the authoritative source/manifest layer is stable but the canonical body streams expose 104 non-zero RSC8 BoneIds that do not equal any preserved 311-bone source tag; numeric source-index equality also produced zero candidates. v0.7.29 is diagnostic-only: it groups unresolved IDs by contiguous range, signature, TypeId and TrackId; tests only reversible byte-order/high-bit encodings as non-authoritative diagnostics; passes the actual MetaPed runtime Rsc8Skeleton/Piece into animation discovery; inventories public runtime members; and searches semantically relevant runtime object graphs for those unresolved IDs outside the known anim.BoneIds arrays. It writes an rsc8-boneid-semantic-probe.json. No guessed mapping is promoted and no production RSC7 YCD is written.
+diff --git a/VERSION.txt b/VERSION.txt
+index 2b46a27..809c118 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.28-alpha
++v0.7.29-alpha
+diff --git a/v0729/BUILD_ENGINE.bat b/v0729/BUILD_ENGINE.bat
+new file mode 100644
+index 0000000..6a0ee8b
+--- /dev/null
++++ b/v0729/BUILD_ENGINE.bat
+@@ -0,0 +1,102 @@
++@echo off
++setlocal
++cd /d "%~dp0"
++title CTB Creature Bridge - CodeX Engine Builder v0.7.29
++
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.29
++echo.
++set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
++set "CODEXROOT="
++set /p "CODEXROOT=CodeX source folder [%DEFAULT_CODEX%]: "
++if not defined CODEXROOT set "CODEXROOT=%DEFAULT_CODEX%"
++set "CODEXROOT=%CODEXROOT:"=%"
++echo [CTB] Using CodeX: %CODEXROOT%
++
++if not exist "%CODEXROOT%\CodeX.Core\CodeX.Core.csproj" (
++  echo ERROR: CodeX.Core was not found in that folder.
++  pause
++  exit /b 1
++)
++if not exist "%CODEXROOT%\CodeX.Games.GTA5\CodeX.Games.GTA5.csproj" (
++  echo ERROR: CodeX.Games.GTA5 was not found in that folder.
++  pause
++  exit /b 1
++)
++if not exist "%CODEXROOT%\CodeX.Games.RDR2\CodeX.Games.RDR2.csproj" (
++  echo ERROR: CodeX.Games.RDR2 was not found in that folder.
++  pause
++  exit /b 1
++)
++where dotnet >nul 2>&1
++if errorlevel 1 (
++  echo ERROR: dotnet SDK not found.
++  pause
++  exit /b 1
++)
++
++set "CTB_BROKEN=%CODEXROOT%\CodeX.Core\BuildSystem\AssetBrowser.cs"
++set "CTB_DISABLED=%CODEXROOT%\CodeX.Core\BuildSystem\AssetBrowser.cs.ctb-disabled"
++set "CTB_RESTORE="
++if exist "%CTB_DISABLED%" if not exist "%CTB_BROKEN%" move /Y "%CTB_DISABLED%" "%CTB_BROKEN%" >nul
++if exist "%CTB_BROKEN%" (
++  findstr /C:"namespace CodeX.Forms.Explorer" "%CTB_BROKEN%" >nul 2>&1
++  if not errorlevel 1 (
++    echo [CTB] Detected misplaced CodeX.Core WinForms AssetBrowser customization.
++    echo [CTB] Temporarily disabling it for this build only.
++    move /Y "%CTB_BROKEN%" "%CTB_DISABLED%" >nul
++    set "CTB_RESTORE=1"
++  )
++)
++
++if exist "%CODEXROOT%\CodeX.Games.CreatureBridge" rmdir /s /q "%CODEXROOT%\CodeX.Games.CreatureBridge"
++if exist "%CODEXROOT%\CTB-CreatureBridge.EngineHost" rmdir /s /q "%CODEXROOT%\CTB-CreatureBridge.EngineHost"
++xcopy "%~dp0CodeX.Games.CreatureBridge" "%CODEXROOT%\CodeX.Games.CreatureBridge\" /E /I /Y >nul
++xcopy "%~dp0CTB-CreatureBridge.EngineHost" "%CODEXROOT%\CTB-CreatureBridge.EngineHost\" /E /I /Y >nul
++
++if exist "%~dp0Engine" rmdir /s /q "%~dp0Engine"
++mkdir "%~dp0Engine"
++
++echo.
++echo [CTB] Publishing self-contained Engine Host...
++dotnet publish "%CODEXROOT%\CTB-CreatureBridge.EngineHost\CTB-CreatureBridge.EngineHost.csproj" -c Release -r win-x64 --self-contained true -o "%~dp0Engine"
++set "BUILD_RC=%ERRORLEVEL%"
++
++if defined CTB_RESTORE (
++  if exist "%CTB_DISABLED%" move /Y "%CTB_DISABLED%" "%CTB_BROKEN%" >nul
++  echo [CTB] Restored CodeX.Core\BuildSystem\AssetBrowser.cs.
++)
++
++if not "%BUILD_RC%"=="0" (
++  echo.
++  echo BUILD FAILED. Copy the error text and send it to ChatGPT.
++  pause
++  exit /b %BUILD_RC%
++)
++
++if not exist "%~dp0Engine\CTB-CreatureBridge.EngineHost.exe" (
++  echo BUILD FAILED: EngineHost.exe was not generated.
++  pause
++  exit /b 1
++)
++
++echo.
++echo [CTB] Verifying EngineHost commands...
++"%~dp0Engine\CTB-CreatureBridge.EngineHost.exe" help > "%TEMP%\ctb_v042_help.txt" 2>&1
++findstr /I /C:"weight-preflight" "%TEMP%\ctb_v042_help.txt" >nul
++if errorlevel 1 (
++  echo.
++  echo BUILD FAILED: EngineHost was built, but weight-preflight is missing.
++  echo This indicates a packaging/source mismatch.
++  echo.
++  type "%TEMP%\ctb_v042_help.txt"
++  pause
++  exit /b 3
++)
++
++echo [CTB] Verified: weight-preflight command is present.
++echo.
++echo BUILD SUCCESS.
++echo Engine: %~dp0Engine\CTB-CreatureBridge.EngineHost.exe
++echo.
++echo Next: run CTB-Weight-Preflight-v0.4.2 and select this Engine folder.
++pause
+diff --git a/v0729/CTB-CreatureBridge.EngineHost/CTB-CreatureBridge.EngineHost.csproj b/v0729/CTB-CreatureBridge.EngineHost/CTB-CreatureBridge.EngineHost.csproj
+new file mode 100644
+index 0000000..d142e18
+--- /dev/null
++++ b/v0729/CTB-CreatureBridge.EngineHost/CTB-CreatureBridge.EngineHost.csproj
+@@ -0,0 +1,6 @@
++<Project Sdk="Microsoft.NET.Sdk">
++  <PropertyGroup>
++    <OutputType>Exe</OutputType><TargetFramework>net7.0-windows</TargetFramework><Nullable>disable</Nullable><ImplicitUsings>enable</ImplicitUsings><PlatformTarget>x64</PlatformTarget><RuntimeIdentifier>win-x64</RuntimeIdentifier>
++  </PropertyGroup>
++  <ItemGroup><ProjectReference Include="..\CodeX.Games.CreatureBridge\CodeX.Games.CreatureBridge.csproj" /></ItemGroup>
++</Project>
+diff --git a/v0729/CTB-CreatureBridge.EngineHost/Program.cs b/v0729/CTB-CreatureBridge.EngineHost/Program.cs
+new file mode 100644
+index 0000000..87f6957
+--- /dev/null
++++ b/v0729/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -0,0 +1,481 @@
++using CodeX.Games.CreatureBridge.ArchiveScanning;
++using CodeX.Games.CreatureBridge.Diagnostics;
++using CodeX.Games.CreatureBridge.Geometry;
++using CodeX.Games.CreatureBridge.Skeleton;
++using System.Text;
++
++namespace CTB.CreatureBridge.EngineHost;
++
++internal static class Program
++{
++    private static int Main(string[] args)
++    {
++        Console.OutputEncoding = Encoding.UTF8;
++        try
++        {
++            var command = Parse(args);
++            if (command == null) { PrintUsage(); return 2; }
++            return command.Command switch
++            {
++                "scan" => RunScan(command),
++                "compare" => RunCompare(command),
++                "weight-preflight" => RunWeightPreflight(command),
++                _ => throw new ArgumentException($"Unsupported command '{command.Command}'.")
++            };
++        }
++        catch (Exception ex)
++        {
++            Console.Error.WriteLine($"ERROR: {ex.GetType().Name}: {ex.Message}");
++            Console.Error.WriteLine("[CTB] Full exception trace:");
++            Console.Error.WriteLine(ex);
++            return 1;
++        }
++    }
++
++    private static int RunScan(EngineHostCommand command)
++    {
++        var scanner = new CodeXGameInstallCreatureScanner();
++        var options = CreateOptions(command);
++        void Log(string text) { if (!command.Quiet) Console.Error.WriteLine(text); }
++        GameInstallCreatureScanResult result = command.Game switch
++        {
++            "rdr2" => scanner.ScanRdr2(command.GameFolder, options, Log),
++            "gta5" => scanner.ScanGta5(command.GameFolder, options, Log),
++            _ => throw new ArgumentException($"Unsupported game '{command.Game}'.")
++        };
++        var manifest = GameInstallCreatureManifest.FromResult(result, command.Creature);
++        WriteOutput(command.Output, manifest.ToJson(true), command.Quiet, "Manifest");
++        return result.SeedFile == null ? 3 : 0;
++    }
++
++    private static int RunCompare(EngineHostCommand command)
++    {
++        var (rdr2, gta5) = ScanComparisonPair(command);
++        var report = new SkeletonCompatibilityAnalyzer().Analyze(rdr2.Skeleton, gta5.Skeleton);
++        var remap = new WeightRemapper().BuildPlan(report, minimumConfidence: 70, allowAncestorFallback: true);
++        var manifest = SkeletonComparisonManifest.FromReport(command.Creature, rdr2, gta5, report);
++
++        if (!command.Quiet)
++        {
++            Console.Error.WriteLine();
++            Console.Error.WriteLine("[COMPARE] Skeleton compatibility");
++            Console.Error.WriteLine(SkeletonCompatibilityReportText.Build(report));
++
++            var totalSourceBones = report.Source?.Bones.Count ?? 0;
++            var remappedBones = remap.SourceToTarget.Count;
++            var effectiveCoverage = totalSourceBones == 0 ? 0.0 : 100.0 * remappedBones / totalSourceBones;
++            Console.Error.WriteLine();
++            Console.Error.WriteLine("[WEIGHTS] Transfer readiness");
++            Console.Error.WriteLine($"Direct source-bone mappings:      {remap.DirectMappings}");
++            Console.Error.WriteLine($"Ancestor-collapse mappings:       {remap.AncestorFallbackMappings}");
++            Console.Error.WriteLine($"Unresolved source bones:          {remap.UnresolvedBones.Count}");
++            Console.Error.WriteLine($"Effective source-bone coverage:   {effectiveCoverage:0.0}%");
++            Console.Error.WriteLine("[WEIGHTS] Note: ancestor-collapse coverage means weights can be preserved, not that the two rigs are anatomically identical.");
++
++            if (remap.UnresolvedBones.Count > 0)
++            {
++                Console.Error.WriteLine("[WEIGHTS] Unresolved bones (first 30):");
++                foreach (var bone in remap.UnresolvedBones.Take(30))
++                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
++            }
++            if (report.UnmatchedTarget.Count > 0)
++            {
++                Console.Error.WriteLine("[WEIGHTS] Unused GTA target bones (first 20):");
++                foreach (var bone in report.UnmatchedTarget.Take(20))
++                    Console.Error.WriteLine($"  - #{bone.Index} {bone.Name} tag=0x{bone.Tag:X4} parent={bone.ParentIndex} depth={bone.Depth}");
++            }
++        }
++
++        WriteOutput(command.Output, manifest.ToJson(true), command.Quiet, "Skeleton comparison");
++        return report.Matches.Count == 0 ? 4 : 0;
++    }
++
++    private static int RunWeightPreflight(EngineHostCommand command)
++    {
++        var (rdr2, gta5) = ScanComparisonPair(command);
++        var compatibility = new SkeletonCompatibilityAnalyzer().Analyze(rdr2.Skeleton, gta5.Skeleton);
++        var sourceYft = rdr2.Bundle?.SeedPiecePack as CodeX.Games.RDR2.Files.YftFile;
++        if (sourceYft == null)
++            throw new InvalidOperationException("RDR2 scan did not retain the loaded seed YFT required for geometry weight preflight.");
++
++        Console.Error.WriteLine();
++        Console.Error.WriteLine("[PREFLIGHT] Reading real RDR2 deer skinned geometries...");
++        var report = new GoldenDeerWeightPreflight().Run(sourceYft, rdr2.Skeleton, gta5.Skeleton, compatibility);
++
++        if (!command.Quiet)
++        {
++            Console.Error.WriteLine();
++            Console.Error.WriteLine("[PREFLIGHT] Deer mesh weight transfer");
++            Console.Error.WriteLine($"LODs present:                    {report.LodsPresent}");
++            Console.Error.WriteLine($"Models scanned:                  {report.ModelsScanned}");
++            Console.Error.WriteLine($"Skinned models:                  {report.SkinnedModels}");
++            Console.Error.WriteLine($"Geometries scanned:              {report.GeometriesScanned}");
++            Console.Error.WriteLine($"Successful geometries:           {report.SuccessfulGeometries}");
++            Console.Error.WriteLine($"Total vertices:                  {report.TotalVertices:N0}");
++            Console.Error.WriteLine($"Input influences:                {report.InputInfluences:N0}");
++            Console.Error.WriteLine($"Output influences:               {report.OutputInfluences:N0}");
++            Console.Error.WriteLine($"Collapsed influences:            {report.CollapsedInfluences:N0}");
++            Console.Error.WriteLine($"Dropped influences (>4 limit):   {report.DroppedInfluences:N0}");
++            Console.Error.WriteLine($"Unresolved influences:           {report.UnresolvedInfluences:N0}");
++            Console.Error.WriteLine($"Unresolved weight:               {report.UnresolvedWeight:0.000000}");
++            Console.Error.WriteLine($"Source zero-weight vertices:     {report.SourceVerticesWithNoInfluences:N0}");
++            Console.Error.WriteLine($"Target zero-weight vertices:     {report.TargetVerticesWithNoInfluences:N0}");
++            Console.Error.WriteLine($"Ready for geometry conversion:   {(report.IsReadyForGeometryConversion ? "YES" : "NO")}");
++
++            foreach (var geometry in report.Geometries.Take(40))
++                Console.Error.WriteLine($"[PREFLIGHT] {geometry.Lod} M{geometry.ModelIndex} G{geometry.GeometryIndex}: vertices={geometry.VertexCount:N0}, palette={geometry.BonePaletteCount}, collapsed={geometry.CollapsedInfluences:N0}, dropped={geometry.DroppedInfluences:N0}, unresolved={geometry.UnresolvedInfluences:N0}, errors={geometry.Errors.Count}");
++
++            if (report.Errors.Count > 0)
++            {
++                Console.Error.WriteLine("[PREFLIGHT] Errors (first 30):");
++                foreach (var error in report.Errors.Take(30)) Console.Error.WriteLine("  - " + error);
++            }
++
++            if (report.TotalVertices < 1000)
++            {
++                Console.Error.WriteLine();
++                Console.Error.WriteLine("[METAPED] Base fragment is tiny; resolving logical ped and real visual assembly...");
++                try
++                {
++                    var assembly = new Rdr2MetaPedAssemblyResolver().ResolveFromGameFolder(
++                        command.Rdr2Folder,
++                        rdr2.SeedFile.Path,
++                        command.Creature,
++                        text => Console.Error.WriteLine(text));
++
++                    if (assembly.Vertices > report.TotalVertices)
++                    {
++                        Console.Error.WriteLine(
++                            $"[METAPED] SUCCESS: assembled MetaPed has {assembly.Vertices:N0} vertices " +
++                            $"vs base fragment {report.TotalVertices:N0}.");
++
++                        Console.Error.WriteLine();
++                        Console.Error.WriteLine(
++                            "[ASSEMBLED] Probing all assembled MetaPed meshes for GTA GTAV1 compatibility...");
++                        var assembledProbe = new Rdr2AssembledPiecePreflight().Run(
++                            assembly.Piece,
++                            text => Console.Error.WriteLine(text));
++
++                        if (assembledProbe.Success)
++                        {
++                            Console.Error.WriteLine(
++                                "[ASSEMBLED] SUCCESS: every visible assembled mesh can be normalized to GTA GTAV1 layout.");
++
++                            Console.Error.WriteLine();
++                            Console.Error.WriteLine(
++                                "[FULL-SKIN] Transferring assembled RDR2 deer weights to GTA skeleton and validating round-trip...");
++
++                            var assembledSourceSkeleton = assembly.CompositeSkeleton;
++                            if (assembledSourceSkeleton == null || assembledSourceSkeleton.Bones.Count == 0)
++                                throw new InvalidOperationException(
++                                    "Assembled MetaPed did not expose a usable runtime-composed skeleton.");
++
++                            var assembledCompatibility = new SkeletonCompatibilityAnalyzer().Analyze(
++                                assembledSourceSkeleton,
++                                gta5.Skeleton);
++
++                            Console.Error.WriteLine(
++                                $"[FULL-SKIN] Composite source skeleton: {assembledSourceSkeleton.Bones.Count:N0} bones " +
++                                $"(base fragment was {rdr2.Skeleton.Bones.Count:N0}).");
++                            Console.Error.WriteLine(
++                                $"[FULL-SKIN] Composite mapping: exactTag={assembledCompatibility.ExactTagMatches:N0}, " +
++                                $"exactName={assembledCompatibility.ExactNameMatches:N0}, " +
++                                $"normalized={assembledCompatibility.NormalizedNameMatches:N0}, " +
++                                $"topology={assembledCompatibility.TopologyRestPoseMatches:N0}, " +
++                                $"unmatchedSource={assembledCompatibility.UnmatchedSource.Count:N0}.");
++
++                            var fullSkin = new Rdr2AssembledSkinTransferPreflight().Run(
++                                assembly.Piece,
++                                assembledSourceSkeleton,
++                                gta5.Skeleton,
++                                assembledCompatibility,
++                                text => Console.Error.WriteLine(text));
++
++                            if (fullSkin.Success)
++                            {
++                                Console.Error.WriteLine(
++                                    $"[FULL-SKIN] SUCCESS: all {fullSkin.Vertices:N0} assembled deer vertices passed GTA skin transfer/round-trip.");
++
++                                var gtaHostYft = gta5.Bundle?.SeedPiecePack as CodeX.Games.GTA5.Files.YftFile;
++                                if (gtaHostYft == null)
++                                    throw new InvalidOperationException(
++                                        "GTA5 scan did not retain the host YFT required for candidate drawable generation.");
++
++                                var candidateOutput = string.IsNullOrWhiteSpace(command.Output)
++                                    ? Path.GetFullPath("CTB-rdr2-deer-gta-candidate.ydr")
++                                    : Path.Combine(
++                                        Path.GetDirectoryName(Path.GetFullPath(command.Output)) ?? ".",
++                                        Path.GetFileNameWithoutExtension(command.Output) + ".candidate.ydr");
++
++                                Console.Error.WriteLine();
++                                Console.Error.WriteLine(
