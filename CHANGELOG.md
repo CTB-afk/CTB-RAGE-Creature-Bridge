@@ -994,3 +994,15 @@ Source: `tools/rdr2/CTB_RDR2_LiveDeerRecorder_v0.1.1.cs`.
 - Added environment context: distance, bearing, LOS, observer movement and weapon state.
 - Preserved v0.2.4 verified 3-file/finalize/20 Hz capture baseline.
 - Real ambient-runtime test pending.
+
+
+## 2026-09-19 — RedM Creature Lab v0.3.2
+
+- Real v0.3.1 Hard Restore test still returned an invisible human.
+- Reclassified v0.3.1 restore as unverified.
+- Added explicit human metaped appearance reconstruction:
+  - outfit preset 0;
+  - ped variation refresh;
+  - alpha reset / alpha 255;
+  - repeated post-swap appearance normalization.
+- v0.3.2 runtime retest pending.
