@@ -13,7 +13,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
-- Active area: **CodeX v0.7.38-alpha temporal rotation fingerprint source ready; pending local compile/preflight**
+- Active area: **CodeX v0.7.39-alpha real quaternion decoder correction; pending local compile/preflight**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -856,3 +856,28 @@ Build ZIP SHA-256: `02867910f6d5ea80c6ff37e172ab55dc3ad572544aace493f2f4ff7f09cf
 Patch SHA-256: `bbdd7d02eb67764eee156c7fd672d1d09127bc63b3363f3958688eebdd6f7b5b`
 
 See `docs/checkpoints/V0.7.38_SOURCE_CHECKPOINT.md`.
+
+
+## v0.7.38 real preflight / v0.7.39 correction
+
+v0.7.38 real run:
+- WEIGHT PREFLIGHT SUCCESS;
+- temporal export cardinality PASS: 7 animations / 396 rotation tracks / 150 IDs / 46 anchors / 104 alternates;
+- valid samples: 120,138;
+- unit-like raw rotation samples: only 88,462 (73.63%).
+
+Review found the temporal diagnostic sampled orientation rows with `EvaluateVector(frame)` and normalized raw channel values. This invalidates the v0.7.38 temporal fingerprints as BoneId solver evidence.
+
+v0.7.39 source corrects only this decoder:
+- uses `EvaluateQuaternion(int)`;
+- no vector-normalization fallback;
+- fingerprint format v2;
+- evaluator path logged;
+- no mappings promoted;
+- production bake stays blocked.
+
+Build ZIP SHA-256: `925ffd802b0ac1c89968cdbf87e481c080afc7e27ac32376952c881490c87ea4`
+
+Patch SHA-256: `cdcf2931190da249bc50cc8dbb60342ca5432f63f261451780a4af2bb7d8b4dd`
+
+See `docs/checkpoints/V0.7.38_PREFLIGHT_RESULT.md` and `docs/checkpoints/V0.7.39_SOURCE_CHECKPOINT.md`.
