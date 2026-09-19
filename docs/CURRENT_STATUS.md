@@ -12,7 +12,7 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.3.9 — project-primary FREE Auto Locomotion + Transform Recorder source ready / runtime validation pending**
+- Current runtime research checkpoint: **RedM Creature Lab v0.3.10 — transform capture transport-drain hotfix source ready / one complete-capture retest pending**
 - Active area: **temporal 150-bone transform capture to solve the 104 alternate RSC8 Deer BoneIds**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
@@ -768,3 +768,47 @@ ZIP SHA-256: `f4a31c1713423b090e9a212b6de4513bf8887ce6a7001ca47dec1342eb82c7a5`
 Local exact patch SHA-256: `1531b583e72caa3fb8091a39efe9e5734c80b1aae80bebaa10cc89a3014e36b2`
 
 See `docs/checkpoints/REDM_LAB_V0.3.9_PROJECT_PRIMARY_AUTO_CAPTURE.md`.
+
+
+## RedM v0.3.9 real transform capture / v0.3.10 transport hotfix
+
+First real project-primary dataset returned.
+
+Runtime passes:
+- Personal PED clone_exact snapshot / restore;
+- Ambient Native observer;
+- 150/150 Bone map;
+- FREE AUTO locomotion;
+- transform-rich 150-bone frame schema.
+
+Rotation:
+- native bone rotation unavailable;
+- DERIVED_DIRECTION_ONLY used;
+- derived twist remains non-authoritative.
+
+Transport result:
+- client expected 802 frames / 161 chunks;
+- server received 775 frames / 155 chunks;
+- complete=false / finalizeTimeout=true.
+
+Received prefix:
+- frames 0..774 contiguous;
+- 116,250 finite bone samples;
+- ~18.57 Hz effective cadence;
+- IDLE/TROT/CANTER have strong coverage;
+- 12 transitions.
+
+Transform uniqueness diagnostic:
+- 136 world-position trajectories;
+- 137 parent-local-position;
+- 139 parent-local-quaternion;
+- 140 combined parent-local position+quaternion.
+
+v0.3.10 changes:
+- latent BPS 1,500,000;
+- hard finalize timeout 120 s;
+- drain progress every 5 s.
+
+ZIP SHA-256: `8ed02ff90ba48620a9b4ccd1ba04bbdf98374c26df087cc7c27ff37a35b51916`
+
+See `docs/checkpoints/REDM_LAB_V0.3.9_CAPTURE_RESULT_V0.3.10_TRANSPORT.md`.
