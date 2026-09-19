@@ -79,3 +79,24 @@ Patch SHA-256:
    - only the native Deer blip remains;
 6. close map;
 7. Skeleton/HUD returns automatically.
+
+
+## Real v0.3.7 runtime result — full-map isolation PASS
+
+Owner screenshots verified:
+
+- full world map contains a normal native Deer blip labeled `CTB Research Deer`;
+- NUI black ESP HUD is absent from the full map;
+- no projected Skeleton lines/points appear on the full map;
+- therefore the v0.3.7 gameplay-camera overlay guard fixed the v0.3.6 full-map projection regression.
+
+Additional screenshot evidence after returning to gameplay:
+
+- selected target remains `Test Deer`;
+- target tracking / XYZ / distance remain live;
+- `Skeleton + Map ESP` remains ON;
+- current Bone state is `0 / 150`.
+
+This means the map fix is verified, while the missing gameplay Skeleton in that screenshot is explained by the target's Bone map not being resolved yet. The next test is to run `Resolve 150 Bones` for the currently selected/newly spawned Test Deer and confirm the gameplay Skeleton returns.
+
+v0.3.7 full-map overlay guard: **VERIFIED PASS**.
