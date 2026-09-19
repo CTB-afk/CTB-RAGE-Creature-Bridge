@@ -313,3 +313,34 @@ Acceptance:
 - complete=true;
 - environment context present;
 - no CTB task injection into the ambient animal.
+
+
+## v0.3.3 Research Utilities — source ready / runtime test pending
+
+Owner requested faster field-research utilities for the private Vanilla RedM lab.
+
+Added:
+- **Research ESP** for the currently selected non-player target only;
+- live target `X/Y/Z` and distance in the NUI;
+- **Give All Research Weapons** using a broad common RDR2 research weapon set;
+- **Spawn Research Horse + Auto Mount**;
+- **Delete Research Horse**.
+
+Research constraints:
+- ESP is observer-only and does not task/modify the target.
+- Weapons and the horse can alter Deer behavior, so collect an unarmed/on-foot Ambient baseline first.
+- Research Horse is CTB-owned test utility, never a native-AI reference.
+
+Preserved:
+- v0.2.4 verified 3-file/finalize/20 Hz capture baseline;
+- v0.3.0 Ambient Native Observer;
+- v0.3.2 visible Human Hard Restore;
+- 150 verified Deer bones + 104 alternate IDs.
+
+v0.3.3 ZIP SHA-256:
+`e26bebb53dfcc3470f26d4becd21fb8407cd22145583e9fe7fb1f2e775b14d2f`
+
+Patch SHA-256:
+`b10ed90b22d0c6c0d1a472339f34226cc6f90ea23dd85f331de6d95a4a624727`
+
+Runtime validation is still pending; do not call v0.3.3 verified until the owner tests ESP, weapon grant and horse spawn/mount.
