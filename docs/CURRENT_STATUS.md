@@ -12,7 +12,7 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.3.6 — map + clean anatomical Skeleton ESP hotfix source ready / runtime test pending**
+- Current runtime research checkpoint: **RedM Creature Lab v0.3.7 — full-map NUI overlay guard source ready / runtime retest pending**
 - Active area: **Ambient Native Deer field research with 150-bone screen-space ESP, moving map blip and environment-context capture**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
@@ -699,3 +699,19 @@ v0.3.6:
 ZIP SHA-256: `a0b33947b5c144f5d19c2367abcc19d40f660a483ff19498ba29c6609d6914ea`
 
 See `docs/checkpoints/REDM_LAB_V0.3.6_MAP_CLEAN_SKELETON_HOTFIX.md`.
+
+
+## RedM v0.3.6 full-map failure / v0.3.7 hotfix
+
+Owner screenshots:
+- gameplay clean anatomical Skeleton: PASS;
+- 150/150 bone resolution: PASS;
+- full-map NUI isolation: FAIL.
+
+The Skeleton/HUD remained visible on the RedM full map because `IsPauseMenuActive()` alone did not identify that frontend state.
+
+v0.3.7 additionally requires `IS_GAMEPLAY_CAM_RENDERING` before sending any Skeleton/HUD projection frame. Full map should therefore contain only the native Deer blip.
+
+ZIP SHA-256: `be317984d65f5b2bc6e279e59df038a63e9f2c9d596636d7ff88d45d9c311f46`
+
+See `docs/checkpoints/REDM_LAB_V0.3.7_FULLMAP_OVERLAY_GUARD.md`.
