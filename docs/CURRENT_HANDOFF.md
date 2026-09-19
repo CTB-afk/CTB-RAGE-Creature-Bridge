@@ -226,3 +226,39 @@ Checkpoint:
 4. Click `Hard Restore Player`.
 5. Verify visible human, normal movement/collision/camera and no invisible Deer state.
 6. Only after that continue Ambient Native Observer testing.
+
+
+## v0.3.1 real runtime result — FAILED VISUAL RESTORE
+
+The owner tested v0.3.1 `Hard Restore Player`.
+
+Observed:
+- restore path ran;
+- the human player remained invisible;
+- v0.3.1 must NOT be treated as verified.
+
+Diagnosis: entity-state reset was not enough; the restored human metaped needs an explicit outfit/body preset.
+
+## Current source — RedM Lab v0.3.2
+
+Status: **Visible Human Restore hotfix ready / real runtime retest pending**.
+
+Adds:
+- `SetPedOutfitPreset(PlayerPedId(), 0, 0)` after human model restore;
+- ped variation update;
+- alpha reset + alpha 255;
+- visibility/collision/unfreeze state restoration;
+- repeated appearance restore across several frames;
+- success only after final model verification.
+
+ZIP SHA-256:
+`8af1e3e69ab09b6ef073c9e8ba4997699492f416b9ea223999c34ef0a672ea21`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.2_VISIBLE_HUMAN_RESTORE.md`
+
+### Immediate test
+
+Start normal human -> Player Deer -> move -> Hard Restore Player.
+
+PASS only if the human is visible and behaves normally. Keep v0.2.4 as the known-good capture baseline regardless of restore experiments.
