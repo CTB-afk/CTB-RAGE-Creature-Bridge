@@ -164,3 +164,29 @@ Detailed checkpoint:
 4. Only then begin temporal solving of the 104 alternate RSC8 IDs.
 
 Engineering rule: keep `v0.2.4` unchanged as the known-good baseline.
+
+
+## Current source — RedM Lab v0.3.0
+
+Status: **Ambient Native Observer source ready / real runtime test pending**.
+
+v0.2.4 remains the verified baseline.
+
+v0.3.0 adds:
+- nearest live `A_C_Deer_01` selection from the RedM CPed pool;
+- recorder target `ambient`;
+- strict observer-only semantics for ambient animals;
+- player/environment context per frame for non-player targets;
+- NUI controls for selecting/clearing Ambient Native Deer.
+
+No task, mission, protection or behavior mutation is applied to the ambient target.
+
+Build ZIP SHA-256:
+`dca2a7be52b3ee07b54adea3a71d1cc984ee2463f3c51e7793923a5cfc93f930`
+
+Detailed checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.0_AMBIENT_OBSERVER.md`
+
+### Next acceptance test
+
+Find a naturally spawned Deer with a human player, select it through **Find Nearest Ambient Deer**, record 10-30 seconds while changing distance/LOS, stop, and upload the 3 session files.
