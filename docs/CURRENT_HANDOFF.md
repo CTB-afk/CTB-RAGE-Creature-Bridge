@@ -546,3 +546,49 @@ Immediate acceptance test:
 Human -> verify Personal PED READY -> Ambient Native Deer -> one FREE AUTO recording -> collect locomotion coverage -> stop/save -> return the 3 capture files plus rotation-path/coverage log lines.
 
 Production RSC7 YCD remains blocked until the 104 alternate IDs are proven.
+
+
+## v0.3.9 real project-primary capture result
+
+Owner returned the first real transform-rich Ambient Native Deer dataset.
+
+Verified runtime:
+- Personal PED auto snapshot: clone_exact;
+- Personal human restore: PASS;
+- Ambient Native Deer observer: PASS;
+- 150/150 bones;
+- FREE AUTO classifier: PASS;
+- rotation native unavailable;
+- runtime rotation mode: DERIVED_DIRECTION_ONLY.
+
+Client generated 802 frames / 161 chunks.
+
+Server finalized incomplete at 775 frames / 155 chunks because the transform-rich latent upload still had a tail backlog when the old 30 s finalize timeout expired.
+
+The 775 received frames are contiguous 0..774, contain 116,250 finite bone samples, and are useful diagnostic evidence. They are not the canonical dataset because complete=false.
+
+Diagnostic uniqueness improved:
+- world position: 136/150 unique trajectories;
+- parent-local position: 137/150;
+- derived parent-local quaternion: 139/150;
+- combined parent-local pos + quaternion: 140/150.
+
+The canonical 7-animation gait set is already represented by IDLE / TROT / CANTER families, so the session's short WALK coverage is not a blocker.
+
+## Current source — RedM Lab v0.3.10
+
+Status: **transport drain hotfix source ready / one runtime capture retest pending**.
+
+Changes:
+- LatentBps 512000 -> 1500000;
+- hard finalize timeout 30 s -> 120 s;
+- finalize still succeeds immediately when all chunks arrive;
+- server/client report drain progress every 5 s.
+
+ZIP SHA-256:
+`8ed02ff90ba48620a9b4ccd1ba04bbdf98374c26df087cc7c27ff37a35b51916`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.9_CAPTURE_RESULT_V0.3.10_TRANSPORT.md`
+
+After one complete v0.3.10 Ambient FREE AUTO session, freeze recorder development and return to CodeX temporal BoneId fingerprint solving.
