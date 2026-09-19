@@ -621,3 +621,32 @@ It will:
 The 46 known anchors are the calibration gate. No alternate mapping is promoted unless the fingerprint method first identifies anchors reliably.
 
 Production RSC7 YCD remains intentionally blocked.
+
+
+## Current source — CodeX v0.7.38-alpha
+
+Status: **temporal rotation fingerprint source ready / pending owner local CodeX compile + Golden Deer preflight**.
+
+v0.7.38 is built directly from the verified v0.7.37 EngineBuild baseline.
+
+It exports temporal fingerprints for the seven authoritative canonical Deer animations:
+- decoded TypeId=1/TrackId=1 quaternion curves;
+- q/-q sign continuity;
+- angular-step fingerprints;
+- +Y swing fingerprints;
+- phase-invariant spectra;
+- paired static position evidence;
+- exact direct-anchor labels.
+
+The 46 direct anchors are the calibration gate before any of the 104 alternate IDs can be scored.
+
+Build ZIP SHA-256:
+`02867910f6d5ea80c6ff37e172ab55dc3ad572544aace493f2f4ff7f09cfa2cc`
+
+Patch SHA-256:
+`bbdd7d02eb67764eee156c7fd672d1d09127bc63b3363f3958688eebdd6f7b5b`
+
+Checkpoint:
+`docs/checkpoints/V0.7.38_SOURCE_CHECKPOINT.md`
+
+Next owner action: build and run the Golden Deer preflight once, then return the new `*.rsc8-animation-temporal-rotation-fingerprints.json` plus the preflight console summary.
