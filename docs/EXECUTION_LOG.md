@@ -1037,3 +1037,24 @@ Changes:
 - Spawn Wild Deer renamed Spawn Test Deer.
 
 Ambient Native Observer deferred to next feature checkpoint.
+
+
+---
+
+## 2026-09-19 — RedM Lab v0.2.4 verified baseline
+
+**Result:** **PASS**
+
+Real session `ctb_A_C_Deer_01_free_1635740`:
+- 3 output files;
+- complete=true;
+- 431/431 frames;
+- 44/44 chunks;
+- 150/150 seed bones;
+- 64,650 finite samples;
+- effective 20.0047 Hz;
+- no parse errors.
+
+v0.2.4 closes both the network-overflow and stop/finalization-loss problems while preserving the target 20 Hz cadence.
+
+Position-only trajectories remain ambiguous (137 unique trajectories / 10 duplicate groups), so rotation/quaternion evidence remains required before authoritative 104-ID mapping.
