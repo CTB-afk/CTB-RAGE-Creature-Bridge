@@ -13,7 +13,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
-- Active area: **CodeX v0.7.40-alpha channel-aware CachedQuaternion1 decoder; pending local compile/preflight**
+- Active area: **CodeX v0.7.41-alpha CachedQuaternion1 quantization-boundary clamp; pending local compile/preflight**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -903,3 +903,28 @@ ZIP SHA-256: `822b9d58064e9cd0814108f51dc8888683c7548c083571c46a8d56fb3cb0b942`
 Patch SHA-256: `73ac67a521f93e6e8576dd7af1cb6db1cf1125b96046261e2bc83085557fa7fc`
 
 See `docs/checkpoints/V0.7.39_PREFLIGHT_RESULT.md` and `docs/checkpoints/V0.7.40_SOURCE_CHECKPOINT.md`.
+
+
+## v0.7.40 runtime result / v0.7.41 source
+
+v0.7.40 real run:
+- overall WEIGHT PREFLIGHT SUCCESS;
+- CachedQuaternion1 path reached;
+- failed closed on track 54 with XYZ norm^2=1.0002022681576432;
+- temporalRotation=NO;
+- production bake remained blocked.
+
+v0.7.41:
+- finite CachedQuaternion1 required;
+- <=1.0 normal +W reconstruction;
+- 1.0..1.001 quantization overshoot projected to unit boundary;
+- >1.001 fails closed;
+- clamp count/max norm diagnostic added;
+- fingerprint format v4;
+- 46 anchors remain mandatory calibration gate;
+- no mapping promoted.
+
+ZIP SHA-256: `a333a399ae1ebb6b481e550199f450fa80fe87cc47e58ea098316ff35645bd03`
+Patch SHA-256: `22fb45c97a31a61b938e0f8f36edf6c5ae666bd563933d136f5d4c43a1b4348c`
+
+See `docs/checkpoints/V0.7.40_PREFLIGHT_RESULT.md` and `docs/checkpoints/V0.7.41_SOURCE_CHECKPOINT.md`.
