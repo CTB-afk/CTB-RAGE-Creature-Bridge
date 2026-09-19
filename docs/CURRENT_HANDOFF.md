@@ -122,60 +122,45 @@ Position-only evidence remains ambiguous: 150 bones produced 136 unique local-po
 Detailed checkpoint:
 `docs/checkpoints/REDM_LAB_V0.2.2_CAPTURE_RESULT.md`
 
-## Current source — RedM Lab v0.2.3
+## RedM Lab v0.2.4 — VERIFIED BASELINE
 
-Status: **TIMING HOTFIX READY / REAL RETEST PENDING**.
+Real session `ctb_A_C_Deer_01_free_1635740` passed the full acceptance test.
 
-Changes:
-- absolute-deadline capture scheduler;
-- deadlines advance from prior target time, not prior capture completion;
-- missed deadlines after stalls are skipped, not burst-captured;
-- each frame adds `sessionMs`;
-- summary adds `schedulerSkippedDeadlines` and `schedulerMaxLatenessMs`;
-- latent transport, 10-frame chunks, NUI menu, 150 seed bones and 104 alternate IDs unchanged.
+Verified:
+- exactly 3 completed-session files;
+- `complete=true`;
+- 431/431 frames received;
+- 44/44 chunks received;
+- frame IDs 0..430 contiguous;
+- 150/150 seed bones resolved;
+- 64,650 bone samples;
+- zero invalid bone slots;
+- zero non-finite bone numbers;
+- actual capture cadence 20.0047 Hz;
+- mean interval 49.988 ms, median 50 ms;
+- Player -> Deer remains stable.
 
-v0.2.3 ZIP SHA-256:
-`d6798cb374fd9ef490efaa2342c7261d718fc0313e4d8e7af18e315441664565`
+v0.2.4 is now the **verified RedM capture baseline**.
 
-## Immediate next test
+Position-only evidence remains non-unique: 150 bones yielded 137 unique trajectories and 10 duplicate trajectory groups.
 
-1. Install RedM Lab v0.2.3.
-2. Restart `ctb_creature_probe`.
-3. Player -> Deer.
-4. Resolve 150 Bones.
-5. Select IDLE and stay as stationary as practical.
-6. Record about 10 seconds.
-7. Stop + Save.
-8. Upload meta + chunks + summary.
-9. Acceptance: no disconnect and cadence averages close to 20 Hz.
+Detailed checkpoint:
+`docs/checkpoints/REDM_LAB_V0.2.4_CAPTURE_RESULT.md`
 
-After timing passes: add bone rotation/quaternion / parent-local transform evidence before attempting temporal resolution of the 104 alternate IDs.
+## Immediate next work
 
+1. Add **Ambient Native Deer Observer**:
+   - discover an already-existing `A_C_Deer_01` from the RedM world;
+   - observer-only: no TaskWander, no mission conversion, no behavior injection;
+   - recorder target becomes `ambient`.
+2. Add per-frame environment context:
+   - player position/velocity/heading;
+   - player-to-creature distance;
+   - relative bearing;
+   - line of sight;
+   - player running/sprinting;
+   - player armed / current weapon where runtime APIs prove reliable.
+3. After Ambient AI capture is verified, add bone rotation/quaternion and true parent-local transforms.
+4. Only then begin temporal solving of the 104 alternate RSC8 IDs.
 
-## RedM Lab v0.2.4 — data integrity / 3-file capture
-
-Source ready; real validation pending.
-
-This checkpoint responds to the real finalization mismatch observed in the uploaded session:
-- client: 543 frames / 55 chunks
-- server: 540 frames / 54 chunks
-
-Completed sessions now produce exactly:
-- meta.json
-- frames.ndjson
-- summary.json
-
-The server waits for all expected latent chunks and only then sends FINALIZE ACK. The client no longer displays SAVED before server verification.
-
-Also added target-model validation, invalid-bone suppression, safe Restore Player sequencing, Test Deer naming, and profile-schema/version separation.
-
-Ambient Native Creature Observer is the next feature step, not part of this integrity hotfix.
-
-ZIP SHA-256:
-`5eeb2925386f93bc41ead2e51accefeb189c6f023d3e92a23cf5e8a7375359f1`
-
-Checkpoint:
-`docs/checkpoints/REDM_LAB_V0.2.4_DATA_INTEGRITY.md`
-
-Snapshot:
-`snapshots/redm-lab-v0.2.4/CTB-RedM-Creature-Lab-v0.2.4-data-integrity.zip`
+Engineering rule: keep `v0.2.4` unchanged as the known-good baseline.
