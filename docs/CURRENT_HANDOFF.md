@@ -650,3 +650,47 @@ Checkpoint:
 `docs/checkpoints/V0.7.38_SOURCE_CHECKPOINT.md`
 
 Next owner action: build and run the Golden Deer preflight once, then return the new `*.rsc8-animation-temporal-rotation-fingerprints.json` plus the preflight console summary.
+
+
+## v0.7.38 real preflight — temporal export plumbing PASS, quaternion decoder INVALID
+
+Owner's real Golden Deer run completed with WEIGHT PREFLIGHT SUCCESS and produced:
+- 7 canonical animations;
+- 396 rotation tracks;
+- 150 unique rotation IDs;
+- 46 direct anchors;
+- 104 alternates;
+- 120,138/120,138 sampled rotation rows.
+
+However review found the new v0.7.38 temporal diagnostic used `track.EvaluateVector(frame)` for TypeId=1/TrackId=1 orientation rows, then normalized that raw Vector4 as a quaternion.
+
+The artifact itself proves this is unsafe:
+- only 88,462 / 120,138 samples are unit-like (73.63%);
+- root anchor `0x0000` has raw norm ~0.014..0.434 on the 503-frame body stream.
+
+Therefore v0.7.38 temporal fingerprints are **not valid solver evidence**. No alternate mapping is promoted.
+
+## Current source — CodeX v0.7.39-alpha
+
+Status: **quaternion decoder correction source ready / pending owner local build + preflight**.
+
+v0.7.39:
+- resolves/invokes the track's real `EvaluateQuaternion(int)` path;
+- has no raw-vector quaternion fallback;
+- fails the temporal probe if that evaluator is unavailable;
+- emits fingerprint format v2;
+- logs the evaluator runtime type/path;
+- preserves all prior discovery/static evidence;
+- keeps ReadyForRsc7Bake blocked.
+
+Build ZIP SHA-256:
+`925ffd802b0ac1c89968cdbf87e481c080afc7e27ac32376952c881490c87ea4`
+
+Patch SHA-256:
+`cdcf2931190da249bc50cc8dbb60342ca5432f63f261451780a4af2bb7d8b4dd`
+
+Next owner action: build/run v0.7.39 once and return the preflight log plus the new temporal fingerprint JSON.
+
+Checkpoints:
+- `docs/checkpoints/V0.7.38_PREFLIGHT_RESULT.md`
+- `docs/checkpoints/V0.7.39_SOURCE_CHECKPOINT.md`
