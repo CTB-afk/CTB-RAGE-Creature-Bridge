@@ -21,7 +21,7 @@ This file is the **first file a new chat should read** before continuing the pro
 - Visible assembly: **4 LODs / 7 models / 9 meshes / 9,052 vertices**
 - Canonical animation set: **7 unique animations / 699 tracks**
 - Body rotation namespace: **150 IDs = 46 direct known + 104 alternate**
-- Latest CodeX preflight: **v0.7.39-alpha VERIFIED overall; temporal decoder failed safely**
+- Latest CodeX preflight: **v0.7.40-alpha VERIFIED overall; temporal decoder reached CachedQuaternion1 and failed safely on tiny quantization overshoot**
 - Static/global position assignment was calibrated but too ambiguous to promote.
 - Production bake gate remains closed.
 
@@ -717,3 +717,32 @@ Patch SHA-256:
 `73ac67a521f93e6e8576dd7af1cb6db1cf1125b96046261e2bc83085557fa7fc`
 
 Next owner action: build/run v0.7.40 once and return the preflight log plus the new temporal fingerprint v3 JSON.
+
+
+## v0.7.40 real preflight / current v0.7.41 source
+
+Real v0.7.40 Golden Deer preflight completed with WEIGHT PREFLIGHT SUCCESS.
+
+The temporal decoder reached CachedQuaternion1 but failed safely at one sample:
+`track 54 XYZ norm^2=1.0002022681576432`.
+
+The prior v0.7.38 artifact shows this exact boundary as the only raw rotation track slightly above unit norm, consistent with quantization drift.
+
+Current source is **v0.7.41-alpha**:
+- CachedQuaternion1 norm^2 <= 1: normal +W reconstruction;
+- tiny 1..1.001 overshoot: project XYZ to unit boundary / W=0;
+- >1.001: fail closed;
+- clamp count + max XYZ norm^2 recorded;
+- fingerprint format v4;
+- +W is still only a hypothesis;
+- 46 anchors remain the calibration gate;
+- no alternate mapping promoted;
+- ReadyForRsc7Bake stays NO.
+
+ZIP SHA-256:
+`a333a399ae1ebb6b481e550199f450fa80fe87cc47e58ea098316ff35645bd03`
+
+Patch SHA-256:
+`22fb45c97a31a61b938e0f8f36edf6c5ae666bd563933d136f5d4c43a1b4348c`
+
+Next owner action: build/run v0.7.41 and return the preflight log + temporal fingerprint v4 JSON.
