@@ -1,0 +1,34 @@
+diff --git a/ctb_creature_probe/client/main.lua b/ctb_creature_probe/client/main.lua
+--- a/ctb_creature_probe/client/main.lua
++++ b/ctb_creature_probe/client/main.lua
+@@ -480,6 +480,15 @@
+     pushUiState()
+ end
+ 
++local function createPedRdr(model, x, y, z, heading)
++    return Citizen.InvokeNative(
++        0xD49F9B0955C367DE,
++        model, x + 0.0, y + 0.0, z + 0.0, heading + 0.0,
++        true, true, false, false,
++        Citizen.ResultAsInteger()
++    )
++end
++
+ local function spawnResearchHorseAndMount()
+     local rider = PlayerPedId()
+     if not rider or rider == 0 or not DoesEntityExist(rider) then
+@@ -867,15 +876,6 @@
+     notify('Original human player + visible outfit restored ✓')
+ end
+ 
+-local function createPedRdr(model, x, y, z, heading)
+-    return Citizen.InvokeNative(
+-        0xD49F9B0955C367DE,
+-        model, x + 0.0, y + 0.0, z + 0.0, heading + 0.0,
+-        true, true, false, false,
+-        Citizen.ResultAsInteger()
+-    )
+-end
+-
+ local function spawnTestDeer()
+     if not profile then return end
