@@ -344,3 +344,34 @@ Patch SHA-256:
 `b10ed90b22d0c6c0d1a472339f34226cc6f90ea23dd85f331de6d95a4a624727`
 
 Runtime validation is still pending; do not call v0.3.3 verified until the owner tests ESP, weapon grant and horse spawn/mount.
+
+
+## v0.3.3 real runtime result — Research Horse scope regression
+
+Real owner log verified:
+- Research ESP toggles;
+- weapon grant callback reaches 23/23 attempted without Lua error;
+- Ambient Native Deer selection works in OBSERVER ONLY mode;
+- Research Horse fails at `client/main.lua:508` with `global 'createPedRdr'` nil.
+
+Root cause: the local `createPedRdr` helper is declared after `spawnResearchHorseAndMount`, so the earlier function resolves the name as a global.
+
+## Current source — RedM Lab v0.3.4
+
+Status: **createPed scope hotfix ready / real runtime retest pending**.
+
+Fix:
+- move the unchanged `createPedRdr` local helper above Research Horse;
+- no horse/native/capture/observer semantics changed;
+- runtime version advanced to v0.3.4.
+
+ZIP SHA-256:
+`f37cc22fbd21348f682ffc5d8e3d179b3ea68e69b47da6deb2d104dd65b5788d`
+
+Patch SHA-256:
+`09e3aeefda7406c854a7af04eb84bf58a958d9ddf5870fed16ca6bf3ef3083a0`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.4_CREATEPED_SCOPE_HOTFIX.md`
+
+Immediate test: Human -> Spawn Horse + Auto Mount -> verify visible horse/no nil error -> Delete Research Horse.
