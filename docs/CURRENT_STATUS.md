@@ -13,7 +13,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
-- Active area: **CodeX v0.7.41-alpha CachedQuaternion1 quantization-boundary clamp; pending local compile/preflight**
+- Active area: **CodeX v0.7.42-alpha static rotation bind-pose calibration for the 104 static alternate IDs**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -928,3 +928,34 @@ ZIP SHA-256: `a333a399ae1ebb6b481e550199f450fa80fe87cc47e58ea098316ff35645bd03`
 Patch SHA-256: `22fb45c97a31a61b938e0f8f36edf6c5ae666bd563933d136f5d4c43a1b4348c`
 
 See `docs/checkpoints/V0.7.40_PREFLIGHT_RESULT.md` and `docs/checkpoints/V0.7.41_SOURCE_CHECKPOINT.md`.
+
+
+## v0.7.41 real preflight / v0.7.42 source
+
+v0.7.41 real run:
+- overall WEIGHT PREFLIGHT SUCCESS;
+- temporal quaternion export PASS;
+- validQ 120,138/120,138;
+- unitLike 120,138/120,138;
+- quatDecoder=YES;
+- cachedClamps=23;
+- 150 IDs = 46 anchors + 104 alternates.
+
+Important result:
+all 104 alternate rotation tracks are static in the full-body canter/trot streams. Temporal motion cannot independently identify them.
+
+v0.7.42 source:
+- static decoded quaternion vs seed local-rest quaternion probe;
+- direct/inverse convention calibration on static known anchors;
+- anchor top-1/top-3 rank evidence;
+- rotation-only 104x104 Hungarian diagnostic;
+- top-5 candidates + ambiguity reporting;
+- no mapping promotion;
+- production bake remains blocked.
+
+ZIP SHA-256: `881b4c70deb31e45644022cd3df351e4b9a96b8a79e5f824cf6d407d3894c5d8`
+Patch SHA-256: `c06eb572c48d0ed8d0cfbdd8681a8c8a0ec0bb084581ca972d95c366e7e40b67`
+
+See:
+- `docs/checkpoints/V0.7.41_PREFLIGHT_RESULT.md`
+- `docs/checkpoints/V0.7.42_SOURCE_CHECKPOINT.md`
