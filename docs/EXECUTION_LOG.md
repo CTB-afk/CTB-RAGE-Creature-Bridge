@@ -983,3 +983,32 @@ Source: `tools/rdr2/CTB_RDR2_LiveDeerRecorder_v0.1.1.cs`.
 **Next:** 10-second IDLE capture -> Stop + Save -> verify no disconnect -> inspect meta / NDJSON chunks / summary.
 
 Canonical continuation: `docs/CURRENT_HANDOFF.md`.
+
+
+---
+
+## 2026-09-19 — RedM Lab v0.2.2 real capture
+
+**Result:** **NETWORK TRANSPORT VERIFIED / TIMING PARTIAL**
+
+Real uploaded evidence:
+- 20 valid chunk files;
+- 200 contiguous frames;
+- no JSON parse failures;
+- player target remained `A_C_Deer_01`;
+- 150 bones/frame;
+- 30,000 finite bone samples;
+- previous reliable-event overflow did not recur.
+
+Timing:
+- target 20 Hz;
+- actual 16.505 Hz;
+- mean interval 60.588 ms;
+- median 65 ms;
+- observed range 50..70 ms.
+
+Cause: capture processing followed by a full `Wait(50)`.
+
+Additional evidence: 150 seed bones produced 136 unique local-position trajectories with 9 exact duplicate trajectory groups, reinforcing that position-only evidence is insufficient for authoritative 104-ID mapping.
+
+**Next:** v0.2.3 absolute-deadline scheduler, then runtime rotation/quaternion evidence.
