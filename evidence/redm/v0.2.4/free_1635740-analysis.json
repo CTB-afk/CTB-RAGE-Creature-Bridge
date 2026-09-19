@@ -1,0 +1,41 @@
+{
+  "format": "CTB-REDM-v0.2.4-CAPTURE-EVIDENCE-v1",
+  "session": "ctb_A_C_Deer_01_free_1635740",
+  "complete": true,
+  "completedSessionFileCount": 3,
+  "frames": 431,
+  "frameRange": [0, 430],
+  "frameSequenceContiguous": true,
+  "jsonParseErrors": 0,
+  "expectedFrames": 431,
+  "serverFramesReceived": 431,
+  "expectedChunks": 44,
+  "serverChunksReceived": 44,
+  "targetMode": "player",
+  "modelHashHex": "0x423417A7",
+  "modelHashMatchesGoldenDeer": true,
+  "resolvedBoneCount": 150,
+  "bonesPerFrame": 150,
+  "boneSamples": 64650,
+  "invalidBoneSlots": 0,
+  "nonFiniteBoneNumbers": 0,
+  "sessionSpanMs": 21495,
+  "effectiveHz": 20.004652244708073,
+  "interSampleMs": {
+    "min": 33,
+    "max": 67,
+    "mean": 49.98837209302326,
+    "median": 50,
+    "p95": 53
+  },
+  "schedulerSkippedDeadlines": 1,
+  "schedulerMaxLatenessMs": 67,
+  "uniquePositionTrajectories": 137,
+  "duplicateTrajectoryGroups": 10,
+  "sha256": {
+    "frames": "4285107ed51a152d1dcaa539b8c5bf8018e04b87fce39d63d65adab865241817",
+    "meta": "1982edfbb2a37807328bfe1f87861e3ea160804571fd91add28412b932b0462e",
+    "summary": "d7d30d2fa70f2840d2d3c17d9d69f45bad64515c7aea9054c79cf5016a41f145"
+  },
+  "conclusion": "v0.2.4 3-file storage, finalize ACK, model/bone integrity and 20 Hz absolute-deadline timing are verified."
+}
