@@ -12,8 +12,8 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.3.4 — createPed scope hotfix source ready / runtime retest pending**
-- Active area: **Ambient Native Deer field capture with target ESP / environment context; utility horse/weapons optional after baseline**
+- Current runtime research checkpoint: **RedM Creature Lab v0.3.5 — Skeleton + Map ESP / Full Research Arsenal source ready / runtime test pending**
+- Active area: **Ambient Native Deer field research with 150-bone screen-space ESP, moving map blip and environment-context capture**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -651,3 +651,34 @@ ZIP SHA-256: `f37cc22fbd21348f682ffc5d8e3d179b3ea68e69b47da6deb2d104dd65b5788d`
 Patch SHA-256: `09e3aeefda7406c854a7af04eb84bf58a958d9ddf5870fed16ca6bf3ef3083a0`
 
 See `docs/checkpoints/REDM_LAB_V0.3.4_CREATEPED_SCOPE_HOTFIX.md`.
+
+
+## RedM Lab v0.3.5 — Skeleton + Map ESP / Full Research Arsenal
+
+Source ready; real RedM validation pending.
+
+Changes:
+- selected target attached map/radar animal blip;
+- 150-bone screen-space NUI skeleton overlay;
+- no LOS gating for overlay visibility, so it remains drawn through occluders while the entity is streamed;
+- large black ESP information HUD;
+- Ambient scan radius 500 m;
+- 123 unique weapon/held-item names with runtime validity filtering;
+- preferred RedM `GiveWeaponToPed_2` grant path;
+- 42 ammo-type refill names;
+- detailed grant result counters.
+
+Static validation:
+- JS syntax PASS;
+- deer profile JSON PASS;
+- 123/123 weapon catalog unique;
+- 42/42 ammo catalog unique;
+- v0.3.4 Horse scope fix preserved.
+
+Runtime caveat: target tracking cannot continue after RedM stops streaming the Ambient Deer entity.
+
+ZIP SHA-256: `cfe0c1d97db4a7acc1de697df0382824b60b25e047de7658c807241cb04d476c`
+
+Local exact patch SHA-256: `a8a327397f8a1ac84c21aad1821a4e055bf12cd59a9f1643746408cc2627de0e`
+
+See `docs/checkpoints/REDM_LAB_V0.3.5_SKELETON_MAP_ESP_ARSENAL.md`.
