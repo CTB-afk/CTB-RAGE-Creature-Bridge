@@ -975,3 +975,13 @@ Source: `tools/rdr2/CTB_RDR2_LiveDeerRecorder_v0.1.1.cs`.
 - Renamed spawned Wild Deer to Test Deer.
 - Separated profile schema version from generating lab version.
 - Ambient Native Observer deferred to next feature version.
+
+
+## 2026-09-19 — RedM Creature Lab v0.2.4 — verified
+
+- Verified 3-file capture output.
+- Verified finalization ACK: 431/431 frames and 44/44 chunks.
+- Verified 150/150 seed bones with no invalid or non-finite samples.
+- Verified absolute-deadline timing at 20.0047 Hz (mean 49.988 ms).
+- Promoted v0.2.4 to the known-good RedM capture baseline.
+- Next: Ambient Native Deer Observer + environment context.
