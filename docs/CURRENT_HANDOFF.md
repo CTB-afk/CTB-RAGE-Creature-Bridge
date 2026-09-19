@@ -21,7 +21,7 @@ This file is the **first file a new chat should read** before continuing the pro
 - Visible assembly: **4 LODs / 7 models / 9 meshes / 9,052 vertices**
 - Canonical animation set: **7 unique animations / 699 tracks**
 - Body rotation namespace: **150 IDs = 46 direct known + 104 alternate**
-- Latest CodeX preflight: **v0.7.37-alpha VERIFIED**
+- Latest CodeX preflight: **v0.7.39-alpha VERIFIED overall; temporal decoder failed safely**
 - Static/global position assignment was calibrated but too ambiguous to promote.
 - Production bake gate remains closed.
 
@@ -694,3 +694,26 @@ Next owner action: build/run v0.7.39 once and return the preflight log plus the 
 Checkpoints:
 - `docs/checkpoints/V0.7.38_PREFLIGHT_RESULT.md`
 - `docs/checkpoints/V0.7.39_SOURCE_CHECKPOINT.md`
+
+
+## v0.7.39 real preflight / current v0.7.40 source
+
+Real v0.7.39 Golden Deer preflight completed with WEIGHT PREFLIGHT SUCCESS, but the temporal diagnostic failed safely because the owner's CodeX RSC8 `Rsc8AnimTrack` has no `EvaluateQuaternion(int)` method.
+
+This invalidates only the attempted v0.7.39 decoder path; prior canonical gait/static/RedM evidence is unchanged.
+
+Current source is **v0.7.40-alpha**:
+- StaticQuaternion rows use their unit EvaluateVector payload;
+- CachedQuaternion1 rows reconstruct omitted W using the positive-W hemisphere formula;
+- unknown non-unit rotation channel forms fail closed;
+- the +W decoder remains a hypothesis until the 46 direct anchors calibrate;
+- no alternate mapping is promoted;
+- ReadyForRsc7Bake stays NO.
+
+ZIP SHA-256:
+`822b9d58064e9cd0814108f51dc8888683c7548c083571c46a8d56fb3cb0b942`
+
+Patch SHA-256:
+`73ac67a521f93e6e8576dd7af1cb6db1cf1125b96046261e2bc83085557fa7fc`
+
+Next owner action: build/run v0.7.40 once and return the preflight log plus the new temporal fingerprint v3 JSON.
