@@ -592,3 +592,32 @@ Checkpoint:
 `docs/checkpoints/REDM_LAB_V0.3.9_CAPTURE_RESULT_V0.3.10_TRANSPORT.md`
 
 After one complete v0.3.10 Ambient FREE AUTO session, freeze recorder development and return to CodeX temporal BoneId fingerprint solving.
+
+
+## v0.3.10 real result — RedM capture phase frozen
+
+Owner runtime proved:
+- small captures 24/5 and 7/2 saved completely;
+- a medium 132-frame / 27-chunk capture also saved completely;
+- the long 542-frame / 109-chunk session stalled at 50 frames / 10 chunks until finalize timeout.
+
+The uploaded failed-session prefix is valid but contains only the first 50 IDLE frames. This is a transport-queue issue, not a transform-recorder evidence failure.
+
+Decision: **do not spend another main-project iteration on RedM transport**.
+
+The prior v0.3.9 contiguous 775-frame dataset remains sufficient to start temporal BoneId research (150/150 bones, IDLE/TROT/CANTER, 12 transitions, 116,250 finite transform samples).
+
+## Immediate core work — CodeX v0.7.38-alpha
+
+Next checkpoint is an evidence-only RSC8 temporal rotation fingerprint exporter for the 7 authoritative canonical Deer animations.
+
+It will:
+- sample TypeId=1/TrackId=1 quaternion tracks;
+- compute time-normalized angular-motion fingerprints;
+- retain the 46 direct anchors and 104 alternates;
+- attach the paired static position evidence;
+- export JSON for comparison with the existing RedM runtime fingerprints.
+
+The 46 known anchors are the calibration gate. No alternate mapping is promoted unless the fingerprint method first identifies anchors reliably.
+
+Production RSC7 YCD remains intentionally blocked.
