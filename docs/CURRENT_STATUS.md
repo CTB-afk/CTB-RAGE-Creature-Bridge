@@ -13,7 +13,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
-- Active area: **CodeX v0.7.38-alpha RSC8 temporal rotation fingerprint export for the 104 alternate Deer BoneIds**
+- Active area: **CodeX v0.7.38-alpha temporal rotation fingerprint source ready; pending local compile/preflight**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -830,3 +830,29 @@ Next source checkpoint: **v0.7.38-alpha temporal rotation fingerprint export**.
 No mappings promoted; production bake remains blocked.
 
 See `docs/checkpoints/REDM_LAB_V0.3.10_RESULT_FREEZE_AND_V0.7.38_PLAN.md`.
+
+
+## CodeX v0.7.38-alpha — source ready
+
+Built from the full v0.7.37 EngineBuild baseline.
+
+Adds an evidence-only temporal rotation fingerprint exporter for all seven authoritative canonical Deer animations.
+
+Output:
+`*.rsc8-animation-temporal-rotation-fingerprints.json`
+
+Calibration plan:
+- known direct seed-tag anchors first;
+- compare source angular + swing fingerprints against the existing RedM runtime seed-bone data;
+- reject temporal mapping if anchor recovery is weak;
+- only then score 104 alternate IDs;
+- combine temporal evidence with v0.7.37 static-position and hierarchy evidence.
+
+No production mapping is promoted in this checkpoint.
+`ReadyForRsc7Bake` remains blocked.
+
+Build ZIP SHA-256: `02867910f6d5ea80c6ff37e172ab55dc3ad572544aace493f2f4ff7f09cfa2cc`
+
+Patch SHA-256: `bbdd7d02eb67764eee156c7fd672d1d09127bc63b3363f3958688eebdd6f7b5b`
+
+See `docs/checkpoints/V0.7.38_SOURCE_CHECKPOINT.md`.
