@@ -1058,3 +1058,24 @@ Real session `ctb_A_C_Deer_01_free_1635740`:
 v0.2.4 closes both the network-overflow and stop/finalization-loss problems while preserving the target 20 Hz cadence.
 
 Position-only trajectories remain ambiguous (137 unique trajectories / 10 duplicate groups), so rotation/quaternion evidence remains required before authoritative 104-ID mapping.
+
+
+---
+
+## 2026-09-19 — RedM v0.3.1 restore regression / v0.3.2 response
+
+**Observed real runtime result:** v0.3.1 Hard Restore still left the human player invisible.
+
+Interpretation:
+- model/entity-state restoration alone is insufficient;
+- human metaped appearance/body/outfit reconstruction is required.
+
+v0.3.2 source adds:
+- SetPedOutfitPreset(..., 0, 0);
+- ped variation update;
+- alpha reset and alpha 255;
+- repeated appearance normalization after Animal -> Human model swap.
+
+**Status:** source ready; real runtime verification pending.
+
+v0.2.4 remains the known-good capture baseline.
