@@ -262,3 +262,54 @@ Checkpoint:
 Start normal human -> Player Deer -> move -> Hard Restore Player.
 
 PASS only if the human is visible and behaves normally. Keep v0.2.4 as the known-good capture baseline regardless of restore experiments.
+
+
+## v0.3.2 restore verification
+
+Owner confirmed the visible-human restore works.
+
+Verified runtime sequence:
+- Human -> Player Deer works.
+- Hard Restore Player returns the original human visibly.
+- Human body/outfit is visible.
+- The previous invisible-human restore regression is resolved.
+
+Current restore implementation includes:
+- original human model snapshot;
+- outfit preset application;
+- ped variation refresh;
+- alpha/visibility/collision/unfreeze recovery;
+- model verification.
+
+## Immediate next test — Ambient Native Deer Observer
+
+Use the owner as a normal human player.
+
+1. Find a naturally spawned Deer in the RedM world.
+2. Open Insert menu.
+3. Click **Find Nearest Ambient Deer**.
+4. Confirm Target becomes **Ambient Native**.
+5. Click **Resolve 150 Bones**.
+6. Start recording for 20–30 seconds.
+7. During the recording:
+   - begin around 40–60 m away if practical;
+   - stand still for a few seconds;
+   - walk closer slowly;
+   - stop;
+   - move sideways;
+   - back away;
+   - if safe, repeat once while sprinting;
+   - do not use Spawn Test Deer for this AI baseline.
+8. Stop + Save and wait for `REC SAVED ✓`.
+9. Upload the 3 files:
+   - `*_meta.json`
+   - `*_frames.ndjson`
+   - `*_summary.json`
+
+Acceptance:
+- targetMode=ambient;
+- targetSource=ambient_native_observer;
+- ambientObserverOnly=true;
+- complete=true;
+- environment context present;
+- no CTB task injection into the ambient animal.
