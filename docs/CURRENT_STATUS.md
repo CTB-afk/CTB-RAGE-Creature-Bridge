@@ -12,8 +12,8 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.3.2 — visible human restore VERIFIED**
-- Active area: **Ambient Native Deer Observer runtime validation + environment-context capture**
+- Current runtime research checkpoint: **RedM Creature Lab v0.3.3 — Research Utilities source ready / runtime test pending**
+- Active area: **Ambient Native Deer field capture with target ESP / environment context; utility horse/weapons optional after baseline**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -617,3 +617,16 @@ Owner confirmed Hard Restore Player now returns a visible normal human after Pla
 The invisible-human restore regression is closed.
 
 Next: Ambient Native Deer Observer capture.
+
+
+## v0.3.3 Research Utilities
+
+Source ready; runtime test pending.
+
+- selected-target ESP marker;
+- exact target X/Y/Z + distance in NUI;
+- research weapon set;
+- research horse + auto-mount;
+- research horse cleanup.
+
+These are lab utilities only and must not be confused with native AI evidence.
