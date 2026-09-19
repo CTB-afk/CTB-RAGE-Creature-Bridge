@@ -985,3 +985,12 @@ Source: `tools/rdr2/CTB_RDR2_LiveDeerRecorder_v0.1.1.cs`.
 - Verified absolute-deadline timing at 20.0047 Hz (mean 49.988 ms).
 - Promoted v0.2.4 to the known-good RedM capture baseline.
 - Next: Ambient Native Deer Observer + environment context.
+
+
+## 2026-09-19 — RedM Creature Lab v0.3.0
+
+- Added Ambient Native Deer Observer.
+- Added observer-only nearest `A_C_Deer_01` selection from RedM CPed pool.
+- Added environment context: distance, bearing, LOS, observer movement and weapon state.
+- Preserved v0.2.4 verified 3-file/finalize/20 Hz capture baseline.
+- Real ambient-runtime test pending.
