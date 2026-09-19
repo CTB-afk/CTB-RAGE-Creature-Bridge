@@ -190,3 +190,39 @@ Detailed checkpoint:
 ### Next acceptance test
 
 Find a naturally spawned Deer with a human player, select it through **Find Nearest Ambient Deer**, record 10-30 seconds while changing distance/LOS, stop, and upload the 3 session files.
+
+
+## v0.3.0 restore regression
+
+Real runtime test showed `Restore Player` could report success while the player remained in an invisible / Deer-derived runtime state.
+
+Do not treat v0.3.0 Restore Player as verified.
+
+## Current source — RedM Lab v0.3.1
+
+Status: **Hard Restore Player hotfix ready / real runtime retest pending**.
+
+Changes:
+- preserve original human model + health/max-health snapshot;
+- hard Animal -> Human restore;
+- local-player resurrection attempt;
+- alpha/visibility/collision/freeze/invincibility reset;
+- ped variation refresh;
+- repeated post-swap normalization;
+- second restore pass if needed;
+- final model verification before success message.
+
+ZIP SHA-256:
+`7022138be5c157cdeabeaa4860b83a4e1f730d82a4aab9750f2cbd8dd9983a51`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.1_HARD_RESTORE.md`
+
+### Immediate test
+
+1. Start as normal human.
+2. `Player -> Deer`.
+3. Move briefly.
+4. Click `Hard Restore Player`.
+5. Verify visible human, normal movement/collision/camera and no invisible Deer state.
+6. Only after that continue Ambient Native Observer testing.
