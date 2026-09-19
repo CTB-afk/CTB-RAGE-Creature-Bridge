@@ -410,3 +410,31 @@ Checkpoint:
 `docs/checkpoints/REDM_LAB_V0.3.5_SKELETON_MAP_ESP_ARSENAL.md`
 
 Immediate test: Ambient Native -> Skeleton + Map ESP -> close menu -> verify through-occluder skeleton + map blip -> test Full Research Arsenal -> retest Research Horse.
+
+
+## v0.3.5 real visual result
+
+Owner screenshots verified that the ESP resolves and renders the Deer with **150/150 bones**, but the full parent graph is too dense around the torso. Owner also reported that the map tracking blip does not behave correctly on the full map.
+
+The screenshot HUD showed a valid selected `SPAWNED` target and live distance/LOS/XYZ data. A nearby visible Deer is not automatically evidence of target confusion because it may be the player Deer while the selected target is the Test Deer.
+
+## Current source — RedM Lab v0.3.6
+
+Status: **map + clean anatomical Skeleton ESP hotfix source ready / runtime test pending**.
+
+Changes:
+- keep all 150 bones for capture;
+- render only anatomical spine/neck/head/ears/legs/tail edges in ESP;
+- moving coordinate blip replaces entity-attached blip;
+- RedM blip display mode 3 = radar + full world map;
+- blip coordinates refresh every 100 ms;
+- NUI Skeleton/HUD hides during Pause/full Map and returns after closing it;
+- v0.3.4 Horse scope fix and v0.3.5 arsenal are preserved.
+
+ZIP SHA-256:
+`a0b33947b5c144f5d19c2367abcc19d40f660a483ff19498ba29c6609d6914ea`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.6_MAP_CLEAN_SKELETON_HOTFIX.md`
+
+Immediate test: enable ESP -> inspect clean skeleton -> open full Map -> confirm only Deer blip remains -> close Map -> confirm ESP returns.
