@@ -375,3 +375,38 @@ Checkpoint:
 `docs/checkpoints/REDM_LAB_V0.3.4_CREATEPED_SCOPE_HOTFIX.md`
 
 Immediate test: Human -> Spawn Horse + Auto Mount -> verify visible horse/no nil error -> Delete Research Horse.
+
+
+## Current source — RedM Lab v0.3.5
+
+Status: **Skeleton + Map ESP / Full Research Arsenal source ready — real runtime test pending**.
+
+Requested research-utility upgrade:
+- moving animal blip on the map/radar for the selected non-player target;
+- screen-space 150-bone Skeleton ESP;
+- skeleton rendering ignores LOS/occluders while the target entity remains streamed;
+- large black live ESP HUD with target, distance, LOS, bones, map state and XYZ;
+- Ambient scan radius increased from 120 m to 500 m;
+- weapon catalog expanded from 23 names to 123 distinct RDR2/RedM weapon/held-item hashes;
+- runtime `IsWeaponValid` filtering;
+- RedM `GiveWeaponToPed_2` path;
+- 42 ammo-type refill catalog.
+
+Preserved:
+- v0.2.4 capture baseline;
+- v0.3.0 Ambient Native observer-only semantics;
+- v0.3.2 visible Human restore;
+- v0.3.4 Research Horse `createPedRdr` scope fix.
+
+Important: far-distance ESP is still limited by RedM client entity streaming. The lab does not fabricate a target once the native Deer is no longer streamed.
+
+ZIP SHA-256:
+`cfe0c1d97db4a7acc1de697df0382824b60b25e047de7658c807241cb04d476c`
+
+Local exact patch SHA-256:
+`a8a327397f8a1ac84c21aad1821a4e055bf12cd59a9f1643746408cc2627de0e`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.5_SKELETON_MAP_ESP_ARSENAL.md`
+
+Immediate test: Ambient Native -> Skeleton + Map ESP -> close menu -> verify through-occluder skeleton + map blip -> test Full Research Arsenal -> retest Research Horse.
