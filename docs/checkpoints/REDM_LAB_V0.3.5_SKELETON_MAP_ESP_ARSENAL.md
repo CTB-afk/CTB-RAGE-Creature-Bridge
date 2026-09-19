@@ -82,3 +82,28 @@ Local exact patch SHA-256:
 9. Retest Research Horse from v0.3.4.
 
 Do not mark v0.3.5 verified until this real RedM test passes.
+
+
+## Real runtime boot verification
+
+Owner restarted the resource and provided the following live RedM log:
+
+```text
+Stopping resource ctb_creature_probe
+Creating script environments for ctb_creature_probe
+[CTB-LAB] server loaded v0.3.5 | 3-file capture + finalize ACK
+Started resource ctb_creature_probe
+
+[CTB-LAB] Profile loaded: A_C_Deer_01 | bones=150 | alternates=104
+[CTB-LAB] CTB RedM Creature Lab v0.3.5 ready. Press Insert to open the menu.
+```
+
+Result:
+- server resource load: PASS;
+- client script environment creation: PASS;
+- v0.3.5 server/client version alignment: PASS;
+- Deer profile load: PASS;
+- 150 seed bones + 104 alternates loaded: PASS;
+- no startup Lua error observed.
+
+Feature-level runtime validation for Skeleton + Map ESP, Full Research Arsenal and Research Horse remains pending.
