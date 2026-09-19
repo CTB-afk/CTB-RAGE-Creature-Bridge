@@ -21,7 +21,7 @@ This file is the **first file a new chat should read** before continuing the pro
 - Visible assembly: **4 LODs / 7 models / 9 meshes / 9,052 vertices**
 - Canonical animation set: **7 unique animations / 699 tracks**
 - Body rotation namespace: **150 IDs = 46 direct known + 104 alternate**
-- Latest CodeX preflight: **v0.7.40-alpha VERIFIED overall; temporal decoder reached CachedQuaternion1 and failed safely on tiny quantization overshoot**
+- Latest CodeX preflight: **v0.7.41-alpha VERIFIED — channel-aware quaternion export PASS (120,138/120,138 unit-like samples)**
 - Static/global position assignment was calibrated but too ambiguous to promote.
 - Production bake gate remains closed.
 
@@ -746,3 +746,41 @@ Patch SHA-256:
 `22fb45c97a31a61b938e0f8f36edf6c5ae666bd563933d136f5d4c43a1b4348c`
 
 Next owner action: build/run v0.7.41 and return the preflight log + temporal fingerprint v4 JSON.
+
+
+## v0.7.41 real result / current v0.7.42 source
+
+Real v0.7.41 Golden Deer preflight:
+- WEIGHT PREFLIGHT SUCCESS;
+- temporalRotation=YES;
+- 7 canonical animations;
+- 396 rotation tracks;
+- 150 unique IDs;
+- 46 direct anchors / 104 alternates;
+- 120,138/120,138 valid and unit-like quaternion samples;
+- 23 tiny CachedQuaternion1 quantization clamps;
+- max XYZ norm^2=1.0002022681576432.
+
+New structural finding from the v4 artifact:
+- all 104 alternate rotation rows are static in both full-body canter and trot streams;
+- 37/46 direct anchors move and 9/46 are static.
+
+Therefore temporal motion is not the direct resolver for the 104 alternate IDs.
+
+Current source is **v0.7.42-alpha — static rotation bind-pose evidence probe**.
+
+It calibrates decoded static animation quaternions against seed SkeletonIR local-rest rotations using known static direct anchors, then emits a diagnostic 104x104 rotation-only assignment plus top-5 candidates.
+
+No mapping is promoted.
+ReadyForRsc7Bake remains NO.
+
+ZIP SHA-256:
+`881b4c70deb31e45644022cd3df351e4b9a96b8a79e5f824cf6d407d3894c5d8`
+
+Patch SHA-256:
+`c06eb572c48d0ed8d0cfbdd8681a8c8a0ec0bb084581ca972d95c366e7e40b67`
+
+Next owner action:
+build/run v0.7.42 once and return:
+- preflight log;
+- `*.rsc8-animation-static-rotation-bind-probe.json`.
