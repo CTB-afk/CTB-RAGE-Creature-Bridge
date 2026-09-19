@@ -12,7 +12,7 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.3.7 — full-map NUI overlay guard source ready / runtime retest pending**
+- Current runtime research checkpoint: **RedM Creature Lab v0.3.8 — gameplay ESP guard hotfix source ready / runtime retest pending**
 - Active area: **Ambient Native Deer field research with 150-bone screen-space ESP, moving map blip and environment-context capture**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
@@ -715,3 +715,21 @@ v0.3.7 additionally requires `IS_GAMEPLAY_CAM_RENDERING` before sending any Skel
 ZIP SHA-256: `be317984d65f5b2bc6e279e59df038a63e9f2c9d596636d7ff88d45d9c311f46`
 
 See `docs/checkpoints/REDM_LAB_V0.3.7_FULLMAP_OVERLAY_GUARD.md`.
+
+
+## RedM v0.3.7 gameplay ESP regression / v0.3.8
+
+Real screenshot confirms:
+- Bone resolution: **150/150 PASS**;
+- ESP toggle: ON;
+- gameplay Skeleton/HUD: FAIL after v0.3.7 camera guard.
+
+Root cause: `IS_GAMEPLAY_CAM_RENDERING` is not reliable as a mandatory positive gameplay condition in the owner's RedM runtime.
+
+v0.3.8 uses combined state instead:
+`pauseOpen OR (!gameplayCam AND radarHidden)` => hide;
+otherwise => render ESP.
+
+ZIP SHA-256: `d825444847f02695a17862509c07783a49ca83fba00346b02a1c3666ae5c35db`
+
+See `docs/checkpoints/REDM_LAB_V0.3.8_GAMEPLAY_ESP_GUARD.md`.
