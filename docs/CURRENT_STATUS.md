@@ -12,8 +12,8 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.3.8 — gameplay ESP guard hotfix source ready / runtime retest pending**
-- Active area: **Ambient Native Deer field research with 150-bone screen-space ESP, moving map blip and environment-context capture**
+- Current runtime research checkpoint: **RedM Creature Lab v0.3.9 — project-primary FREE Auto Locomotion + Transform Recorder source ready / runtime validation pending**
+- Active area: **temporal 150-bone transform capture to solve the 104 alternate RSC8 Deer BoneIds**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -733,3 +733,38 @@ otherwise => render ESP.
 ZIP SHA-256: `d825444847f02695a17862509c07783a49ca83fba00346b02a1c3666ae5c35db`
 
 See `docs/checkpoints/REDM_LAB_V0.3.8_GAMEPLAY_ESP_GUARD.md`.
+
+
+## RedM Creature Lab v0.3.9 — project-primary recorder
+
+Owner requested stopping utility expansion and returning to the main Creature Bridge blocker.
+
+Current objective:
+- solve the 104 alternate RSC8 Deer BoneIds with temporal runtime evidence.
+
+v0.3.9 source adds:
+- automatic Personal Human PED snapshot/restore;
+- persistent last-known Human model across resource restarts;
+- exact appearance cloning where RedM supports ClonePed APIs;
+- single FREE Auto UI capture path;
+- automatic IDLE/WALK/TROT/CANTER kinematic classification;
+- transition + coverage tracking;
+- entity quaternion;
+- per-bone world position / rotation evidence;
+- world quaternion;
+- parent-local position;
+- parent-local quaternion;
+- explicit native-vs-derived rotation source;
+- 5-frame latent chunks for the larger payload.
+
+Important evidence rule:
+- derived direction quaternion is swing-only and does not prove axial twist;
+- kinematic locomotion labels do not prove Rockstar's internal clip identity.
+
+Static source validation passed; real RedM runtime validation is pending.
+
+ZIP SHA-256: `f4a31c1713423b090e9a212b6de4513bf8887ce6a7001ca47dec1342eb82c7a5`
+
+Local exact patch SHA-256: `1531b583e72caa3fb8091a39efe9e5734c80b1aae80bebaa10cc89a3014e36b2`
+
+See `docs/checkpoints/REDM_LAB_V0.3.9_PROJECT_PRIMARY_AUTO_CAPTURE.md`.
