@@ -485,3 +485,64 @@ ZIP SHA-256:
 
 Checkpoint:
 `docs/checkpoints/REDM_LAB_V0.3.8_GAMEPLAY_ESP_GUARD.md`
+
+
+## v0.3.8 runtime direction
+
+Owner confirmed v0.3.8 ESP/map behavior is now acceptable and requested focus to return to the core Creature Bridge problem rather than utility expansion.
+
+## Current source — RedM Lab v0.3.9
+
+Status: **Project-primary FREE Auto Locomotion + Transform Recorder source ready / real runtime validation pending**.
+
+Primary goal:
+- collect temporal transform evidence for the unresolved **104 alternate RSC8 Deer BoneIds**.
+
+v0.3.9 adds:
+
+### Personal PED Auto Restore
+- automatically snapshots the real Human player PED;
+- refreshes snapshot immediately before Player -> Deer;
+- persists last-known Human model through resource KVP;
+- uses ClonePed/ClonePedToTarget for exact personal metaped appearance when the runtime supports it;
+- falls back to the proven visible-human restore path otherwise.
+
+### FREE AUTO locomotion
+- UI no longer requires manual Idle/Walk/Trot/Canter selection;
+- one FREE Auto capture classifies IDLE/WALK/TROT/CANTER from target speed;
+- 250 ms debounce;
+- automatic transition records;
+- live per-state coverage seconds.
+
+These are kinematic research labels, not authoritative Rockstar clip identities.
+
+### Transform-rich recorder
+Per resolved bone:
+- world position;
+- raw world Euler rotation when native rotation is available;
+- world quaternion;
+- parent-local position;
+- parent-local quaternion;
+- explicit rotation source.
+
+Rotation source:
+1. native GetEntityBoneRotation path;
+2. direction-derived swing quaternion fallback (twist explicitly non-authoritative).
+
+Entity quaternion is also recorded.
+
+Transport remains latent at 20 Hz; chunk size is reduced to 5 because the bone frame payload is larger.
+
+ZIP SHA-256:
+`f4a31c1713423b090e9a212b6de4513bf8887ce6a7001ca47dec1342eb82c7a5`
+
+Local exact patch SHA-256:
+`1531b583e72caa3fb8091a39efe9e5734c80b1aae80bebaa10cc89a3014e36b2`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.9_PROJECT_PRIMARY_AUTO_CAPTURE.md`
+
+Immediate acceptance test:
+Human -> verify Personal PED READY -> Ambient Native Deer -> one FREE AUTO recording -> collect locomotion coverage -> stop/save -> return the 3 capture files plus rotation-path/coverage log lines.
+
+Production RSC7 YCD remains blocked until the 104 alternate IDs are proven.
