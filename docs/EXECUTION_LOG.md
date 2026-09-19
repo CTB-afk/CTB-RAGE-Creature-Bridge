@@ -1012,3 +1012,28 @@ Cause: capture processing followed by a full `Wait(50)`.
 Additional evidence: 150 seed bones produced 136 unique local-position trajectories with 9 exact duplicate trajectory groups, reinforcing that position-only evidence is insufficient for authoritative 104-ID mapping.
 
 **Next:** v0.2.3 absolute-deadline scheduler, then runtime rotation/quaternion evidence.
+
+
+---
+
+## 2026-09-19 — RedM Creature Lab v0.2.4 source checkpoint
+
+**Area:** capture data integrity / finalization / storage layout  
+**Result:** **SOURCE READY — REAL VALIDATION PENDING**
+
+Evidence from prior real session proved finalization loss:
+- client reported 543 frames / 55 chunks;
+- server persisted 540 frames / 54 chunks.
+
+Changes:
+- exactly 3 completed-session files;
+- single append-only ordered frames.ndjson;
+- expectedFrames/expectedChunks finalize request;
+- server FINALIZE ACK only after all expected data is written;
+- incomplete timeout is explicit, never silently successful;
+- target model validation;
+- unresolved bone tags are not queried;
+- Restore Player waits for finalize;
+- Spawn Wild Deer renamed Spawn Test Deer.
+
+Ambient Native Observer deferred to next feature checkpoint.

@@ -150,3 +150,32 @@ v0.2.3 ZIP SHA-256:
 9. Acceptance: no disconnect and cadence averages close to 20 Hz.
 
 After timing passes: add bone rotation/quaternion / parent-local transform evidence before attempting temporal resolution of the 104 alternate IDs.
+
+
+## RedM Lab v0.2.4 — data integrity / 3-file capture
+
+Source ready; real validation pending.
+
+This checkpoint responds to the real finalization mismatch observed in the uploaded session:
+- client: 543 frames / 55 chunks
+- server: 540 frames / 54 chunks
+
+Completed sessions now produce exactly:
+- meta.json
+- frames.ndjson
+- summary.json
+
+The server waits for all expected latent chunks and only then sends FINALIZE ACK. The client no longer displays SAVED before server verification.
+
+Also added target-model validation, invalid-bone suppression, safe Restore Player sequencing, Test Deer naming, and profile-schema/version separation.
+
+Ambient Native Creature Observer is the next feature step, not part of this integrity hotfix.
+
+ZIP SHA-256:
+`5eeb2925386f93bc41ead2e51accefeb189c6f023d3e92a23cf5e8a7375359f1`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.2.4_DATA_INTEGRITY.md`
+
+Snapshot:
+`snapshots/redm-lab-v0.2.4/CTB-RedM-Creature-Lab-v0.2.4-data-integrity.zip`

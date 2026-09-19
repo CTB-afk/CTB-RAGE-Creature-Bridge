@@ -963,3 +963,15 @@ Source: `tools/rdr2/CTB_RDR2_LiveDeerRecorder_v0.1.1.cs`.
 - Found cadence bug: 20 Hz target measured 16.505 Hz.
 - Added absolute-deadline scheduler.
 - Added `sessionMs`, skipped-deadline and max-lateness diagnostics.
+
+
+## 2026-09-19 — RedM Creature Lab v0.2.4
+
+- Consolidated each completed capture to exactly 3 files: meta, frames.ndjson, summary.
+- Added ordered append to one frames file.
+- Added verified finalize protocol with expected frame/chunk counts and client ACK.
+- Added strict CreatureProfile model validation.
+- Stopped querying unresolved bone tags.
+- Renamed spawned Wild Deer to Test Deer.
+- Separated profile schema version from generating lab version.
+- Ambient Native Observer deferred to next feature version.
