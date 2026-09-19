@@ -96,40 +96,57 @@ Current ZIP SHA-256:
 Exact current ZIP snapshot is stored at:
 `snapshots/redm-lab-v0.2.2/CTB-RedM-Creature-Lab-v0.2.2-network-hotfix.zip`
 
+## v0.2.2 real capture result — VERIFIED TRANSPORT
+
+The owner uploaded 20 real chunks from `ctb_A_C_Deer_01_free_142138`.
+
+Verified:
+- 20/20 valid chunks;
+- 200 contiguous frames (0..199);
+- no JSON parse failures;
+- player remained `A_C_Deer_01` / model `0x423417A7`;
+- 150 bones/frame;
+- 30,000 bone samples;
+- all bone numeric data finite;
+- prior reliable-event overflow did not recur.
+
+Measured cadence:
+- target 20 Hz / 50 ms;
+- actual 16.505 Hz;
+- mean 60.588 ms;
+- median 65 ms;
+- range 50..70 ms.
+
+Position-only evidence remains ambiguous: 150 bones produced 136 unique local-position trajectories with 9 exact duplicate trajectory groups.
+
+Detailed checkpoint:
+`docs/checkpoints/REDM_LAB_V0.2.2_CAPTURE_RESULT.md`
+
+## Current source — RedM Lab v0.2.3
+
+Status: **TIMING HOTFIX READY / REAL RETEST PENDING**.
+
+Changes:
+- absolute-deadline capture scheduler;
+- deadlines advance from prior target time, not prior capture completion;
+- missed deadlines after stalls are skipped, not burst-captured;
+- each frame adds `sessionMs`;
+- summary adds `schedulerSkippedDeadlines` and `schedulerMaxLatenessMs`;
+- latent transport, 10-frame chunks, NUI menu, 150 seed bones and 104 alternate IDs unchanged.
+
+v0.2.3 ZIP SHA-256:
+`d6798cb374fd9ef490efaa2342c7261d718fc0313e4d8e7af18e315441664565`
+
 ## Immediate next test
 
-Do **not** start a new offline mapping probe before this test.
+1. Install RedM Lab v0.2.3.
+2. Restart `ctb_creature_probe`.
+3. Player -> Deer.
+4. Resolve 150 Bones.
+5. Select IDLE and stay as stationary as practical.
+6. Record about 10 seconds.
+7. Stop + Save.
+8. Upload meta + chunks + summary.
+9. Acceptance: no disconnect and cadence averages close to 20 Hz.
 
-1. Install/replace `ctb_creature_probe` with RedM Lab v0.2.2.
-2. `restart ctb_creature_probe`
-3. Join local RedM server.
-4. Open Insert NUI menu.
-5. `Player -> Deer`
-6. `Resolve 150 Bones`
-7. Select `IDLE`
-8. Start Recording.
-9. Record ~10 seconds.
-10. Stop + Save.
-11. Confirm the player **remains connected**.
-12. Inspect/upload:
-   - `*_meta.json`
-   - `*_frames_*.ndjson`
-   - `*_summary.json`
-
-If this passes, next work is:
-- verify resolved bone count and capture fidelity;
-- benchmark transport/file sizes;
-- then add bone rotation/quaternion / true parent-local transform where runtime APIs permit;
-- then Wild AI observer / damage/death profiles;
-- then temporal RSC8-track <-> live-bone resolver for the 104 alternate IDs.
-
-## Engineering rules
-
-- RDR2-first. GTA/FiveM is only the target runtime/container.
-- Never promote guessed mappings.
-- Decoder success != authoritative mapping.
-- Generated resource != runtime validated resource.
-- Keep failed hypotheses/checkpoints in GitHub.
-- A version is `verified` only after the owner's real local run.
-- Do not open `ReadyForRsc7Bake` until the animation track map is authoritative.
-- Story Mode remains useful as original-RDR2 AI ground truth; RedM is the active controlled runtime research lab.
+After timing passes: add bone rotation/quaternion / parent-local transform evidence before attempting temporal resolution of the 104 alternate IDs.
