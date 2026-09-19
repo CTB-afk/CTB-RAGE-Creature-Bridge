@@ -12,7 +12,7 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.3.3 — Research Utilities source ready / runtime test pending**
+- Current runtime research checkpoint: **RedM Creature Lab v0.3.4 — createPed scope hotfix source ready / runtime retest pending**
 - Active area: **Ambient Native Deer field capture with target ESP / environment context; utility horse/weapons optional after baseline**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
@@ -630,3 +630,24 @@ Source ready; runtime test pending.
 - research horse cleanup.
 
 These are lab utilities only and must not be confused with native AI evidence.
+
+
+## v0.3.3 runtime result / v0.3.4 hotfix
+
+Real v0.3.3 owner log proved ESP toggling and Ambient Native Deer observer selection, and the weapon callback reported 23/23 attempted without a Lua error.
+
+Research Horse failed repeatedly with:
+
+```text
+attempt to call a nil value (global 'createPedRdr')
+```
+
+Archive inspection proved this is a Lua declaration-order bug: `createPedRdr` existed, but its local declaration was below `spawnResearchHorseAndMount`.
+
+v0.3.4 moves the unchanged helper above all call sites. Source/order verification passed; real RedM horse retest is pending.
+
+ZIP SHA-256: `f37cc22fbd21348f682ffc5d8e3d179b3ea68e69b47da6deb2d104dd65b5788d`
+
+Patch SHA-256: `09e3aeefda7406c854a7af04eb84bf58a958d9ddf5870fed16ca6bf3ef3083a0`
+
+See `docs/checkpoints/REDM_LAB_V0.3.4_CREATEPED_SCOPE_HOTFIX.md`.
