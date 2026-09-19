@@ -12,8 +12,8 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.2.3 — timing hotfix pending real retest**
-- Active area: **stable 20 Hz RedM live-Deer capture, then bone rotation/transform evidence for the 104 alternate animation IDs**
+- Current runtime research checkpoint: **RedM Creature Lab v0.2.4 — VERIFIED BASELINE**
+- Active area: **Ambient Native Deer Observer + environment context, then runtime bone rotations/transforms**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -577,3 +577,19 @@ Detailed checkpoint: `docs/checkpoints/REDM_LAB_V0.2.2_STATUS.md`.
 - v0.2.3 is the current absolute-deadline scheduler hotfix.
 
 See `docs/checkpoints/REDM_LAB_V0.2.2_CAPTURE_RESULT.md`.
+
+
+## RedM v0.2.4 verified baseline
+
+- exactly 3 session files;
+- complete=true;
+- frames 431/431;
+- chunks 44/44;
+- 150/150 bones;
+- zero invalid/non-finite bone samples;
+- effective cadence 20.0047 Hz;
+- mean delta 49.988 ms; median 50 ms.
+
+v0.2.4 is the known-good RedM capture baseline.
+
+See `docs/checkpoints/REDM_LAB_V0.2.4_CAPTURE_RESULT.md`.
