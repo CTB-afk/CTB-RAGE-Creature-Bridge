@@ -12,8 +12,8 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.3.1 — Hard Restore hotfix pending real retest**
-- Active area: **verify full Human restore after Player Deer, then Ambient Native Deer Observer**
+- Current runtime research checkpoint: **RedM Creature Lab v0.3.2 — visible human restore VERIFIED**
+- Active area: **Ambient Native Deer Observer runtime validation + environment-context capture**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -608,3 +608,12 @@ Current source:
 - runtime retest pending.
 
 v0.2.4 remains the verified RedM capture baseline.
+
+
+## v0.3.2 restore verified
+
+Owner confirmed Hard Restore Player now returns a visible normal human after Player -> Deer.
+
+The invisible-human restore regression is closed.
+
+Next: Ambient Native Deer Observer capture.
