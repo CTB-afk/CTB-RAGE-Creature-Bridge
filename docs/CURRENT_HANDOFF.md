@@ -461,3 +461,27 @@ ZIP SHA-256:
 
 Checkpoint:
 `docs/checkpoints/REDM_LAB_V0.3.7_FULLMAP_OVERLAY_GUARD.md`
+
+
+## v0.3.7 gameplay regression after map fix
+
+Owner screenshot after manual Resolve proves **150/150 Bones** resolve successfully, but the Skeleton/HUD is still hidden in normal gameplay while ESP remains ON.
+
+Conclusion: this is not a Bone-map issue. The mandatory `IS_GAMEPLAY_CAM_RENDERING` condition introduced in v0.3.7 is too strict for the owner's RedM runtime.
+
+## Current source — RedM Lab v0.3.8
+
+Status: **gameplay ESP guard hotfix source ready / runtime retest pending**.
+
+Guard behavior:
+- pause/frontend => hide NUI ESP;
+- gameplayCam false **and** radar hidden => treat as full map and hide;
+- otherwise allow gameplay Skeleton/HUD.
+
+This preserves the verified v0.3.7 native map blip/full-map isolation while restoring gameplay ESP even if RedM reports gameplayCam=false in a playable research state.
+
+ZIP SHA-256:
+`d825444847f02695a17862509c07783a49ca83fba00346b02a1c3666ae5c35db`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.8_GAMEPLAY_ESP_GUARD.md`
