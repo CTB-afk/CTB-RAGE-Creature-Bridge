@@ -438,3 +438,26 @@ Checkpoint:
 `docs/checkpoints/REDM_LAB_V0.3.6_MAP_CLEAN_SKELETON_HOTFIX.md`
 
 Immediate test: enable ESP -> inspect clean skeleton -> open full Map -> confirm only Deer blip remains -> close Map -> confirm ESP returns.
+
+
+## v0.3.6 real full-map result — FAILED NUI isolation
+
+Owner screenshot confirms the clean anatomical ESP works in gameplay (150/150 resolved, 43 visible joints / 42 lines), but the full world map still receives the NUI Skeleton/HUD. The projected skeleton collapses into the map camera and looks like a false map icon.
+
+Root cause: `IsPauseMenuActive()` alone does not reliably represent the owner's RedM full-map frontend state.
+
+## Current source — RedM Lab v0.3.7
+
+Status: **full-map overlay guard hotfix source ready / runtime retest pending**.
+
+v0.3.7 adds a gameplay-camera gate:
+- named/direct pause checks;
+- `IS_GAMEPLAY_CAM_RENDERING` named/direct fallback;
+- Skeleton/HUD/world marker are emitted only during real gameplay-camera rendering;
+- native moving Deer blip remains active during full map/frontend.
+
+ZIP SHA-256:
+`be317984d65f5b2bc6e279e59df038a63e9f2c9d596636d7ff88d45d9c311f46`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.7_FULLMAP_OVERLAY_GUARD.md`
