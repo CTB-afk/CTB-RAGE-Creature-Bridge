@@ -593,3 +593,18 @@ See `docs/checkpoints/REDM_LAB_V0.2.2_CAPTURE_RESULT.md`.
 v0.2.4 is the known-good RedM capture baseline.
 
 See `docs/checkpoints/REDM_LAB_V0.2.4_CAPTURE_RESULT.md`.
+
+
+## RedM v0.3.1 restore regression / v0.3.2 hotfix
+
+Real v0.3.1 test:
+- Hard Restore did not produce a visible human.
+- v0.3.1 is not verified.
+
+Current source:
+- v0.3.2 visible-human restore hotfix;
+- applies human outfit preset 0 after model swap;
+- refreshes ped variation and alpha/visibility state;
+- runtime retest pending.
+
+v0.2.4 remains the verified RedM capture baseline.
