@@ -1,0 +1,135 @@
+# CTB RAGE Creature Bridge — Current Handoff
+
+Last updated: 2026-09-19
+
+This file is the **first file a new chat should read** before continuing the project.
+
+## Repository / branch
+
+- Private repo: `CTB-afk/CTB-RAGE-Creature-Bridge`
+- Active branch: `feature/milestone-02-geometry`
+- Draft PR: **#2 — Creature Bridge: geometry, RDR-FULL skeleton and animation discovery**
+- Production RSC7 YCD remains **BLOCKED intentionally**.
+
+## Stable Golden Deer facts
+
+- Ped: `A_C_Deer_01`
+- Model hash: `0x423417A7`
+- RDR-FULL runtime composite skeleton: **311 bones**
+- Seed/native deer skeleton: **150 bones**
+- SourceIndex -> ExportedIndex: **1:1**
+- Visible assembly: **4 LODs / 7 models / 9 meshes / 9,052 vertices**
+- Canonical animation set: **7 unique animations / 699 tracks**
+- Body rotation namespace: **150 IDs = 46 direct known + 104 alternate**
+- Latest CodeX preflight: **v0.7.37-alpha VERIFIED**
+- Static/global position assignment was calibrated but too ambiguous to promote.
+- Production bake gate remains closed.
+
+## Runtime proof before RedM pivot
+
+Story Mode `GET_PED_BONE_INDEX` proof:
+- 46/46 known anchor IDs resolved to the exact expected composite indexes.
+- 0/104 alternate IDs resolved.
+- all 104 alternates returned native not-found `-1`, exactly like sentinels.
+- conclusion: the 104 IDs are **not direct CPed bone tags**.
+
+Story Mode player-model morphing was then tested. `SET_PLAYER_MODEL -> A_C_Deer_01` does not persist reliably because Story Mode re-applies Arthur/John. This is why runtime research moved to RedM.
+
+## RedM research lab — current active path
+
+Server:
+- txAdmin / FXServer
+- recipe: **RedM Basic Server (CFX Default)**
+- Vanilla research server; do **not** add VORP/RSG/QBR for this research path.
+- resource name: `ctb_creature_probe`
+- server.cfg: `ensure ctb_creature_probe`
+
+Resource history:
+1. **v0.1.0** — command-driven RedM lab.
+2. **v0.2.0** — NUI menu on Insert.
+3. **v0.2.1** — added required `rdr3_warning` manifest acknowledgement.
+4. **v0.2.2** — current network-capture hotfix.
+
+## VERIFIED RedM results
+
+From the owner's real RedM server/screenshots:
+- NUI menu opens and renders correctly.
+- `Player -> Deer` works.
+- **RedM keeps the player as `A_C_Deer_01`** instead of reverting to Arthur/John.
+- `Restore Player` works and restores the original player.
+- This is a major proof: RedM removes the specific Story Mode player-model revert blocker for the CTB runtime lab.
+
+## v0.2.1 recording failure — preserved evidence
+
+Starting capture caused a disconnect:
+
+```text
+Reliable network event size overflow: ctb_lab:saveChunk
+```
+
+Cause:
+- ordinary reliable `TriggerServerEvent`;
+- ~20 frames in one chunk;
+- each frame contained 150 bone records;
+- msgpack/network event exceeded the reliable-event size limit.
+
+## Current resource — v0.2.2 network hotfix
+
+Status: **SOURCE READY / REAL RECORDING RETEST PENDING**.
+
+Changes:
+- `TriggerServerEvent('ctb_lab:saveChunk', ...)` -> `TriggerLatentServerEvent(...)`
+- chunk size: **20 -> 10 frames**
+- latent bandwidth: **512000 bytes/sec**
+- bone identity/native index remains in `meta.json`
+- per-frame bone payload compacted to:
+  `[worldX, worldY, worldZ, localX, localY, localZ]`
+- 20 Hz capture retained.
+- server rejects unreasonable chunks above 20 frames.
+- 150 verified seed bones preserved.
+- 104 alternate animation IDs preserved as metadata.
+- NUI menu / Player Deer / Spawned Deer paths preserved.
+
+Current ZIP SHA-256:
+`59ac614a7068cf672cd0f7ee5751f88c90c35792178a84b133c0a81e7daeed43`
+
+Exact current ZIP snapshot is stored at:
+`snapshots/redm-lab-v0.2.2/CTB-RedM-Creature-Lab-v0.2.2-network-hotfix.zip`
+
+## Immediate next test
+
+Do **not** start a new offline mapping probe before this test.
+
+1. Install/replace `ctb_creature_probe` with RedM Lab v0.2.2.
+2. `restart ctb_creature_probe`
+3. Join local RedM server.
+4. Open Insert NUI menu.
+5. `Player -> Deer`
+6. `Resolve 150 Bones`
+7. Select `IDLE`
+8. Start Recording.
+9. Record ~10 seconds.
+10. Stop + Save.
+11. Confirm the player **remains connected**.
+12. Inspect/upload:
+   - `*_meta.json`
+   - `*_frames_*.ndjson`
+   - `*_summary.json`
+
+If this passes, next work is:
+- verify resolved bone count and capture fidelity;
+- benchmark transport/file sizes;
+- then add bone rotation/quaternion / true parent-local transform where runtime APIs permit;
+- then Wild AI observer / damage/death profiles;
+- then temporal RSC8-track <-> live-bone resolver for the 104 alternate IDs.
+
+## Engineering rules
+
+- RDR2-first. GTA/FiveM is only the target runtime/container.
+- Never promote guessed mappings.
+- Decoder success != authoritative mapping.
+- Generated resource != runtime validated resource.
+- Keep failed hypotheses/checkpoints in GitHub.
+- A version is `verified` only after the owner's real local run.
+- Do not open `ReadyForRsc7Bake` until the animation track map is authoritative.
+- Story Mode remains useful as original-RDR2 AI ground truth; RedM is the active controlled runtime research lab.

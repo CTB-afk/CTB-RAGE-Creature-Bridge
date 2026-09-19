@@ -959,3 +959,27 @@ Detailed evidence: `docs/checkpoints/V0.7.37_PREFLIGHT_RESULT.md`.
 - Runtime compile/execution is still pending user validation.
 
 Source: `tools/rdr2/CTB_RDR2_LiveDeerRecorder_v0.1.1.cs`.
+
+
+---
+
+## 2026-09-19 — RedM controlled runtime lab
+
+**Area:** live Deer runtime capture / Story Mode bypass  
+**Result:** **MAJOR PARTIAL SUCCESS**
+
+**Verified evidence on owner's real RedM server:**
+- txAdmin RedM Basic Server running;
+- CTB NUI menu renders;
+- `Player -> A_C_Deer_01` persists without Story Mode reverting to Arthur/John;
+- `Restore Player` restores the original player.
+
+**v0.2.1 failure preserved:** starting the 20 Hz / 150-bone recorder disconnected the client with `Reliable network event size overflow: ctb_lab:saveChunk`.
+
+**v0.2.2 action:** replace ordinary reliable capture events with `TriggerLatentServerEvent`; reduce chunks 20 -> 10 frames; compact each per-frame bone sample to six numbers; retain identity/native-index data in session metadata.
+
+**Status:** v0.2.2 source ready; real recording retest pending.
+
+**Next:** 10-second IDLE capture -> Stop + Save -> verify no disconnect -> inspect meta / NDJSON chunks / summary.
+
+Canonical continuation: `docs/CURRENT_HANDOFF.md`.

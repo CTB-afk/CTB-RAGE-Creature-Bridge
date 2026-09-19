@@ -943,3 +943,14 @@ Detailed evidence: `docs/checkpoints/V0.7.37_PREFLIGHT_RESULT.md`.
 - Runtime compile/execution is still pending user validation.
 
 Source: `tools/rdr2/CTB_RDR2_LiveDeerRecorder_v0.1.1.cs`.
+
+
+## 2026-09-19 — RedM Creature Lab v0.2.2
+
+- Pivoted controlled creature runtime probing from Story Mode to Vanilla RedM.
+- Verified RedM NUI menu, persistent Player -> A_C_Deer_01, and Restore Player.
+- Added mandatory RedM `rdr3_warning` in v0.2.1.
+- Preserved v0.2.1 recording failure: reliable network event overflow on `ctb_lab:saveChunk`.
+- v0.2.2 changes recording transport to latent events, 10-frame chunks and compact six-number bone samples.
+- v0.2.2 recording retest pending.
+- Added `docs/CURRENT_HANDOFF.md` as the canonical new-chat continuation file.

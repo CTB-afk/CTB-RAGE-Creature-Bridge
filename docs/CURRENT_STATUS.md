@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-09-18
+Last updated: 2026-09-19
 
 For the full plan see [`PROJECT_MASTER_PLAN.md`](PROJECT_MASTER_PLAN.md). For exact pass/fail history see [`EXECUTION_LOG.md`](EXECUTION_LOG.md). Detailed real-run evidence is under `docs/checkpoints/`.
 
@@ -10,10 +10,10 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real preflight run: **v0.7.37-alpha**
+- Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current source checkpoint: **Live Deer Recorder v0.1.1 — runtime test pending**nding local validation**nding local validation**ntime proof pending**nding local compile/preflight + Story Mode runtime proof**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**nding local validation**
-- Active area: **live RDR2 A_C_Deer_01 motion capture and trajectory-based animation-track resolver**ne-to-one assignment of 103 static animation position signatures to 104 seed-only bones**nimation Type0/Track0 position-signature bridge for the 104 alternate BoneIds**nimation BoneIds**ntime GET_PED_BONE_INDEX bridge for the 150 animation BoneIds**n animation BoneId -> exact bone-name semantic bridge**nimation-rig skeleton namespace census**ngBlock/BoneTags index-permutation proof for 150-entry animation rotation namespace**ntry RSC8 animation rotation namespace -> skeleton remap table proof**nal seed RSC8 BonesMap -> canonical animation BoneId proof**nimation BoneId namespace / remap semantics**nresolved RSC8 BoneId semantics: TypeId / TrackId / set-pattern classification**
+- Current runtime research checkpoint: **RedM Creature Lab v0.2.2 — network hotfix pending real recording retest**
+- Active area: **RedM live Deer capture + reliable runtime trajectory evidence for the 104 alternate animation IDs**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -546,3 +546,22 @@ Build ZIP SHA-256: `379fa8954fb290abd1be0ca7396b3f072941fd8c83c2047d36d147e73667
 Patch SHA-256: `0bc24d856a8c12f194041a00147acaa7d2a67be5581e526f1d72d5f2ae60f5af`
 
 Snapshot: `snapshots/v0.7.37-alpha/README.md`.
+
+
+---
+
+## RedM runtime-lab pivot — 2026-09-19
+
+RedM is now the active controlled runtime lab. Story Mode remains useful as original-RDR2 AI ground truth.
+
+Verified on the owner's real RedM server:
+- NUI menu works;
+- Player -> A_C_Deer_01 persists;
+- Restore Player works.
+
+v0.2.1 capture failed with `Reliable network event size overflow: ctb_lab:saveChunk`.
+
+Current v0.2.2 replaces capture chunks with latent events, 10-frame chunks and compact bone arrays. Real recording retest is pending.
+
+Canonical continuation instructions: `docs/CURRENT_HANDOFF.md`.
+Detailed checkpoint: `docs/checkpoints/REDM_LAB_V0.2.2_STATUS.md`.
