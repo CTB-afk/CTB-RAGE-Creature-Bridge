@@ -12,8 +12,8 @@ A feature is **verified** only after it is tested against the owner's real local
 
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
-- Current runtime research checkpoint: **RedM Creature Lab v0.3.10 — transform capture transport-drain hotfix source ready / one complete-capture retest pending**
-- Active area: **temporal 150-bone transform capture to solve the 104 alternate RSC8 Deer BoneIds**
+- Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
+- Active area: **CodeX v0.7.38-alpha RSC8 temporal rotation fingerprint export for the 104 alternate Deer BoneIds**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -812,3 +812,21 @@ v0.3.10 changes:
 ZIP SHA-256: `8ed02ff90ba48620a9b4ccd1ba04bbdf98374c26df087cc7c27ff37a35b51916`
 
 See `docs/checkpoints/REDM_LAB_V0.3.9_CAPTURE_RESULT_V0.3.10_TRANSPORT.md`.
+
+
+## v0.3.10 real runtime result — freeze RedM lab iteration
+
+Real sessions:
+- 24 frames / 5 chunks complete;
+- 7 / 2 complete;
+- 132 / 27 complete;
+- 542 / 109 long session stalled at 50 / 10 and timed out.
+
+The long-session upload behavior is consistent with latent-transfer queue saturation. A future lab-only fix should use ACK-gated single-flight chunk transfer.
+
+Project decision: use the prior contiguous v0.3.9 775-frame transform dataset and return to CodeX now.
+
+Next source checkpoint: **v0.7.38-alpha temporal rotation fingerprint export**.
+No mappings promoted; production bake remains blocked.
+
+See `docs/checkpoints/REDM_LAB_V0.3.10_RESULT_FREEZE_AND_V0.7.38_PLAN.md`.
