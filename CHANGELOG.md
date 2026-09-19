@@ -954,3 +954,12 @@ Source: `tools/rdr2/CTB_RDR2_LiveDeerRecorder_v0.1.1.cs`.
 - v0.2.2 changes recording transport to latent events, 10-frame chunks and compact six-number bone samples.
 - v0.2.2 recording retest pending.
 - Added `docs/CURRENT_HANDOFF.md` as the canonical new-chat continuation file.
+
+
+## 2026-09-19 — RedM Creature Lab v0.2.3
+
+- Verified v0.2.2 latent transport using 20 real chunks / 200 contiguous frames.
+- Prior reliable-event overflow no longer reproduced.
+- Found cadence bug: 20 Hz target measured 16.505 Hz.
+- Added absolute-deadline scheduler.
+- Added `sessionMs`, skipped-deadline and max-lateness diagnostics.
