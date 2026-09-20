@@ -99,7 +99,7 @@ $part1Raw = Get-GitBlobBytes "patches/v0.7.45/creaturebridge.full-source.patch.p
 $part0Canonical = Ensure-TrailingLf $part0Raw
 $part1Canonical = Ensure-TrailingLf $part1Raw
 
-Assert-BytesSha256 $part0Canonical "746dc6847ea24b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7" "v0.7.45 canonical part00"
+Assert-BytesSha256 $part0Canonical "746dc6847ea24b7b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7" "v0.7.45 canonical part00"
 Assert-BytesSha256 $part1Canonical "5b2fdd96166e1334007a852b3efe5524c60d3964929ffb9671cd85e9a5fbdaad" "v0.7.45 canonical part01"
 
 $fullPatch = Join-ByteArrays $part0Canonical $part1Canonical
