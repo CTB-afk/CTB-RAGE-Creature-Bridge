@@ -1,0 +1,225 @@
+using CodeX.Core.Engine;
+using CodeX.Games.GTA5.RSC7;
+using System;
+using System.Collections.Generic;
+
+namespace CodeX.Games.CreatureBridge.Geometry
+{
+    /// <summary>
+    /// Converts CodeX/RDR engine vertex semantics into GTA V's fixed GTAV1 declaration slots.
+    /// RDR2 may expose up to four BLENDWEIGHTS / BLENDINDICES sets; GTA V GTAV1 exposes one.
+    /// Source skin sets are therefore omitted from the raw copy and replaced by one synthetic
+    /// GTA skin set that Gta5SkinWeightWriter fills after skeleton remapping.
+    /// </summary>
+    public static class GtaVertexLayoutAdapter
+    {
+        public static GtaVertexTranscodeResult Convert(Mesh source)
+        {
+            if (source == null) throw new ArgumentNullException(nameof(source));
+            if (source.VertexLayout == null) throw new InvalidOperationException("Source mesh has no vertex layout.");
+            if (source.VertexData == null) throw new InvalidOperationException("Source mesh has no vertex data.");
+
+            var sourceLayout = source.VertexLayout;
+            var counts = new int[8];
+            var elements = new List<ElementPlan>();
+            var sourceRunning = 0;
+            var skinWeightSets = 0;
+            var skinIndexSets = 0;
+
+            for (var i = 0; i < sourceLayout.ElementCount; i++)
+            {
+                var semantic = (int)((sourceLayout.Semantics >> (i * 4)) & 0x7);
+                var occurrence = counts[semantic]++;
+                var sourceFormat = sourceLayout.GetElementFormat(i);
+                var sourceSize = VertexElementFormats.GetSizeInBytes(sourceFormat);
+                if (sourceFormat == VertexElementFormat.None || sourceSize <= 0)
+                    throw new NotSupportedException($"Unsupported RDR2 vertex element format at element {i}: {sourceFormat}.");
+
+                var sourceBaseOffset = sourceLayout.NonInterleaved ? sourceRunning * source.VertexCount : sourceRunning;
+                sourceRunning += sourceSize;
+
+                if (semantic == VertexSkinAccessor.BlendWeightsSemantic)
+                {
+                    skinWeightSets++;
+                    continue;
+                }
+                if (semantic == VertexSkinAccessor.BlendIndicesSemantic)
+                {
+                    skinIndexSets++;
+                    continue;
+                }
+
+                var gtaSlot = GetGtaSlot(semantic, occurrence);
+                elements.Add(new ElementPlan
+                {
+                    SourceElementIndex = i,
+                    Semantic = semantic,
+                    Occurrence = occurrence,
+                    SourceFormat = sourceFormat,
+                    SourceSize = sourceSize,
+                    SourceBaseOffset = sourceBaseOffset,
+                    GtaSlot = gtaSlot,
+                    TargetFormat = GetGtaFormat(gtaSlot),
+                });
+            }
+
+            if (skinWeightSets > 0 || skinIndexSets > 0)
+            {
+                if (skinWeightSets == 0 || skinIndexSets == 0)
+                    throw new InvalidOperationException(
+                        $"RDR2 skin semantic mismatch: {skinWeightSets} weight set(s), {skinIndexSets} index set(s).");
+                if (skinWeightSets != skinIndexSets)
+                    throw new InvalidOperationException(
+                        $"RDR2 skin set mismatch: {skinWeightSets} weight set(s), {skinIndexSets} index set(s).");
+                if (skinWeightSets > 4)
+                    throw new NotSupportedException($"RDR2 geometry exposes {skinWeightSets} skin sets; expected at most 4.");
+
+                elements.Add(new ElementPlan
+                {
+                    SourceElementIndex = -1,
+                    Semantic = VertexSkinAccessor.BlendWeightsSemantic,
+                    Occurrence = 0,
+                    IsSyntheticSkin = true,
+                    GtaSlot = 1,
+                    TargetFormat = GetGtaFormat(1),
+                });
+                elements.Add(new ElementPlan
+                {
+                    SourceElementIndex = -1,
+                    Semantic = VertexSkinAccessor.BlendIndicesSemantic,
+                    Occurrence = 0,
+                    IsSyntheticSkin = true,
+                    GtaSlot = 2,
+                    TargetFormat = GetGtaFormat(2),
+                });
+            }
+
+            elements.Sort((a, b) => a.GtaSlot.CompareTo(b.GtaSlot));
+
+            ulong formats = 0;
+            ulong semantics = 0;
+            uint declarationFlags = 0;
+            var targetRunning = 0;
+            for (var i = 0; i < elements.Count; i++)
+            {
+                var e = elements[i];
+                e.TargetElementIndex = i;
+                e.TargetOffset = targetRunning;
+                targetRunning += VertexElementFormats.GetSizeInBytes(e.TargetFormat);
+                formats |= ((ulong)e.TargetFormat) << (i * 4);
+                semantics |= ((ulong)e.Semantic) << (i * 4);
+                declarationFlags |= 1u << e.GtaSlot;
+            }
+
+            var targetLayout = new VertexLayout(formats, semantics)
+            {
+                NonInterleaved = false,
+            };
+            if (targetLayout.Stride != targetRunning)
+                throw new InvalidOperationException($"GTA target layout stride mismatch: layout={targetLayout.Stride}, planned={targetRunning}.");
+
+            var output = new byte[source.VertexCount * targetLayout.Stride];
+            var targetMesh = new Mesh
+            {
+                VertexLayout = targetLayout,
+                VertexStride = targetLayout.Stride,
+                VertexCount = source.VertexCount,
+                VertexData = output,
+                NonInterleaved = false,
+            };
+
+            foreach (var e in elements)
+            {
+                if (e.IsSyntheticSkin) continue;
+
+                var targetSize = VertexElementFormats.GetSizeInBytes(e.TargetFormat);
+                for (var v = 0; v < source.VertexCount; v++)
+                {
+                    var text = source.GetVertexElementString(v, e.SourceSize, e.SourceBaseOffset, e.SourceFormat);
+                    if (string.IsNullOrWhiteSpace(text))
+                        throw new NotSupportedException(
+                            $"Cannot decode RDR2 vertex element {e.SourceElementIndex} ({e.SourceFormat}) for semantic {e.Semantic}.");
+                    targetMesh.SetVertexElementString(v, targetSize, e.TargetOffset, e.TargetFormat, text);
+                }
+            }
+
+            var declaration = new Rsc7VertexDeclaration
+            {
+                Flags = declarationFlags,
+                Types = Rsc7VertexDeclarationTypes.GTAV1,
+            };
+            declaration.UpdateCountAndStride();
+
+            var declarationLayout = declaration.GetEngineLayout();
+            if (declarationLayout.Formats != targetLayout.Formats ||
+                declarationLayout.Semantics != targetLayout.Semantics)
+            {
+                throw new InvalidOperationException(
+                    $"Generated GTA declaration does not round-trip to the planned layout. " +
+                    $"planned formats=0x{targetLayout.Formats:X}, semantics=0x{targetLayout.Semantics:X}; " +
+                    $"actual formats=0x{declarationLayout.Formats:X}, semantics=0x{declarationLayout.Semantics:X}.");
+            }
+
+            return new GtaVertexTranscodeResult
+            {
+                VertexData = output,
+                VertexLayout = targetLayout,
+                Declaration = declaration,
+                DeclarationFlags = declarationFlags,
+                SourceSkinSetCount = skinWeightSets,
+            };
+        }
+
+        private static int GetGtaSlot(int semantic, int occurrence)
+        {
+            return semantic switch
+            {
+                0 when occurrence == 0 => 0,
+                3 when occurrence == 0 => 3,
+                4 when occurrence < 2 => 4 + occurrence,
+                5 when occurrence < 8 => 6 + occurrence,
+                6 when occurrence == 0 => 14,
+                7 when occurrence == 0 => 15,
+                _ => throw new NotSupportedException(
+                    $"RDR2 semantic {semantic} occurrence {occurrence} exceeds GTA V GTAV1 declaration capacity."),
+            };
+        }
+
+        private static VertexElementFormat GetGtaFormat(int gtaSlot)
+        {
+            return gtaSlot switch
+            {
+                0 => VertexElementFormat.Float3,
+                1 or 2 or 4 or 5 => VertexElementFormat.Colour,
+                3 => VertexElementFormat.Float3,
+                >= 6 and <= 13 => VertexElementFormat.Float2,
+                14 or 15 => VertexElementFormat.Float4,
+                _ => throw new ArgumentOutOfRangeException(nameof(gtaSlot)),
+            };
+        }
+
+        private sealed class ElementPlan
+        {
+            public int SourceElementIndex { get; set; }
+            public int Semantic { get; set; }
+            public int Occurrence { get; set; }
+            public VertexElementFormat SourceFormat { get; set; }
+            public int SourceSize { get; set; }
+            public int SourceBaseOffset { get; set; }
+            public bool IsSyntheticSkin { get; set; }
+            public int GtaSlot { get; set; }
+            public VertexElementFormat TargetFormat { get; set; }
+            public int TargetElementIndex { get; set; }
+            public int TargetOffset { get; set; }
+        }
+    }
+
+    public sealed class GtaVertexTranscodeResult
+    {
+        public byte[] VertexData { get; set; }
+        public VertexLayout VertexLayout { get; set; }
+        public Rsc7VertexDeclaration Declaration { get; set; }
+        public uint DeclarationFlags { get; set; }
+        public int SourceSkinSetCount { get; set; }
+    }
+}

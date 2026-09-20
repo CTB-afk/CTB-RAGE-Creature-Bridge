@@ -1,0 +1,621 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index a986d34..3da6fbb 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.36
++title CTB Creature Bridge - CodeX Engine Builder v0.7.37
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.36
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.37
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index 3500d81..8a265f3 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -331,6 +331,12 @@ internal static class Program
+                                                 $"positionAnchors={animReport.Rsc8AnimationPositionAnchorMatches:N0}/{animReport.Rsc8AnimationPositionAnchorRows:N0}; " +
+                                                 $"positionAltLinks={animReport.Rsc8AnimationPositionUniqueAlternateLinks:N0}/{animReport.Rsc8AnimationPositionAlternateRows:N0}; " +
+                                                 $"positionCollisions={animReport.Rsc8AnimationPositionCollisionTargets:N0}; " +
++                                                $"globalPosition={(animReport.Rsc8AnimationGlobalPositionProbeWritten ? "YES" : "NO")}; " +
++                                                $"globalAnchors={animReport.Rsc8AnimationGlobalPositionAnchorMatches:N0}/{animReport.Rsc8AnimationGlobalPositionAnchorRows:N0}; " +
++                                                $"globalAssigned={animReport.Rsc8AnimationGlobalPositionAssignedRows:N0}; " +
++                                                $"globalWithin2p5mm={animReport.Rsc8AnimationGlobalPositionWithin0025:N0}; " +
++                                                $"globalNearest={animReport.Rsc8AnimationGlobalPositionAssignedNearest:N0}; " +
++                                                $"globalAmbiguous={animReport.Rsc8AnimationGlobalPositionAmbiguousRows:N0}; " +
+                                                 "production RSC7 bake stays blocked.");
+                                         }
+                                         else if (animReport.LocomotionCandidateReady)
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index 52e25db..0198da6 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -488,6 +488,15 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 seedSourceSkeleton,
+                 log);
+ 
++            // v0.7.37: v0.7.36 showed the raw position channels are close to seed local positions
++            // for every non-root anchor, but independent nearest-neighbour matching collapses onto
++            // symmetric/duplicate seed positions. Solve the 103x104 bridge as a one-to-one global
++            // minimum-cost assignment and report its residual/ambiguity structure. Evidence-only.
++            WriteRsc8AnimationGlobalPositionAssignmentProbe(
++                report,
++                seedSourceSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -501,7 +510,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.36 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
++                    "v0.7.37 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+             if (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative)
+@@ -576,6 +585,12 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"positionAnchorMatches={report.Rsc8AnimationPositionAnchorMatches:N0}/{report.Rsc8AnimationPositionAnchorRows:N0}, " +
+                 $"positionAltLinks={report.Rsc8AnimationPositionUniqueAlternateLinks:N0}/{report.Rsc8AnimationPositionAlternateRows:N0}, " +
+                 $"positionCollisions={report.Rsc8AnimationPositionCollisionTargets:N0}, " +
++                $"globalPosition={(report.Rsc8AnimationGlobalPositionProbeWritten ? "YES" : "NO")}, " +
++                $"globalPositionAnchors={report.Rsc8AnimationGlobalPositionAnchorMatches:N0}/{report.Rsc8AnimationGlobalPositionAnchorRows:N0}, " +
++                $"globalAssigned={report.Rsc8AnimationGlobalPositionAssignedRows:N0}, " +
++                $"globalWithin2p5mm={report.Rsc8AnimationGlobalPositionWithin0025:N0}, " +
++                $"globalAssignedNearest={report.Rsc8AnimationGlobalPositionAssignedNearest:N0}, " +
++                $"globalAmbiguous={report.Rsc8AnimationGlobalPositionAmbiguousRows:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -8705,6 +8720,444 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++        private static void WriteRsc8AnimationGlobalPositionAssignmentProbe(
++            Rdr2AnimationDiscoveryReport report,
++            SkeletonIR seedSourceSkeleton,
++            Action<string> log)
++        {
++            if (report == null || seedSourceSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten ||
++                !report.Rsc8AnimationPositionSignatureProbeWritten)
++                return;
++
++            try
++            {
++                const float anchorTolerance = 0.0025f;
++                const float staticTolerance = 0.0001f;
++                const double nearestEpsilon = 1e-6;
++                const double ambiguityEpsilon = 0.0001;
++
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var prefix = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length)
++                    : outputPath;
++                var probePath = prefix + ".rsc8-animation-global-position-assignment-probe.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation?.BoneIds.Items?.Length ?? 0)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++                if (bodyEntry?.RuntimeAnimation == null)
++                    throw new InvalidOperationException("Canonical body animation was unavailable.");
++
++                var anim = bodyEntry.RuntimeAnimation;
++                var ids = anim.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++                var rotationIds = ids
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .ToHashSet();
++                var seedByTag = seedSourceSkeleton.Bones
++                    .GroupBy(x => x.Tag)
++                    .ToDictionary(g => g.Key, g => g.OrderBy(x => x.Index).ToList());
++                var seedTags = seedByTag.Keys.ToHashSet();
++                var anchors = rotationIds.Where(seedTags.Contains).ToHashSet();
++                var alternates = rotationIds.Where(x => !seedTags.Contains(x)).ToHashSet();
++                var seedOnlyBones = seedSourceSkeleton.Bones
++                    .Where(x => !rotationIds.Contains(x.Tag))
++                    .OrderBy(x => x.Index)
++                    .ToList();
++
++                Vector4? EvaluateTrack(int trackIndex, int frameIndex)
++                {
++                    var sequences = anim.Sequences.Items;
++                    if (sequences == null || sequences.Length == 0) return null;
++                    var sequenceSize = Math.Max(1, (int)anim.SequenceSize);
++                    var sequenceIndex = Math.Min(sequences.Length - 1, Math.Max(0, frameIndex) / sequenceSize);
++                    var localFrame = Math.Max(0, frameIndex) % sequenceSize;
++                    var seq = sequences[sequenceIndex];
++                    if (seq?.Tracks == null || trackIndex < 0 || trackIndex >= seq.Tracks.Length) return null;
++                    localFrame = Math.Min(localFrame, Math.Max(0, seq.FrameCount - 1));
++                    var track = seq.Tracks[trackIndex];
++                    if (track == null) return null;
++                    var value = track.EvaluateVector(localFrame);
++                    return IsFinite(value) ? value : null;
++                }
++
++                double DistToBone(Vector4 value, BoneIR bone)
++                {
++                    var dx = (double)value.X - bone.Position.X;
++                    var dy = (double)value.Y - bone.Position.Y;
++                    var dz = (double)value.Z - bone.Position.Z;
++                    return Math.Sqrt(dx * dx + dy * dy + dz * dz);
++                }
++
++                double Dist3(Vector4 a, Vector4 b)
++                {
++                    var dx = (double)a.X - b.X;
++                    var dy = (double)a.Y - b.Y;
++                    var dz = (double)a.Z - b.Z;
++                    return Math.Sqrt(dx * dx + dy * dy + dz * dz);
++                }
++
++                bool IsFiniteDouble(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
++
++                int[] SolveRectangularAssignment(double[,] cost)
++                {
++                    var n = cost.GetLength(0);
++                    var m = cost.GetLength(1);
++                    if (n == 0) return Array.Empty<int>();
++                    if (n > m) throw new InvalidOperationException($"Assignment requires rows <= columns, got {n} > {m}.");
++
++                    var u = new double[n + 1];
++                    var v = new double[m + 1];
++                    var p = new int[m + 1];
++                    var way = new int[m + 1];
++
++                    for (var i = 1; i <= n; i++)
++                    {
++                        p[0] = i;
++                        var j0 = 0;
++                        var minv = Enumerable.Repeat(double.PositiveInfinity, m + 1).ToArray();
++                        var used = new bool[m + 1];
++                        do
++                        {
++                            used[j0] = true;
++                            var i0 = p[j0];
++                            var delta = double.PositiveInfinity;
++                            var j1 = 0;
++                            for (var j = 1; j <= m; j++)
++                            {
++                                if (used[j]) continue;
++                                var cur = cost[i0 - 1, j - 1] - u[i0] - v[j];
++                                if (cur < minv[j])
++                                {
++                                    minv[j] = cur;
++                                    way[j] = j0;
++                                }
++                                if (minv[j] < delta)
++                                {
++                                    delta = minv[j];
++                                    j1 = j;
++                                }
++                            }
++                            if (!IsFiniteDouble(delta))
++                                throw new InvalidOperationException("Assignment solver encountered a non-finite delta.");
++                            for (var j = 0; j <= m; j++)
++                            {
++                                if (used[j])
++                                {
++                                    u[p[j]] += delta;
++                                    v[j] -= delta;
++                                }
++                                else
++                                {
++                                    minv[j] -= delta;
++                                }
++                            }
++                            j0 = j1;
++                        }
++                        while (p[j0] != 0);
++
++                        do
++                        {
++                            var j1 = way[j0];
++                            p[j0] = p[j1];
++                            j0 = j1;
++                        }
++                        while (j0 != 0);
++                    }
++
++                    var assignment = Enumerable.Repeat(-1, n).ToArray();
++                    for (var j = 1; j <= m; j++)
++                        if (p[j] > 0 && p[j] <= n) assignment[p[j] - 1] = j - 1;
++                    return assignment;
++                }
++
++                double Median(List<double> values)
++                {
++                    if (values == null || values.Count == 0) return 0.0;
++                    var sorted = values.OrderBy(x => x).ToList();
++                    var mid = sorted.Count / 2;
++                    return sorted.Count % 2 == 0 ? (sorted[mid - 1] + sorted[mid]) * 0.5 : sorted[mid];
++                }
++
++                var sampleFrames = new[]
++                {
++                    0,
++                    Math.Max(0, anim.FrameCount / 2),
++                    Math.Max(0, anim.FrameCount - 1),
++                }.Distinct().ToArray();
++
++                var positionTrackIndexes = Enumerable.Range(0, ids.Length)
++                    .Where(i => ids[i].TypeId == 0 && ids[i].TrackId == 0)
++                    .ToList();
++
++                var anchorCalibration = new List<object>();
++                var anchorDistances = new List<double>();
++                var anchorRows = 0;
++                var anchorMatches = 0;
++                var rootAnchorRowsExcluded = 0;
++
++                var alternateRows = new List<(ushort BoneId, int TrackIndex, Vector4 Position, double StaticDelta)>();
++                foreach (var trackIndex in positionTrackIndexes)
++                {
++                    var id = ids[trackIndex].BoneId;
++                    var samples = sampleFrames.Select(f => EvaluateTrack(trackIndex, f)).ToList();
++                    if (samples.Any(x => !x.HasValue)) continue;
++                    var first = samples[0].Value;
++                    var staticDelta = 0.0;
++                    for (var i = 0; i < samples.Count; i++)
++                        for (var j = i + 1; j < samples.Count; j++)
++                            staticDelta = Math.Max(staticDelta, Dist3(samples[i].Value, samples[j].Value));
++
++                    if (anchors.Contains(id) && seedByTag.TryGetValue(id, out var anchorBones) && anchorBones.Count > 0)
++                    {
++                        var bone = anchorBones[0];
++                        var distance = DistToBone(first, bone);
++                        if (id == 0)
++                        {
++                            rootAnchorRowsExcluded++;
++                            anchorCalibration.Add(new
++                            {
++                                BoneId = $"0x{id:X4}",
++                                bone.Index,
++                                bone.Name,
++                                DistanceXYZ = distance,
++                                StaticDeltaXYZ = staticDelta,
++                                Included = false,
++                                Reason = "root-motion position track",
++                            });
++                        }
++                        else
++                        {
++                            anchorRows++;
++                            anchorDistances.Add(distance);
++                            if (distance <= anchorTolerance) anchorMatches++;
++                            anchorCalibration.Add(new
++                            {
++                                BoneId = $"0x{id:X4}",
++                                bone.Index,
++                                bone.Name,
++                                DistanceXYZ = distance,
++                                StaticDeltaXYZ = staticDelta,
++                                Included = true,
++                                Matches = distance <= anchorTolerance,
++                            });
++                        }
++                    }
++
++                    if (alternates.Contains(id) && staticDelta <= staticTolerance)
++                        alternateRows.Add((id, trackIndex, first, staticDelta));
++                }
++
++                alternateRows = alternateRows
++                    .GroupBy(x => x.BoneId)
++                    .Select(g => g.OrderBy(x => x.TrackIndex).First())
++                    .OrderBy(x => x.BoneId)
++                    .ToList();
++
++                var anchorMax = anchorDistances.Count > 0 ? anchorDistances.Max() : double.PositiveInfinity;
++                var anchorMedian = anchorDistances.Count > 0 ? Median(anchorDistances) : double.PositiveInfinity;
++                var calibrated = anchorRows >= 5 && anchorMatches == anchorRows && anchorMax <= anchorTolerance;
++
++                var n = alternateRows.Count;
++                var m = seedOnlyBones.Count;
++                if (n > m)
++                    throw new InvalidOperationException($"Static alternate rows ({n}) exceed seed-only bones ({m}).");
++
++                var cost = new double[n, m];
++                for (var i = 0; i < n; i++)
++                    for (var j = 0; j < m; j++)
++                        cost[i, j] = DistToBone(alternateRows[i].Position, seedOnlyBones[j]);
++
++                var assignment = SolveRectangularAssignment(cost);
++                var assignedDistances = new List<double>();
++                var resultRows = new List<object>();
++                var assignedSeedIndexes = new HashSet<int>();
++                var assignedNearest = 0;
++                var ambiguousRows = 0;
++                var within0025 = 0;
++                var within005 = 0;
++                var within010 = 0;
++
++                for (var i = 0; i < n; i++)
++                {
++                    var assignedColumn = assignment[i];
++                    if (assignedColumn < 0 || assignedColumn >= m) continue;
++                    var assignedBone = seedOnlyBones[assignedColumn];
++                    assignedSeedIndexes.Add(assignedBone.Index);
++                    var assignedDistance = cost[i, assignedColumn];
++                    assignedDistances.Add(assignedDistance);
++
++                    var ordered = Enumerable.Range(0, m)
++                        .Select(j => new { Column = j, Distance = cost[i, j] })
++                        .OrderBy(x => x.Distance)
++                        .ThenBy(x => seedOnlyBones[x.Column].Index)
++                        .ToList();
++                    var best = ordered[0];
++                    var second = ordered.Count > 1 ? ordered[1] : null;
++                    var bestBone = seedOnlyBones[best.Column];
++                    var secondBone = second != null ? seedOnlyBones[second.Column] : null;
++                    var margin = second != null ? second.Distance - best.Distance : double.PositiveInfinity;
++                    var nearEquivalentCount = ordered.Count(x => x.Distance <= best.Distance + ambiguityEpsilon);
++                    var isAssignedNearest = assignedDistance <= best.Distance + nearestEpsilon;
++                    if (isAssignedNearest) assignedNearest++;
++                    if (nearEquivalentCount > 1) ambiguousRows++;
++                    if (assignedDistance <= 0.0025) within0025++;
++                    if (assignedDistance <= 0.0050) within005++;
++                    if (assignedDistance <= 0.0100) within010++;
++
++                    resultRows.Add(new
++                    {
++                        BoneId = $"0x{alternateRows[i].BoneId:X4}",
++                        alternateRows[i].TrackIndex,
++                        Position = new { alternateRows[i].Position.X, alternateRows[i].Position.Y, alternateRows[i].Position.Z },
++                        alternateRows[i].StaticDelta,
++                        AssignedSeedIndex = assignedBone.Index,
++                        AssignedSeedTag = $"0x{assignedBone.Tag:X4}",
++                        AssignedSeedName = assignedBone.Name,
++                        AssignedSeedParentIndex = assignedBone.ParentIndex,
++                        AssignedDistanceXYZ = assignedDistance,
++                        AssignedIsNearest = isAssignedNearest,
++                        BestSeedIndex = bestBone.Index,
++                        BestSeedTag = $"0x{bestBone.Tag:X4}",
++                        BestSeedName = bestBone.Name,
++                        BestDistanceXYZ = best.Distance,
++                        SecondSeedIndex = secondBone?.Index ?? -1,
++                        SecondSeedTag = secondBone != null ? $"0x{secondBone.Tag:X4}" : null,
++                        SecondSeedName = secondBone?.Name,
++                        SecondDistanceXYZ = second?.Distance,
++                        BestSecondMargin = IsFiniteDouble(margin) ? margin : (double?)null,
++                        NearEquivalentSeedCandidatesWithin1e4 = nearEquivalentCount,
++                    });
++                }
++
++                var unmatchedSeed = seedOnlyBones.Where(x => !assignedSeedIndexes.Contains(x.Index)).ToList();
++                var positionAlternateIds = alternateRows.Select(x => x.BoneId).ToHashSet();
++                var missingAlternateIds = alternates.Where(x => !positionAlternateIds.Contains(x)).OrderBy(x => x).ToList();
++                var assignmentTotal = assignedDistances.Sum();
++                var assignmentMean = assignedDistances.Count > 0 ? assignedDistances.Average() : 0.0;
++                var assignmentMedian = Median(assignedDistances);
++                var assignmentMax = assignedDistances.Count > 0 ? assignedDistances.Max() : 0.0;
++
++                var probe = new
++                {
++                    Format = "CTB-RSC8-ANIMATION-GLOBAL-POSITION-ASSIGNMENT-PROBE-v1",
++                    report.PedName,
++                    BodyAnimation = bodyEntry.Name,
++                    BodySignature = $"0x{bodyEntry.Signature:X8}",
++                    BodyFrames = anim.FrameCount,
++                    Namespace = new
++                    {
++                        RotationIds = rotationIds.Count,
++                        Anchors = anchors.Count,
++                        Alternates = alternates.Count,
++                        StaticAlternatePositionRows = alternateRows.Count,
++                        SeedOnlyBones = seedOnlyBones.Count,
++                        MissingAlternatePositionIds = missingAlternateIds.Select(x => $"0x{x:X4}").ToList(),
++                    },
++                    Calibration = new
++                    {
++                        NonRootAnchorTolerance = anchorTolerance,
++                        StaticTolerance = staticTolerance,
++                        RootAnchorRowsExcluded = rootAnchorRowsExcluded,
++                        NonRootAnchorRows = anchorRows,
++                        NonRootAnchorMatches = anchorMatches,
++                        NonRootAnchorMaxDistance = IsFiniteDouble(anchorMax) ? anchorMax : (double?)null,
++                        NonRootAnchorMedianDistance = IsFiniteDouble(anchorMedian) ? anchorMedian : (double?)null,
++                        Calibrated = calibrated,
++                        Rows = anchorCalibration,
++                    },
++                    GlobalAssignment = new
++                    {
++                        Algorithm = "rectangular Hungarian minimum-total-Euclidean-distance",
++                        Rows = n,
++                        Columns = m,
++                        AssignedRows = assignedDistances.Count,
++                        AssignedNearestRows = assignedNearest,
++                        AmbiguousRowsWithin1e4OfBest = ambiguousRows,
++                        Within0_0025 = within0025,
++                        Within0_0050 = within005,
++                        Within0_0100 = within010,
++                        TotalDistance = assignmentTotal,
++                        MeanDistance = assignmentMean,
++                        MedianDistance = assignmentMedian,
++                        MaxDistance = assignmentMax,
++                        UnmatchedSeedBones = unmatchedSeed.Select(x => new { x.Index, Tag = $"0x{x.Tag:X4}", x.Name, x.ParentIndex }).ToList(),
++                    },
++                    Rows = resultRows,
++                    Rule = "Diagnostic only. A one-to-one minimum-cost assignment is not an authoritative BoneId resolver. Use it only to measure whether the static position sets are globally compatible and where ambiguity remains.",
++                };
++
++                File.WriteAllText(probePath, JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                report.Rsc8AnimationGlobalPositionProbePath = probePath;
++                report.Rsc8AnimationGlobalPositionProbeWritten = true;
++                report.Rsc8AnimationGlobalPositionAnchorRows = anchorRows;
++                report.Rsc8AnimationGlobalPositionAnchorMatches = anchorMatches;
++                report.Rsc8AnimationGlobalPositionAnchorMaxDistance = IsFiniteDouble(anchorMax) ? (float)anchorMax : 0.0f;
++                report.Rsc8AnimationGlobalPositionCalibrated = calibrated;
++                report.Rsc8AnimationGlobalPositionAlternateRows = alternateRows.Count;
++                report.Rsc8AnimationGlobalPositionSeedBones = seedOnlyBones.Count;
++                report.Rsc8AnimationGlobalPositionAssignedRows = assignedDistances.Count;
++                report.Rsc8AnimationGlobalPositionAssignedNearest = assignedNearest;
++                report.Rsc8AnimationGlobalPositionAmbiguousRows = ambiguousRows;
++                report.Rsc8AnimationGlobalPositionWithin0025 = within0025;
++                report.Rsc8AnimationGlobalPositionWithin0050 = within005;
++                report.Rsc8AnimationGlobalPositionWithin0100 = within010;
++                report.Rsc8AnimationGlobalPositionMissingAlternateIds = missingAlternateIds.Count;
++                report.Rsc8AnimationGlobalPositionUnmatchedSeedBones = unmatchedSeed.Count;
++                report.Rsc8AnimationGlobalPositionMeanDistance = (float)assignmentMean;
++                report.Rsc8AnimationGlobalPositionMedianDistance = (float)assignmentMedian;
++                report.Rsc8AnimationGlobalPositionMaxDistance = (float)assignmentMax;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 global position assignment probe: nonRootAnchors={anchorMatches:N0}/{anchorRows:N0}, " +
++                    $"anchorMax={report.Rsc8AnimationGlobalPositionAnchorMaxDistance:G6}, calibrated={(calibrated ? "YES" : "NO")}, " +
++                    $"rows={alternateRows.Count:N0}x{seedOnlyBones.Count:N0}, assigned={assignedDistances.Count:N0}, " +
++                    $"assignedNearest={assignedNearest:N0}, ambiguous={ambiguousRows:N0}, within2.5mm={within0025:N0}, " +
++                    $"within5mm={within005:N0}, within10mm={within010:N0}, mean={assignmentMean:G6}, median={assignmentMedian:G6}, max={assignmentMax:G6}, " +
++                    $"missingAlt={missingAlternateIds.Count:N0}, unmatchedSeed={unmatchedSeed.Count:N0}");
++                log?.Invoke($"[RDR-ANIM] RSC8 GLOBAL POSITION ASSIGNMENT REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc8AnimationGlobalPositionProbeWritten = false;
++                report.Rsc8AnimationGlobalPositionErrors++;
++                report.Rsc8AnimationGlobalPositionError = $"{ex.GetType().Name}: {ex.Message}";
++                log?.Invoke($"[RDR-ANIM] RSC8 GLOBAL POSITION ASSIGNMENT PROBE ERROR: {report.Rsc8AnimationGlobalPositionError}");
++            }
++        }
++
++
+         private static void WriteRdr2RuntimeBoneIndexProbePackage(
+             Rdr2AnimationDiscoveryReport report,
+             SkeletonIR sourceSkeleton,
+@@ -9304,6 +9757,30 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                         report.Rsc8AnimationPositionErrors,
+                         report.Rsc8AnimationPositionError,
+                     },
++                    AnimationGlobalPositionAssignmentProbe = new
++                    {
++                        report.Rsc8AnimationGlobalPositionProbePath,
++                        report.Rsc8AnimationGlobalPositionProbeWritten,
++                        report.Rsc8AnimationGlobalPositionAnchorRows,
++                        report.Rsc8AnimationGlobalPositionAnchorMatches,
++                        report.Rsc8AnimationGlobalPositionAnchorMaxDistance,
++                        report.Rsc8AnimationGlobalPositionCalibrated,
++                        report.Rsc8AnimationGlobalPositionAlternateRows,
++                        report.Rsc8AnimationGlobalPositionSeedBones,
++                        report.Rsc8AnimationGlobalPositionAssignedRows,
++                        report.Rsc8AnimationGlobalPositionAssignedNearest,
++                        report.Rsc8AnimationGlobalPositionAmbiguousRows,
++                        report.Rsc8AnimationGlobalPositionWithin0025,
++                        report.Rsc8AnimationGlobalPositionWithin0050,
++                        report.Rsc8AnimationGlobalPositionWithin0100,
++                        report.Rsc8AnimationGlobalPositionMissingAlternateIds,
++                        report.Rsc8AnimationGlobalPositionUnmatchedSeedBones,
++                        report.Rsc8AnimationGlobalPositionMeanDistance,
++                        report.Rsc8AnimationGlobalPositionMedianDistance,
++                        report.Rsc8AnimationGlobalPositionMaxDistance,
++                        report.Rsc8AnimationGlobalPositionErrors,
++                        report.Rsc8AnimationGlobalPositionError,
++                    },
+                     AuthoritativeGaitMega = new
+                     {
+                         FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
+@@ -11888,6 +12365,27 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public bool Rsc8AnimationPositionCalibrated { get; set; }
+         public int Rsc8AnimationPositionErrors { get; set; }
+         public string Rsc8AnimationPositionError { get; set; }
++        public string Rsc8AnimationGlobalPositionProbePath { get; set; }
++        public bool Rsc8AnimationGlobalPositionProbeWritten { get; set; }
++        public int Rsc8AnimationGlobalPositionAnchorRows { get; set; }
++        public int Rsc8AnimationGlobalPositionAnchorMatches { get; set; }
++        public float Rsc8AnimationGlobalPositionAnchorMaxDistance { get; set; }
++        public bool Rsc8AnimationGlobalPositionCalibrated { get; set; }
++        public int Rsc8AnimationGlobalPositionAlternateRows { get; set; }
++        public int Rsc8AnimationGlobalPositionSeedBones { get; set; }
++        public int Rsc8AnimationGlobalPositionAssignedRows { get; set; }
++        public int Rsc8AnimationGlobalPositionAssignedNearest { get; set; }
++        public int Rsc8AnimationGlobalPositionAmbiguousRows { get; set; }
++        public int Rsc8AnimationGlobalPositionWithin0025 { get; set; }
++        public int Rsc8AnimationGlobalPositionWithin0050 { get; set; }
++        public int Rsc8AnimationGlobalPositionWithin0100 { get; set; }
++        public int Rsc8AnimationGlobalPositionMissingAlternateIds { get; set; }
++        public int Rsc8AnimationGlobalPositionUnmatchedSeedBones { get; set; }
++        public float Rsc8AnimationGlobalPositionMeanDistance { get; set; }
++        public float Rsc8AnimationGlobalPositionMedianDistance { get; set; }
++        public float Rsc8AnimationGlobalPositionMaxDistance { get; set; }
++        public int Rsc8AnimationGlobalPositionErrors { get; set; }
++        public string Rsc8AnimationGlobalPositionError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/HOTFIX_v0.7.37_GLOBAL_POSITION_ASSIGNMENT_PROBE.txt b/HOTFIX_v0.7.37_GLOBAL_POSITION_ASSIGNMENT_PROBE.txt
+new file mode 100644
+index 0000000..d21b5b3
+--- /dev/null
++++ b/HOTFIX_v0.7.37_GLOBAL_POSITION_ASSIGNMENT_PROBE.txt
+@@ -0,0 +1,11 @@
++CTB Creature Bridge v0.7.37-alpha
++
++- Follows verified v0.7.36 position-signature probe (113 position rows; 103 static alternates; strict 1 mm calibration 5/8).
++- Preserves v0.7.36 output unchanged.
++- Excludes the animated root-motion position track from calibration.
++- Calibrates the seven non-root position anchors with a 2.5 mm diagnostic tolerance.
++- Solves 103 static alternate position signatures against 104 seed-only deer bones with a rectangular Hungarian minimum-cost assignment.
++- Reports assignment residuals, assigned-nearest count, geometric ambiguity, missing alternate IDs, and unmatched seed bones.
++- Assignment output is evidence-only and is not promoted to the track map.
++- ReadyForRsc7Bake remains blocked; no production RSC7 YCD is written.
++- No geometry, skin-weight, material, physics, or behavior changes.
+diff --git a/README.txt b/README.txt
+index eeda701..b4b7dc9 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.36-alpha
++CTB Creature Bridge Engine Build Kit v0.7.37-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -97,3 +97,7 @@ v0.7.35-alpha follows the verified v0.7.34 animation BoneId name census. v0.7.34
+ 
+ 
+ v0.7.36-alpha follows the verified v0.7.35 Story Mode runtime result. RAGE PED.GET_PED_BONE_INDEX validated all 46 known direct-tag anchors against the expected 311-bone composite indexes, while all 104 alternate animation BoneIds returned -1 exactly like sentinel not-found IDs. This rejects the hidden-CPed-bone-tag hypothesis. v0.7.36 therefore tests the paired TypeId=0/TrackId=0 channels as local-position signatures against the original 150-bone deer seed skeleton. The method first calibrates on known anchor position tracks, then reports only static, unique nearest seed-only candidates for alternate IDs. It remains diagnostic-only: ReadyForRsc7Bake is unchanged and no production YCD is written.
++
++
++
++v0.7.37-alpha follows the verified v0.7.36 position-signature result. v0.7.36 found 113 Type0/Track0 position rows, including 103/104 alternates; all 103 alternate position rows were static. The original strict 1 mm calibration failed only because the root position track carries root motion and two non-root anchors differed from seed bind positions by about 1.36 mm and 2.11 mm. v0.7.37 therefore keeps v0.7.36 intact and adds a separate global assignment diagnostic: exclude the root-motion anchor, calibrate the seven non-root anchors at 2.5 mm, then solve the 103 static alternate position vectors against the 104 seed-only bone positions as a rectangular Hungarian minimum-cost one-to-one assignment. It reports total/mean/median/max residuals, nearest-vs-forced assignments, near-equivalent geometric ambiguity, the one unmatched seed bone, and the one alternate without a static position row. This remains diagnostic-only; ReadyForRsc7Bake is unchanged and no production YCD is written.
+diff --git a/VERSION.txt b/VERSION.txt
+index 69786d5..f6d54f1 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.36-alpha
++v0.7.37-alpha

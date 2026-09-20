@@ -1,0 +1,10 @@
+CTB RAGE Creature Bridge Tester
+Version: 0.2.3-alpha
+Milestone: 02 - Analyzer / Golden Deer Preflight
+
+Current validated state:
+- Windows PowerShell 5.1 GUI launches
+- RDR2/GTA5 folder scan works
+- host suggestion works
+- manifest JSON export works
+- direct RPF7/RPF8 indexing is being wired through CodeXGameInstallCreatureScanner

@@ -1,0 +1,459 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index c5a58a229c1b6a08fc0e10e6b9f1a6552ea18ab6..24f71a955575bf2d756abc3277265f9e81432337 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.32
++title CTB Creature Bridge - CodeX Engine Builder v0.7.33
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.32
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.33
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index 6bf8a4adfa4ddc656b0d77280ddb9e0610bfb2be..5151c9b0da2f9199b8384178b759b37dd1940e98 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -318,6 +318,9 @@ internal static class Program
+                                                 $"mappingStructure={(animReport.Rsc8MappingStructureProbeWritten ? "YES" : "NO")}; " +
+                                                 $"permutations={animReport.Rsc8MappingStructurePermutationCandidates:N0}; " +
+                                                 $"bestAnchors={animReport.Rsc8MappingStructureBestAnchorMatches:N0}/{animReport.Rsc8MappingStructureAnchorTotal:N0}; " +
++                                                $"rigCensus={(animReport.Rsc8AnimationRigCensusWritten ? "YES" : "NO")}; " +
++                                                $"rigBest={animReport.Rsc8AnimationRigBestRotationMatches:N0}/{animReport.Rsc8MappingNamespaceRotationIds:N0}; " +
++                                                $"rigPerfect={animReport.Rsc8AnimationRigPerfectCandidates:N0}; " +
+                                                 "production RSC7 bake stays blocked.");
+                                         }
+                                         else if (animReport.LocomotionCandidateReady)
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index f701f60c7992ef175ce5aaaba7544ab6e7e75b89..f0db476968833b6ba0cab9347bda386adca27cba 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -449,6 +449,15 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 seedRuntimeSkeleton,
+                 log);
+ 
++            // v0.7.33: MappingBlock.Indices is the seed parent hierarchy and DebugIndices is
++            // debug traversal order, not the animation retarget map. Search real RDR2 YFT
++            // skeleton namespaces for the complete 150-entry animation rotation ID set.
++            WriteRsc8AnimationRigSkeletonCensus(
++                manager,
++                report,
++                seedRuntimeSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -462,7 +471,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.32 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
++                    "v0.7.33 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+             if (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative)
+@@ -522,6 +531,10 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"mappingVectors={report.Rsc8MappingStructureIntegralVectors:N0}, " +
+                 $"permutationCandidates={report.Rsc8MappingStructurePermutationCandidates:N0}, " +
+                 $"bestAnchorMatches={report.Rsc8MappingStructureBestAnchorMatches:N0}/{report.Rsc8MappingStructureAnchorTotal:N0}, " +
++                $"rigCensus={(report.Rsc8AnimationRigCensusWritten ? "YES" : "NO")}, " +
++                $"rigSkeletons={report.Rsc8AnimationRigSkeletonsLoaded:N0}, " +
++                $"rigBest={report.Rsc8AnimationRigBestRotationMatches:N0}/{report.Rsc8MappingNamespaceRotationIds:N0}, " +
++                $"rigPerfect={report.Rsc8AnimationRigPerfectCandidates:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -7670,6 +7683,300 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             }
+         }
+ 
++
++        private static void WriteRsc8AnimationRigSkeletonCensus(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport report,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Action<string> log)
++        {
++            if (manager == null || report == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten ||
++                report.Rsc8MappingNamespaceRotationIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var probePath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-animation-rig-skeleton-census.json"
++                    : outputPath + ".rsc8-animation-rig-skeleton-census.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation?.BoneIds.Items?.Length ?? 0)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++
++                var bodyIds = bodyEntry?.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++                var rotationIds = bodyIds
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .OrderBy(x => x)
++                    .ToList();
++                var rotationSet = rotationIds.ToHashSet();
++
++                if (rotationSet.Count == 0)
++                    throw new InvalidOperationException("Canonical body rotation namespace is empty.");
++
++                var seedTagSet = (seedRuntimeSkeleton?.BonesMap?.Keys ?? Enumerable.Empty<ushort>()).ToHashSet();
++                var directSet = rotationSet.Where(seedTagSet.Contains).ToHashSet();
++                var alternateSet = rotationSet.Where(x => !seedTagSet.Contains(x)).ToHashSet();
++
++                // Prefer the distinctive alternate-ID banks for the raw prefilter.
++                var prefilter = new ushort[]
++                {
++                    0x5D79, 0x5D7A, 0x5D99, 0x5DA9,
++                    0x5DB9, 0x5DC9, 0x6D79, 0xFFC7,
++                }.Where(rotationSet.Contains).ToArray();
++                if (prefilter.Length == 0)
++                    prefilter = rotationIds.Take(8).ToArray();
++
++                bool ContainsU16(byte[] data, ushort target)
++                {
++                    if (data == null || data.Length < 2) return false;
++                    var lo = (byte)(target & 0xFF);
++                    var hi = (byte)(target >> 8);
++                    var span = data.AsSpan();
++                    return span.IndexOf(new byte[] { lo, hi }) >= 0 ||
++                           span.IndexOf(new byte[] { hi, lo }) >= 0;
++                }
++
++                int RawPrefilterHits(byte[] data)
++                {
++                    if (data == null || data.Length < 2) return 0;
++                    var hits = 0;
++                    foreach (var id in prefilter)
++                        if (ContainsU16(data, id)) hits++;
++                    return hits;
++                }
++
++                bool PriorityName(string path)
++                {
++                    var n = (path ?? string.Empty).ToLowerInvariant();
++                    return n.Contains("deer") || n.Contains("buck") || n.Contains("doe") ||
++                           n.Contains("mammal") || n.Contains("animal") || n.Contains("meta_base") ||
++                           n.Contains("prong") || n.Contains("elk") || n.Contains("moose");
++                }
++
++                var entries = manager.EntryDict.Values
++                    .OfType<GameArchiveFileInfo>()
++                    .Where(x =>
++                    {
++                        var name = x.Name ?? Path.GetFileName(x.Path ?? string.Empty);
++                        return !string.IsNullOrWhiteSpace(name) &&
++                               name.EndsWith(".yft", StringComparison.OrdinalIgnoreCase) &&
++                               !string.IsNullOrWhiteSpace(x.Path);
++                    })
++                    .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .Select(g => g.First())
++                    .OrderByDescending(x => PriorityName(x.Path))
++                    .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                const int entryBudget = 40000;
++                const long byteBudget = 8L * 1024L * 1024L * 1024L;
++                const int rawHitThreshold = 2;
++
++                report.Rsc8AnimationRigCensusPath = probePath;
++                report.Rsc8AnimationRigYftEntriesTotal = entries.Count;
++
++                var candidates = new List<object>();
++                var candidateRows = new List<(string Path, string Name, int Bones, int RotationMatches, int AltMatches, int Missing, List<string> MissingIds, List<string> ExtraTags)>();
++                var bytesScanned = 0L;
++                var scanTruncated = false;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 animation-rig skeleton census: yftTotal={entries.Count:N0}, rotationIds={rotationSet.Count:N0}, " +
++                    $"prefilter={prefilter.Length:N0}, entryBudget={entryBudget:N0}, byteBudget={byteBudget:N0}");
++
++                foreach (var entry in entries.Take(entryBudget))
++                {
++                    if (bytesScanned >= byteBudget)
++                    {
++                        scanTruncated = true;
++                        break;
++                    }
++
++                    byte[] raw = null;
++                    var rawHits = 0;
++                    try
++                    {
++                        raw = manager.GetFileData(entry.Path);
++                        report.Rsc8AnimationRigYftRawScanned++;
++                        if (raw != null) bytesScanned += raw.LongLength;
++                        rawHits = RawPrefilterHits(raw);
++                    }
++                    catch (Exception ex)
++                    {
++                        report.Rsc8AnimationRigErrors++;
++                        if (report.Rsc8AnimationRigErrors <= 20)
++                            log?.Invoke($"[RDR-ANIM] rig-census-error stage=raw path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                        continue;
++                    }
++
++                    var priority = PriorityName(entry.Path);
++                    if (rawHits < rawHitThreshold && !priority) continue;
++                    report.Rsc8AnimationRigRawHitFiles++;
++
++                    try
++                    {
++                        var pack = manager.LoadPiecePack(entry, null, false);
++                        var skeleton = pack?.Piece?.Skeleton as Rsc8Skeleton;
++                        if (skeleton?.BonesMap == null || skeleton.BonesMap.Count == 0) continue;
++
++                        report.Rsc8AnimationRigSkeletonsLoaded++;
++                        var tags = skeleton.BonesMap.Keys.ToHashSet();
++                        var rotationMatches = rotationSet.Count(tags.Contains);
++                        var missing = rotationSet.Where(x => !tags.Contains(x)).OrderBy(x => x).ToList();
++                        var altMatches = alternateSet.Count(tags.Contains);
++                        var extras = tags.Where(x => !rotationSet.Contains(x)).OrderBy(x => x).Take(64).Select(x => $"0x{x:X4}").ToList();
++
++                        candidateRows.Add((
++                            entry.Path,
++                            entry.Name ?? Path.GetFileName(entry.Path),
++                            skeleton.BonesMap.Count,
++                            rotationMatches,
++                            altMatches,
++                            missing.Count,
++                            missing.Take(64).Select(x => $"0x{x:X4}").ToList(),
++                            extras));
++                    }
++                    catch (Exception ex)
++                    {
++                        report.Rsc8AnimationRigErrors++;
++                        if (report.Rsc8AnimationRigErrors <= 20)
++                            log?.Invoke($"[RDR-ANIM] rig-census-error stage=load path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                    }
++                }
++
++                var ranked = candidateRows
++                    .OrderByDescending(x => x.RotationMatches)
++                    .ThenByDescending(x => x.AltMatches)
++                    .ThenBy(x => Math.Abs(x.Bones - rotationSet.Count))
++                    .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .Take(100)
++                    .ToList();
++
++                var perfect = candidateRows.Where(x => x.RotationMatches == rotationSet.Count).ToList();
++                var best = ranked.FirstOrDefault();
++
++                report.Rsc8AnimationRigBytesScanned = bytesScanned;
++                report.Rsc8AnimationRigScanTruncated = scanTruncated;
++                report.Rsc8AnimationRigPerfectCandidates = perfect.Count;
++                report.Rsc8AnimationRigBestRotationMatches = best.RotationMatches;
++                report.Rsc8AnimationRigBestAlternateMatches = best.AltMatches;
++                report.Rsc8AnimationRigBestSkeletonBones = best.Bones;
++                report.Rsc8AnimationRigBestPath = best.Path;
++                report.Rsc8AnimationRigCensusWritten = true;
++
++                foreach (var row in ranked)
++                {
++                    candidates.Add(new
++                    {
++                        row.Path,
++                        row.Name,
++                        SkeletonBones = row.Bones,
++                        RotationMatches = row.RotationMatches,
++                        RotationTotal = rotationSet.Count,
++                        AlternateIdMatches = row.AltMatches,
++                        MissingRotationIds = row.Missing,
++                        MissingIds = row.MissingIds,
++                        ExtraTagsSample = row.ExtraTags,
++                        PerfectRotationNamespace = row.RotationMatches == rotationSet.Count,
++                    });
++                }
++
++                var probe = new
++                {
++                    Format = "CTB-RSC8-ANIMATION-RIG-SKELETON-CENSUS-v1",
++                    report.PedName,
++                    BodyAnimation = bodyEntry?.Name,
++                    BodySignature = bodyEntry != null ? $"0x{bodyEntry.Signature:X8}" : null,
++                    RotationNamespace = new
++                    {
++                        Count = rotationSet.Count,
++                        Ids = rotationIds.Select(x => $"0x{x:X4}").ToList(),
++                    },
++                    RawPrefilterIds = prefilter.Select(x => $"0x{x:X4}").ToList(),
++                    YftEntriesTotal = entries.Count,
++                    YftEntriesScanned = report.Rsc8AnimationRigYftRawScanned,
++                    BytesScanned = bytesScanned,
++                    RawHitFiles = report.Rsc8AnimationRigRawHitFiles,
++                    SkeletonsLoaded = report.Rsc8AnimationRigSkeletonsLoaded,
++                    PerfectCandidates = perfect.Count,
++                    ScanTruncated = scanTruncated,
++                    Best = best.Path == null ? null : new
++                    {
++                        best.Path,
++                        best.Name,
++                        SkeletonBones = best.Bones,
++                        RotationMatches = best.RotationMatches,
++                        RotationTotal = rotationSet.Count,
++                        AlternateIdMatches = best.AltMatches,
++                        MissingRotationIds = best.Missing,
++                    },
++                    Candidates = candidates,
++                    Errors = report.Rsc8AnimationRigErrors,
++                    Note = "Diagnostic only. A perfect 150/150 real RDR2 skeleton namespace would identify a strong animation-rig candidate; v0.7.33 does not promote it into production track mapping without independent confirmation.",
++                };
++
++                File.WriteAllText(
++                    probePath,
++                    JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 animation-rig census result: scanned={report.Rsc8AnimationRigYftRawScanned:N0}/{entries.Count:N0}, " +
++                    $"bytes={bytesScanned:N0}, rawHits={report.Rsc8AnimationRigRawHitFiles:N0}, skeletons={report.Rsc8AnimationRigSkeletonsLoaded:N0}, " +
++                    $"best={report.Rsc8AnimationRigBestRotationMatches:N0}/{rotationSet.Count:N0}, alt={report.Rsc8AnimationRigBestAlternateMatches:N0}, " +
++                    $"perfect={perfect.Count:N0}, truncated={(scanTruncated ? "YES" : "NO")}, errors={report.Rsc8AnimationRigErrors:N0}");
++
++                foreach (var row in ranked.Take(10))
++                {
++                    log?.Invoke(
++                        $"[RDR-ANIM] rig-candidate match={row.RotationMatches:N0}/{rotationSet.Count:N0} alt={row.AltMatches:N0} " +
++                        $"bones={row.Bones:N0} missing={row.Missing:N0} path={row.Path}");
++                }
++
++                log?.Invoke($"[RDR-ANIM] RSC8 ANIMATION RIG CENSUS REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc8AnimationRigCensusWritten = false;
++                report.Rsc8AnimationRigErrors++;
++                report.Rsc8AnimationRigError = ex.Message;
++                log?.Invoke($"[RDR-ANIM] RSC8 ANIMATION RIG CENSUS ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
++
+         private static void WriteAuthoritativeGaitRsc7BakeManifest(
+             Rdr2AnimationDiscoveryReport report,
+             Action<string> log)
+@@ -7879,6 +8186,24 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                         report.Rsc8MappingStructureErrors,
+                         report.Rsc8MappingStructureError,
+                     },
++                    AnimationRigSkeletonCensus = new
++                    {
++                        report.Rsc8AnimationRigCensusPath,
++                        report.Rsc8AnimationRigCensusWritten,
++                        report.Rsc8AnimationRigYftEntriesTotal,
++                        report.Rsc8AnimationRigYftRawScanned,
++                        report.Rsc8AnimationRigBytesScanned,
++                        report.Rsc8AnimationRigRawHitFiles,
++                        report.Rsc8AnimationRigSkeletonsLoaded,
++                        report.Rsc8AnimationRigPerfectCandidates,
++                        report.Rsc8AnimationRigBestRotationMatches,
++                        report.Rsc8AnimationRigBestAlternateMatches,
++                        report.Rsc8AnimationRigBestSkeletonBones,
++                        report.Rsc8AnimationRigBestPath,
++                        report.Rsc8AnimationRigScanTruncated,
++                        report.Rsc8AnimationRigErrors,
++                        report.Rsc8AnimationRigError,
++                    },
+                     AuthoritativeGaitMega = new
+                     {
+                         FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
+@@ -10408,6 +10733,21 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public int Rsc8MappingStructureReflectionErrors { get; set; }
+         public int Rsc8MappingStructureErrors { get; set; }
+         public string Rsc8MappingStructureError { get; set; }
++        public string Rsc8AnimationRigCensusPath { get; set; }
++        public bool Rsc8AnimationRigCensusWritten { get; set; }
++        public int Rsc8AnimationRigYftEntriesTotal { get; set; }
++        public int Rsc8AnimationRigYftRawScanned { get; set; }
++        public long Rsc8AnimationRigBytesScanned { get; set; }
++        public int Rsc8AnimationRigRawHitFiles { get; set; }
++        public int Rsc8AnimationRigSkeletonsLoaded { get; set; }
++        public int Rsc8AnimationRigPerfectCandidates { get; set; }
++        public int Rsc8AnimationRigBestRotationMatches { get; set; }
++        public int Rsc8AnimationRigBestAlternateMatches { get; set; }
++        public int Rsc8AnimationRigBestSkeletonBones { get; set; }
++        public string Rsc8AnimationRigBestPath { get; set; }
++        public bool Rsc8AnimationRigScanTruncated { get; set; }
++        public int Rsc8AnimationRigErrors { get; set; }
++        public string Rsc8AnimationRigError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/HOTFIX_v0.7.33_ANIMATION_RIG_SKELETON_CENSUS.txt b/HOTFIX_v0.7.33_ANIMATION_RIG_SKELETON_CENSUS.txt
+new file mode 100644
+index 0000000000000000000000000000000000000000..1979afa22466604c947b035438d84ecd8df88bd0
+--- /dev/null
++++ b/HOTFIX_v0.7.33_ANIMATION_RIG_SKELETON_CENSUS.txt
+@@ -0,0 +1,11 @@
++CTB Creature Bridge v0.7.33-alpha
++
++- Follows verified v0.7.32 mapping-structure result.
++- Confirms MappingBlock.Indices is the seed parent hierarchy and DebugIndices is debug traversal, not animation retarget mapping.
++- Scans RDR2 YFT resources for a real skeleton namespace matching the 150 canonical body rotation IDs.
++- Uses raw 16-bit prefilter IDs before loading PiecePack skeletons.
++- Scores candidate RSC8 BonesMap namespaces by exact rotation-ID coverage.
++- Writes .rsc8-animation-rig-skeleton-census.json.
++- A perfect 150/150 candidate is evidence only; no mapping is promoted in this checkpoint.
++- ReadyForRsc7Bake remains unchanged and no production RSC7 YCD is written.
++- No geometry, skin-weight, material, physics, or behavior changes.
+diff --git a/README.txt b/README.txt
+index 595aaf8bdb649bf359aab0c1ea3b918e7d43e045..c7ce4c9f54f3cef549be165e315042b81d8e3f50 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.32-alpha
++CTB Creature Bridge Engine Build Kit v0.7.33-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -85,3 +85,6 @@ v0.7.31-alpha follows the verified v0.7.30 seed BonesMap probe. v0.7.30 proved t
+ 
+ 
+ v0.7.32-alpha follows the verified v0.7.31 mapping-namespace probe. v0.7.31 proved a 150-entry TypeId=1/TrackId=1 body-rotation namespace against a 150-bone seed skeleton, with 46 shared identifiers and exactly 104 identifiers replaced on each side, while deep MappingBlock/BoneTags value scanning produced 0/104 direct ID hits. v0.7.32 therefore tests the stronger representation hypothesis: the remap may be stored as bone indexes/permutations rather than ID values. It deep-inventories MappingBlock and all 211 BoneTags entries, captures integral arrays/vectors, searches complete 150-entry permutation windows, and scores candidate mappings against the 46 shared identifiers as anchors in direct and inverse directions. The result remains diagnostic-only and production RSC7 bake stays blocked.
++
++
++v0.7.33-alpha follows the verified v0.7.32 mapping-structure probe. v0.7.32 proved that MappingBlock.Indices is the 150-bone parent hierarchy and DebugIndices is a debug traversal permutation; neither maps the sorted 150-entry animation rotation namespace to the model skeleton (best anchor score 1/46). v0.7.33 therefore moves outside the seed/composite skeleton structures and performs a global RDR2 YFT skeleton census. It raw-prefilters YFT resources for distinctive alternate animation IDs, loads candidate PiecePack skeletons without dependency expansion, and scores every real RSC8 BonesMap against the complete 150-entry rotation namespace. A 150/150 match would identify a strong animation-rig skeleton candidate. This checkpoint remains diagnostic-only and does not write a production RSC7 YCD.
+diff --git a/VERSION.txt b/VERSION.txt
+index d652762b0516aa469bb0a8f121de6746b3e2a84e..08b97642f109a4484be1d5e2f9a34b806dcb0693 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.32-alpha
++v0.7.33-alpha

@@ -1,0 +1,883 @@
+# CTB RAGE Creature Bridge — Current Handoff
+
+Last updated: 2026-09-19
+
+This file is the **first file a new chat should read** before continuing the project.
+
+## Repository / branch
+
+- Private repo: `CTB-afk/CTB-RAGE-Creature-Bridge`
+- Active branch: `feature/milestone-02-geometry`
+- Draft PR: **#2 — Creature Bridge: geometry, RDR-FULL skeleton and animation discovery**
+- Production RSC7 YCD remains **BLOCKED intentionally**.
+
+## Stable Golden Deer facts
+
+- Ped: `A_C_Deer_01`
+- Model hash: `0x423417A7`
+- RDR-FULL runtime composite skeleton: **311 bones**
+- Seed/native deer skeleton: **150 bones**
+- SourceIndex -> ExportedIndex: **1:1**
+- Visible assembly: **4 LODs / 7 models / 9 meshes / 9,052 vertices**
+- Canonical animation set: **7 unique animations / 699 tracks**
+- Body rotation namespace: **150 IDs = 46 direct known + 104 alternate**
+- Latest CodeX preflight: **v0.7.42-alpha VERIFIED — static rotation bind evidence calibrated (3/9 top-1, 9/9 top-3)**
+- Static/global position assignment was calibrated but too ambiguous to promote.
+- Production bake gate remains closed.
+
+## Runtime proof before RedM pivot
+
+Story Mode `GET_PED_BONE_INDEX` proof:
+- 46/46 known anchor IDs resolved to the exact expected composite indexes.
+- 0/104 alternate IDs resolved.
+- all 104 alternates returned native not-found `-1`, exactly like sentinels.
+- conclusion: the 104 IDs are **not direct CPed bone tags**.
+
+Story Mode player-model morphing was then tested. `SET_PLAYER_MODEL -> A_C_Deer_01` does not persist reliably because Story Mode re-applies Arthur/John. This is why runtime research moved to RedM.
+
+## RedM research lab — current active path
+
+Server:
+- txAdmin / FXServer
+- recipe: **RedM Basic Server (CFX Default)**
+- Vanilla research server; do **not** add VORP/RSG/QBR for this research path.
+- resource name: `ctb_creature_probe`
+- server.cfg: `ensure ctb_creature_probe`
+
+Resource history:
+1. **v0.1.0** — command-driven RedM lab.
+2. **v0.2.0** — NUI menu on Insert.
+3. **v0.2.1** — added required `rdr3_warning` manifest acknowledgement.
+4. **v0.2.2** — current network-capture hotfix.
+
+## VERIFIED RedM results
+
+From the owner's real RedM server/screenshots:
+- NUI menu opens and renders correctly.
+- `Player -> Deer` works.
+- **RedM keeps the player as `A_C_Deer_01`** instead of reverting to Arthur/John.
+- `Restore Player` works and restores the original player.
+- This is a major proof: RedM removes the specific Story Mode player-model revert blocker for the CTB runtime lab.
+
+## v0.2.1 recording failure — preserved evidence
+
+Starting capture caused a disconnect:
+
+```text
+Reliable network event size overflow: ctb_lab:saveChunk
+```
+
+Cause:
+- ordinary reliable `TriggerServerEvent`;
+- ~20 frames in one chunk;
+- each frame contained 150 bone records;
+- msgpack/network event exceeded the reliable-event size limit.
+
+## Current resource — v0.2.2 network hotfix
+
+Status: **SOURCE READY / REAL RECORDING RETEST PENDING**.
+
+Changes:
+- `TriggerServerEvent('ctb_lab:saveChunk', ...)` -> `TriggerLatentServerEvent(...)`
+- chunk size: **20 -> 10 frames**
+- latent bandwidth: **512000 bytes/sec**
+- bone identity/native index remains in `meta.json`
+- per-frame bone payload compacted to:
+  `[worldX, worldY, worldZ, localX, localY, localZ]`
+- 20 Hz capture retained.
+- server rejects unreasonable chunks above 20 frames.
+- 150 verified seed bones preserved.
+- 104 alternate animation IDs preserved as metadata.
+- NUI menu / Player Deer / Spawned Deer paths preserved.
+
+Current ZIP SHA-256:
+`59ac614a7068cf672cd0f7ee5751f88c90c35792178a84b133c0a81e7daeed43`
+
+Exact current ZIP snapshot is stored at:
+`snapshots/redm-lab-v0.2.2/CTB-RedM-Creature-Lab-v0.2.2-network-hotfix.zip`
+
+## v0.2.2 real capture result — VERIFIED TRANSPORT
+
+The owner uploaded 20 real chunks from `ctb_A_C_Deer_01_free_142138`.
+
+Verified:
+- 20/20 valid chunks;
+- 200 contiguous frames (0..199);
+- no JSON parse failures;
+- player remained `A_C_Deer_01` / model `0x423417A7`;
+- 150 bones/frame;
+- 30,000 bone samples;
+- all bone numeric data finite;
+- prior reliable-event overflow did not recur.
+
+Measured cadence:
+- target 20 Hz / 50 ms;
+- actual 16.505 Hz;
+- mean 60.588 ms;
+- median 65 ms;
+- range 50..70 ms.
+
+Position-only evidence remains ambiguous: 150 bones produced 136 unique local-position trajectories with 9 exact duplicate trajectory groups.
+
+Detailed checkpoint:
+`docs/checkpoints/REDM_LAB_V0.2.2_CAPTURE_RESULT.md`
+
+## RedM Lab v0.2.4 — VERIFIED BASELINE
+
+Real session `ctb_A_C_Deer_01_free_1635740` passed the full acceptance test.
+
+Verified:
+- exactly 3 completed-session files;
+- `complete=true`;
+- 431/431 frames received;
+- 44/44 chunks received;
+- frame IDs 0..430 contiguous;
+- 150/150 seed bones resolved;
+- 64,650 bone samples;
+- zero invalid bone slots;
+- zero non-finite bone numbers;
+- actual capture cadence 20.0047 Hz;
+- mean interval 49.988 ms, median 50 ms;
+- Player -> Deer remains stable.
+
+v0.2.4 is now the **verified RedM capture baseline**.
+
+Position-only evidence remains non-unique: 150 bones yielded 137 unique trajectories and 10 duplicate trajectory groups.
+
+Detailed checkpoint:
+`docs/checkpoints/REDM_LAB_V0.2.4_CAPTURE_RESULT.md`
+
+## Immediate next work
+
+1. Add **Ambient Native Deer Observer**:
+   - discover an already-existing `A_C_Deer_01` from the RedM world;
+   - observer-only: no TaskWander, no mission conversion, no behavior injection;
+   - recorder target becomes `ambient`.
+2. Add per-frame environment context:
+   - player position/velocity/heading;
+   - player-to-creature distance;
+   - relative bearing;
+   - line of sight;
+   - player running/sprinting;
+   - player armed / current weapon where runtime APIs prove reliable.
+3. After Ambient AI capture is verified, add bone rotation/quaternion and true parent-local transforms.
+4. Only then begin temporal solving of the 104 alternate RSC8 IDs.
+
+Engineering rule: keep `v0.2.4` unchanged as the known-good baseline.
+
+
+## Current source — RedM Lab v0.3.0
+
+Status: **Ambient Native Observer source ready / real runtime test pending**.
+
+v0.2.4 remains the verified baseline.
+
+v0.3.0 adds:
+- nearest live `A_C_Deer_01` selection from the RedM CPed pool;
+- recorder target `ambient`;
+- strict observer-only semantics for ambient animals;
+- player/environment context per frame for non-player targets;
+- NUI controls for selecting/clearing Ambient Native Deer.
+
+No task, mission, protection or behavior mutation is applied to the ambient target.
+
+Build ZIP SHA-256:
+`dca2a7be52b3ee07b54adea3a71d1cc984ee2463f3c51e7793923a5cfc93f930`
+
+Detailed checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.0_AMBIENT_OBSERVER.md`
+
+### Next acceptance test
+
+Find a naturally spawned Deer with a human player, select it through **Find Nearest Ambient Deer**, record 10-30 seconds while changing distance/LOS, stop, and upload the 3 session files.
+
+
+## v0.3.0 restore regression
+
+Real runtime test showed `Restore Player` could report success while the player remained in an invisible / Deer-derived runtime state.
+
+Do not treat v0.3.0 Restore Player as verified.
+
+## Current source — RedM Lab v0.3.1
+
+Status: **Hard Restore Player hotfix ready / real runtime retest pending**.
+
+Changes:
+- preserve original human model + health/max-health snapshot;
+- hard Animal -> Human restore;
+- local-player resurrection attempt;
+- alpha/visibility/collision/freeze/invincibility reset;
+- ped variation refresh;
+- repeated post-swap normalization;
+- second restore pass if needed;
+- final model verification before success message.
+
+ZIP SHA-256:
+`7022138be5c157cdeabeaa4860b83a4e1f730d82a4aab9750f2cbd8dd9983a51`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.1_HARD_RESTORE.md`
+
+### Immediate test
+
+1. Start as normal human.
+2. `Player -> Deer`.
+3. Move briefly.
+4. Click `Hard Restore Player`.
+5. Verify visible human, normal movement/collision/camera and no invisible Deer state.
+6. Only after that continue Ambient Native Observer testing.
+
+
+## v0.3.1 real runtime result — FAILED VISUAL RESTORE
+
+The owner tested v0.3.1 `Hard Restore Player`.
+
+Observed:
+- restore path ran;
+- the human player remained invisible;
+- v0.3.1 must NOT be treated as verified.
+
+Diagnosis: entity-state reset was not enough; the restored human metaped needs an explicit outfit/body preset.
+
+## Current source — RedM Lab v0.3.2
+
+Status: **Visible Human Restore hotfix ready / real runtime retest pending**.
+
+Adds:
+- `SetPedOutfitPreset(PlayerPedId(), 0, 0)` after human model restore;
+- ped variation update;
+- alpha reset + alpha 255;
+- visibility/collision/unfreeze state restoration;
+- repeated appearance restore across several frames;
+- success only after final model verification.
+
+ZIP SHA-256:
+`8af1e3e69ab09b6ef073c9e8ba4997699492f416b9ea223999c34ef0a672ea21`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.2_VISIBLE_HUMAN_RESTORE.md`
+
+### Immediate test
+
+Start normal human -> Player Deer -> move -> Hard Restore Player.
+
+PASS only if the human is visible and behaves normally. Keep v0.2.4 as the known-good capture baseline regardless of restore experiments.
+
+
+## v0.3.2 restore verification
+
+Owner confirmed the visible-human restore works.
+
+Verified runtime sequence:
+- Human -> Player Deer works.
+- Hard Restore Player returns the original human visibly.
+- Human body/outfit is visible.
+- The previous invisible-human restore regression is resolved.
+
+Current restore implementation includes:
+- original human model snapshot;
+- outfit preset application;
+- ped variation refresh;
+- alpha/visibility/collision/unfreeze recovery;
+- model verification.
+
+## Immediate next test — Ambient Native Deer Observer
+
+Use the owner as a normal human player.
+
+1. Find a naturally spawned Deer in the RedM world.
+2. Open Insert menu.
+3. Click **Find Nearest Ambient Deer**.
+4. Confirm Target becomes **Ambient Native**.
+5. Click **Resolve 150 Bones**.
+6. Start recording for 20–30 seconds.
+7. During the recording:
+   - begin around 40–60 m away if practical;
+   - stand still for a few seconds;
+   - walk closer slowly;
+   - stop;
+   - move sideways;
+   - back away;
+   - if safe, repeat once while sprinting;
+   - do not use Spawn Test Deer for this AI baseline.
+8. Stop + Save and wait for `REC SAVED ✓`.
+9. Upload the 3 files:
+   - `*_meta.json`
+   - `*_frames.ndjson`
+   - `*_summary.json`
+
+Acceptance:
+- targetMode=ambient;
+- targetSource=ambient_native_observer;
+- ambientObserverOnly=true;
+- complete=true;
+- environment context present;
+- no CTB task injection into the ambient animal.
+
+
+## v0.3.3 Research Utilities — source ready / runtime test pending
+
+Owner requested faster field-research utilities for the private Vanilla RedM lab.
+
+Added:
+- **Research ESP** for the currently selected non-player target only;
+- live target `X/Y/Z` and distance in the NUI;
+- **Give All Research Weapons** using a broad common RDR2 research weapon set;
+- **Spawn Research Horse + Auto Mount**;
+- **Delete Research Horse**.
+
+Research constraints:
+- ESP is observer-only and does not task/modify the target.
+- Weapons and the horse can alter Deer behavior, so collect an unarmed/on-foot Ambient baseline first.
+- Research Horse is CTB-owned test utility, never a native-AI reference.
+
+Preserved:
+- v0.2.4 verified 3-file/finalize/20 Hz capture baseline;
+- v0.3.0 Ambient Native Observer;
+- v0.3.2 visible Human Hard Restore;
+- 150 verified Deer bones + 104 alternate IDs.
+
+v0.3.3 ZIP SHA-256:
+`e26bebb53dfcc3470f26d4becd21fb8407cd22145583e9fe7fb1f2e775b14d2f`
+
+Patch SHA-256:
+`b10ed90b22d0c6c0d1a472339f34226cc6f90ea23dd85f331de6d95a4a624727`
+
+Runtime validation is still pending; do not call v0.3.3 verified until the owner tests ESP, weapon grant and horse spawn/mount.
+
+
+## v0.3.3 real runtime result — Research Horse scope regression
+
+Real owner log verified:
+- Research ESP toggles;
+- weapon grant callback reaches 23/23 attempted without Lua error;
+- Ambient Native Deer selection works in OBSERVER ONLY mode;
+- Research Horse fails at `client/main.lua:508` with `global 'createPedRdr'` nil.
+
+Root cause: the local `createPedRdr` helper is declared after `spawnResearchHorseAndMount`, so the earlier function resolves the name as a global.
+
+## Current source — RedM Lab v0.3.4
+
+Status: **createPed scope hotfix ready / real runtime retest pending**.
+
+Fix:
+- move the unchanged `createPedRdr` local helper above Research Horse;
+- no horse/native/capture/observer semantics changed;
+- runtime version advanced to v0.3.4.
+
+ZIP SHA-256:
+`f37cc22fbd21348f682ffc5d8e3d179b3ea68e69b47da6deb2d104dd65b5788d`
+
+Patch SHA-256:
+`09e3aeefda7406c854a7af04eb84bf58a958d9ddf5870fed16ca6bf3ef3083a0`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.4_CREATEPED_SCOPE_HOTFIX.md`
+
+Immediate test: Human -> Spawn Horse + Auto Mount -> verify visible horse/no nil error -> Delete Research Horse.
+
+
+## Current source — RedM Lab v0.3.5
+
+Status: **Skeleton + Map ESP / Full Research Arsenal source ready — real runtime test pending**.
+
+Requested research-utility upgrade:
+- moving animal blip on the map/radar for the selected non-player target;
+- screen-space 150-bone Skeleton ESP;
+- skeleton rendering ignores LOS/occluders while the target entity remains streamed;
+- large black live ESP HUD with target, distance, LOS, bones, map state and XYZ;
+- Ambient scan radius increased from 120 m to 500 m;
+- weapon catalog expanded from 23 names to 123 distinct RDR2/RedM weapon/held-item hashes;
+- runtime `IsWeaponValid` filtering;
+- RedM `GiveWeaponToPed_2` path;
+- 42 ammo-type refill catalog.
+
+Preserved:
+- v0.2.4 capture baseline;
+- v0.3.0 Ambient Native observer-only semantics;
+- v0.3.2 visible Human restore;
+- v0.3.4 Research Horse `createPedRdr` scope fix.
+
+Important: far-distance ESP is still limited by RedM client entity streaming. The lab does not fabricate a target once the native Deer is no longer streamed.
+
+ZIP SHA-256:
+`cfe0c1d97db4a7acc1de697df0382824b60b25e047de7658c807241cb04d476c`
+
+Local exact patch SHA-256:
+`a8a327397f8a1ac84c21aad1821a4e055bf12cd59a9f1643746408cc2627de0e`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.5_SKELETON_MAP_ESP_ARSENAL.md`
+
+Immediate test: Ambient Native -> Skeleton + Map ESP -> close menu -> verify through-occluder skeleton + map blip -> test Full Research Arsenal -> retest Research Horse.
+
+
+## v0.3.5 real visual result
+
+Owner screenshots verified that the ESP resolves and renders the Deer with **150/150 bones**, but the full parent graph is too dense around the torso. Owner also reported that the map tracking blip does not behave correctly on the full map.
+
+The screenshot HUD showed a valid selected `SPAWNED` target and live distance/LOS/XYZ data. A nearby visible Deer is not automatically evidence of target confusion because it may be the player Deer while the selected target is the Test Deer.
+
+## Current source — RedM Lab v0.3.6
+
+Status: **map + clean anatomical Skeleton ESP hotfix source ready / runtime test pending**.
+
+Changes:
+- keep all 150 bones for capture;
+- render only anatomical spine/neck/head/ears/legs/tail edges in ESP;
+- moving coordinate blip replaces entity-attached blip;
+- RedM blip display mode 3 = radar + full world map;
+- blip coordinates refresh every 100 ms;
+- NUI Skeleton/HUD hides during Pause/full Map and returns after closing it;
+- v0.3.4 Horse scope fix and v0.3.5 arsenal are preserved.
+
+ZIP SHA-256:
+`a0b33947b5c144f5d19c2367abcc19d40f660a483ff19498ba29c6609d6914ea`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.6_MAP_CLEAN_SKELETON_HOTFIX.md`
+
+Immediate test: enable ESP -> inspect clean skeleton -> open full Map -> confirm only Deer blip remains -> close Map -> confirm ESP returns.
+
+
+## v0.3.6 real full-map result — FAILED NUI isolation
+
+Owner screenshot confirms the clean anatomical ESP works in gameplay (150/150 resolved, 43 visible joints / 42 lines), but the full world map still receives the NUI Skeleton/HUD. The projected skeleton collapses into the map camera and looks like a false map icon.
+
+Root cause: `IsPauseMenuActive()` alone does not reliably represent the owner's RedM full-map frontend state.
+
+## Current source — RedM Lab v0.3.7
+
+Status: **full-map overlay guard hotfix source ready / runtime retest pending**.
+
+v0.3.7 adds a gameplay-camera gate:
+- named/direct pause checks;
+- `IS_GAMEPLAY_CAM_RENDERING` named/direct fallback;
+- Skeleton/HUD/world marker are emitted only during real gameplay-camera rendering;
+- native moving Deer blip remains active during full map/frontend.
+
+ZIP SHA-256:
+`be317984d65f5b2bc6e279e59df038a63e9f2c9d596636d7ff88d45d9c311f46`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.7_FULLMAP_OVERLAY_GUARD.md`
+
+
+## v0.3.7 gameplay regression after map fix
+
+Owner screenshot after manual Resolve proves **150/150 Bones** resolve successfully, but the Skeleton/HUD is still hidden in normal gameplay while ESP remains ON.
+
+Conclusion: this is not a Bone-map issue. The mandatory `IS_GAMEPLAY_CAM_RENDERING` condition introduced in v0.3.7 is too strict for the owner's RedM runtime.
+
+## Current source — RedM Lab v0.3.8
+
+Status: **gameplay ESP guard hotfix source ready / runtime retest pending**.
+
+Guard behavior:
+- pause/frontend => hide NUI ESP;
+- gameplayCam false **and** radar hidden => treat as full map and hide;
+- otherwise allow gameplay Skeleton/HUD.
+
+This preserves the verified v0.3.7 native map blip/full-map isolation while restoring gameplay ESP even if RedM reports gameplayCam=false in a playable research state.
+
+ZIP SHA-256:
+`d825444847f02695a17862509c07783a49ca83fba00346b02a1c3666ae5c35db`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.8_GAMEPLAY_ESP_GUARD.md`
+
+
+## v0.3.8 runtime direction
+
+Owner confirmed v0.3.8 ESP/map behavior is now acceptable and requested focus to return to the core Creature Bridge problem rather than utility expansion.
+
+## Current source — RedM Lab v0.3.9
+
+Status: **Project-primary FREE Auto Locomotion + Transform Recorder source ready / real runtime validation pending**.
+
+Primary goal:
+- collect temporal transform evidence for the unresolved **104 alternate RSC8 Deer BoneIds**.
+
+v0.3.9 adds:
+
+### Personal PED Auto Restore
+- automatically snapshots the real Human player PED;
+- refreshes snapshot immediately before Player -> Deer;
+- persists last-known Human model through resource KVP;
+- uses ClonePed/ClonePedToTarget for exact personal metaped appearance when the runtime supports it;
+- falls back to the proven visible-human restore path otherwise.
+
+### FREE AUTO locomotion
+- UI no longer requires manual Idle/Walk/Trot/Canter selection;
+- one FREE Auto capture classifies IDLE/WALK/TROT/CANTER from target speed;
+- 250 ms debounce;
+- automatic transition records;
+- live per-state coverage seconds.
+
+These are kinematic research labels, not authoritative Rockstar clip identities.
+
+### Transform-rich recorder
+Per resolved bone:
+- world position;
+- raw world Euler rotation when native rotation is available;
+- world quaternion;
+- parent-local position;
+- parent-local quaternion;
+- explicit rotation source.
+
+Rotation source:
+1. native GetEntityBoneRotation path;
+2. direction-derived swing quaternion fallback (twist explicitly non-authoritative).
+
+Entity quaternion is also recorded.
+
+Transport remains latent at 20 Hz; chunk size is reduced to 5 because the bone frame payload is larger.
+
+ZIP SHA-256:
+`f4a31c1713423b090e9a212b6de4513bf8887ce6a7001ca47dec1342eb82c7a5`
+
+Local exact patch SHA-256:
+`1531b583e72caa3fb8091a39efe9e5734c80b1aae80bebaa10cc89a3014e36b2`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.9_PROJECT_PRIMARY_AUTO_CAPTURE.md`
+
+Immediate acceptance test:
+Human -> verify Personal PED READY -> Ambient Native Deer -> one FREE AUTO recording -> collect locomotion coverage -> stop/save -> return the 3 capture files plus rotation-path/coverage log lines.
+
+Production RSC7 YCD remains blocked until the 104 alternate IDs are proven.
+
+
+## v0.3.9 real project-primary capture result
+
+Owner returned the first real transform-rich Ambient Native Deer dataset.
+
+Verified runtime:
+- Personal PED auto snapshot: clone_exact;
+- Personal human restore: PASS;
+- Ambient Native Deer observer: PASS;
+- 150/150 bones;
+- FREE AUTO classifier: PASS;
+- rotation native unavailable;
+- runtime rotation mode: DERIVED_DIRECTION_ONLY.
+
+Client generated 802 frames / 161 chunks.
+
+Server finalized incomplete at 775 frames / 155 chunks because the transform-rich latent upload still had a tail backlog when the old 30 s finalize timeout expired.
+
+The 775 received frames are contiguous 0..774, contain 116,250 finite bone samples, and are useful diagnostic evidence. They are not the canonical dataset because complete=false.
+
+Diagnostic uniqueness improved:
+- world position: 136/150 unique trajectories;
+- parent-local position: 137/150;
+- derived parent-local quaternion: 139/150;
+- combined parent-local pos + quaternion: 140/150.
+
+The canonical 7-animation gait set is already represented by IDLE / TROT / CANTER families, so the session's short WALK coverage is not a blocker.
+
+## Current source — RedM Lab v0.3.10
+
+Status: **transport drain hotfix source ready / one runtime capture retest pending**.
+
+Changes:
+- LatentBps 512000 -> 1500000;
+- hard finalize timeout 30 s -> 120 s;
+- finalize still succeeds immediately when all chunks arrive;
+- server/client report drain progress every 5 s.
+
+ZIP SHA-256:
+`8ed02ff90ba48620a9b4ccd1ba04bbdf98374c26df087cc7c27ff37a35b51916`
+
+Checkpoint:
+`docs/checkpoints/REDM_LAB_V0.3.9_CAPTURE_RESULT_V0.3.10_TRANSPORT.md`
+
+After one complete v0.3.10 Ambient FREE AUTO session, freeze recorder development and return to CodeX temporal BoneId fingerprint solving.
+
+
+## v0.3.10 real result — RedM capture phase frozen
+
+Owner runtime proved:
+- small captures 24/5 and 7/2 saved completely;
+- a medium 132-frame / 27-chunk capture also saved completely;
+- the long 542-frame / 109-chunk session stalled at 50 frames / 10 chunks until finalize timeout.
+
+The uploaded failed-session prefix is valid but contains only the first 50 IDLE frames. This is a transport-queue issue, not a transform-recorder evidence failure.
+
+Decision: **do not spend another main-project iteration on RedM transport**.
+
+The prior v0.3.9 contiguous 775-frame dataset remains sufficient to start temporal BoneId research (150/150 bones, IDLE/TROT/CANTER, 12 transitions, 116,250 finite transform samples).
+
+## Immediate core work — CodeX v0.7.38-alpha
+
+Next checkpoint is an evidence-only RSC8 temporal rotation fingerprint exporter for the 7 authoritative canonical Deer animations.
+
+It will:
+- sample TypeId=1/TrackId=1 quaternion tracks;
+- compute time-normalized angular-motion fingerprints;
+- retain the 46 direct anchors and 104 alternates;
+- attach the paired static position evidence;
+- export JSON for comparison with the existing RedM runtime fingerprints.
+
+The 46 known anchors are the calibration gate. No alternate mapping is promoted unless the fingerprint method first identifies anchors reliably.
+
+Production RSC7 YCD remains intentionally blocked.
+
+
+## Current source — CodeX v0.7.38-alpha
+
+Status: **temporal rotation fingerprint source ready / pending owner local CodeX compile + Golden Deer preflight**.
+
+v0.7.38 is built directly from the verified v0.7.37 EngineBuild baseline.
+
+It exports temporal fingerprints for the seven authoritative canonical Deer animations:
+- decoded TypeId=1/TrackId=1 quaternion curves;
+- q/-q sign continuity;
+- angular-step fingerprints;
+- +Y swing fingerprints;
+- phase-invariant spectra;
+- paired static position evidence;
+- exact direct-anchor labels.
+
+The 46 direct anchors are the calibration gate before any of the 104 alternate IDs can be scored.
+
+Build ZIP SHA-256:
+`02867910f6d5ea80c6ff37e172ab55dc3ad572544aace493f2f4ff7f09cfa2cc`
+
+Patch SHA-256:
+`bbdd7d02eb67764eee156c7fd672d1d09127bc63b3363f3958688eebdd6f7b5b`
+
+Checkpoint:
+`docs/checkpoints/V0.7.38_SOURCE_CHECKPOINT.md`
+
+Next owner action: build and run the Golden Deer preflight once, then return the new `*.rsc8-animation-temporal-rotation-fingerprints.json` plus the preflight console summary.
+
+
+## v0.7.38 real preflight — temporal export plumbing PASS, quaternion decoder INVALID
+
+Owner's real Golden Deer run completed with WEIGHT PREFLIGHT SUCCESS and produced:
+- 7 canonical animations;
+- 396 rotation tracks;
+- 150 unique rotation IDs;
+- 46 direct anchors;
+- 104 alternates;
+- 120,138/120,138 sampled rotation rows.
+
+However review found the new v0.7.38 temporal diagnostic used `track.EvaluateVector(frame)` for TypeId=1/TrackId=1 orientation rows, then normalized that raw Vector4 as a quaternion.
+
+The artifact itself proves this is unsafe:
+- only 88,462 / 120,138 samples are unit-like (73.63%);
+- root anchor `0x0000` has raw norm ~0.014..0.434 on the 503-frame body stream.
+
+Therefore v0.7.38 temporal fingerprints are **not valid solver evidence**. No alternate mapping is promoted.
+
+## Current source — CodeX v0.7.39-alpha
+
+Status: **quaternion decoder correction source ready / pending owner local build + preflight**.
+
+v0.7.39:
+- resolves/invokes the track's real `EvaluateQuaternion(int)` path;
+- has no raw-vector quaternion fallback;
+- fails the temporal probe if that evaluator is unavailable;
+- emits fingerprint format v2;
+- logs the evaluator runtime type/path;
+- preserves all prior discovery/static evidence;
+- keeps ReadyForRsc7Bake blocked.
+
+Build ZIP SHA-256:
+`925ffd802b0ac1c89968cdbf87e481c080afc7e27ac32376952c881490c87ea4`
+
+Patch SHA-256:
+`cdcf2931190da249bc50cc8dbb60342ca5432f63f261451780a4af2bb7d8b4dd`
+
+Next owner action: build/run v0.7.39 once and return the preflight log plus the new temporal fingerprint JSON.
+
+Checkpoints:
+- `docs/checkpoints/V0.7.38_PREFLIGHT_RESULT.md`
+- `docs/checkpoints/V0.7.39_SOURCE_CHECKPOINT.md`
+
+
+## v0.7.39 real preflight / current v0.7.40 source
+
+Real v0.7.39 Golden Deer preflight completed with WEIGHT PREFLIGHT SUCCESS, but the temporal diagnostic failed safely because the owner's CodeX RSC8 `Rsc8AnimTrack` has no `EvaluateQuaternion(int)` method.
+
+This invalidates only the attempted v0.7.39 decoder path; prior canonical gait/static/RedM evidence is unchanged.
+
+Current source is **v0.7.40-alpha**:
+- StaticQuaternion rows use their unit EvaluateVector payload;
+- CachedQuaternion1 rows reconstruct omitted W using the positive-W hemisphere formula;
+- unknown non-unit rotation channel forms fail closed;
+- the +W decoder remains a hypothesis until the 46 direct anchors calibrate;
+- no alternate mapping is promoted;
+- ReadyForRsc7Bake stays NO.
+
+ZIP SHA-256:
+`822b9d58064e9cd0814108f51dc8888683c7548c083571c46a8d56fb3cb0b942`
+
+Patch SHA-256:
+`73ac67a521f93e6e8576dd7af1cb6db1cf1125b96046261e2bc83085557fa7fc`
+
+Next owner action: build/run v0.7.40 once and return the preflight log plus the new temporal fingerprint v3 JSON.
+
+
+## v0.7.40 real preflight / current v0.7.41 source
+
+Real v0.7.40 Golden Deer preflight completed with WEIGHT PREFLIGHT SUCCESS.
+
+The temporal decoder reached CachedQuaternion1 but failed safely at one sample:
+`track 54 XYZ norm^2=1.0002022681576432`.
+
+The prior v0.7.38 artifact shows this exact boundary as the only raw rotation track slightly above unit norm, consistent with quantization drift.
+
+Current source is **v0.7.41-alpha**:
+- CachedQuaternion1 norm^2 <= 1: normal +W reconstruction;
+- tiny 1..1.001 overshoot: project XYZ to unit boundary / W=0;
+- >1.001: fail closed;
+- clamp count + max XYZ norm^2 recorded;
+- fingerprint format v4;
+- +W is still only a hypothesis;
+- 46 anchors remain the calibration gate;
+- no alternate mapping promoted;
+- ReadyForRsc7Bake stays NO.
+
+ZIP SHA-256:
+`a333a399ae1ebb6b481e550199f450fa80fe87cc47e58ea098316ff35645bd03`
+
+Patch SHA-256:
+`22fb45c97a31a61b938e0f8f36edf6c5ae666bd563933d136f5d4c43a1b4348c`
+
+Next owner action: build/run v0.7.41 and return the preflight log + temporal fingerprint v4 JSON.
+
+
+## v0.7.41 real result / current v0.7.42 source
+
+Real v0.7.41 Golden Deer preflight:
+- WEIGHT PREFLIGHT SUCCESS;
+- temporalRotation=YES;
+- 7 canonical animations;
+- 396 rotation tracks;
+- 150 unique IDs;
+- 46 direct anchors / 104 alternates;
+- 120,138/120,138 valid and unit-like quaternion samples;
+- 23 tiny CachedQuaternion1 quantization clamps;
+- max XYZ norm^2=1.0002022681576432.
+
+New structural finding from the v4 artifact:
+- all 104 alternate rotation rows are static in both full-body canter and trot streams;
+- 37/46 direct anchors move and 9/46 are static.
+
+Therefore temporal motion is not the direct resolver for the 104 alternate IDs.
+
+Current source is **v0.7.42-alpha — static rotation bind-pose evidence probe**.
+
+It calibrates decoded static animation quaternions against seed SkeletonIR local-rest rotations using known static direct anchors, then emits a diagnostic 104x104 rotation-only assignment plus top-5 candidates.
+
+No mapping is promoted.
+ReadyForRsc7Bake remains NO.
+
+ZIP SHA-256:
+`881b4c70deb31e45644022cd3df351e4b9a96b8a79e5f824cf6d407d3894c5d8`
+
+Patch SHA-256:
+`c06eb572c48d0ed8d0cfbdd8681a8c8a0ec0bb084581ca972d95c366e7e40b67`
+
+Next owner action:
+build/run v0.7.42 once and return:
+- preflight log;
+- `*.rsc8-animation-static-rotation-bind-probe.json`.
+
+
+## v0.7.42 real result / current v0.7.43 source
+
+Real v0.7.42 Golden Deer preflight:
+- WEIGHT PREFLIGHT SUCCESS;
+- static rotation rows=113;
+- direct static anchors=9;
+- anchor top-1=3/9;
+- anchor top-3=9/9;
+- median direct-anchor error=0.0112929 deg;
+- max direct-anchor error=3.0344 deg;
+- static alternates=104/104;
+- rotation-only assigned=104;
+- rotation-only assigned-nearest=10;
+- rotation ambiguity=54 rows;
+- missing static alternate IDs=0;
+- one alternate lacks paired position: 0xF9A0.
+
+The 103 rows shared with the v0.7.37 position report show only 2/103 agreement between the independent Hungarian assignments and only 5/103 agreement between per-row independent nearest candidates. This confirms the two signals are independent rather than redundant.
+
+Current source is **v0.7.43-alpha — combined static transform rank-fusion probe**.
+
+It:
+- calibrates position/rotation fusion weight only on known direct anchors with both modalities;
+- competition-rank normalizes both modalities;
+- solves a 104x104 one-to-one assignment;
+- reports strict diagnostic high-confidence rows;
+- uses rotation-only for 0xF9A0;
+- does not apply hierarchy as a hard cost yet;
+- promotes no mapping;
+- keeps ReadyForRsc7Bake=NO.
+
+ZIP SHA-256:
+`8195cccd358e03ec61830ae5a13c41e25118b918db47ba69befc8361c5dd289d`
+
+Patch SHA-256:
+`645d52704dc6e85b7e84fd909b5de4da8f187bdbdbcbfc41dfa27b33e88e65fe`
+
+Next owner action:
+build/run v0.7.43 once and return:
+- preflight log;
+- `*.rsc8-animation-combined-static-transform-probe.json`.
+
+
+## v0.7.43 owner build failure / current v0.7.44
+
+Owner's real v0.7.43 build failed before runtime with:
+- CS0128 duplicate local function `PositionDistance`;
+- CS1503 Vector4 could not convert to BoneIR at the pairwise static-position call.
+
+Root cause was a compile-only helper-name collision:
+- existing `PositionDistance(Vector4, BoneIR)`;
+- new `PositionDistance(Vector4, Vector4)`.
+
+Current source is **v0.7.44-alpha compile hotfix**:
+- renames only the Vector4/Vector4 helper to `VectorPositionDistance`;
+- updates its one call site;
+- combined static position+rotation rank-fusion logic is unchanged;
+- production bake remains blocked.
+
+ZIP SHA-256:
+`ba15f7ced6eca2efa7eb6826f2ed8501999a9b02e6196d79c0a8a734c689ac81`
+
+Patch SHA-256:
+`90c64ee491b924a870a05333844d3e5d8e98cc936bcd823e1094753b3d1d3ded`
+
+Next owner action: build v0.7.44. If build succeeds, run the same Golden Deer preflight and return the combined-static-transform JSON.
+
+
+## v0.7.44 real result / current v0.7.45 compact output
+
+v0.7.44 real preflight succeeded. Combined static transform:
+- anchors 4/6 top-1, 6/6 top-3;
+- position/rotation weights 0.5/0.5;
+- 104/104 alternates assigned;
+- only 7 assigned to each row's independent best;
+- 68 ambiguous;
+- highConfidence=0.
+
+Therefore no mapping is promoted and production bake remains blocked.
+
+Owner reported research artifact count growing too large.
+
+Current source is **v0.7.45-alpha compact research output**:
+- solver logic unchanged from v0.7.44;
+- diagnostic JSON/TXT/CS files are zipped into one `*.research-bundle.zip`;
+- bundle overwrites on each run;
+- loose diagnostics are deleted by default;
+- main preflight JSON + YDR candidates remain outside;
+- `CTB_KEEP_LOOSE_DIAGNOSTICS=1` keeps loose copies when explicitly needed;
+- downloadable build package omits historical HOTFIX-note clutter.
+
+ZIP SHA-256: `45db0d3d83726058fcd656c193ff447dcd085eb6a046872d5f98bf646e602d79`
+Patch SHA-256: `76a557d84b6e2d9d4e228bd9f956160c311fdee1f713898e02f10804ee710640`
+
+Next owner action: build v0.7.45 and confirm COMPACT OUTPUT appears after the preflight.

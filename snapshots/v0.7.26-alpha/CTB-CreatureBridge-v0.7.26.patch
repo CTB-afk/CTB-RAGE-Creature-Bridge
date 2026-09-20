@@ -1,0 +1,300 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index 27b60c2..d7435b9 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.25
++title CTB Creature Bridge - CodeX Engine Builder v0.7.26
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.25
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.26
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index 6de6dee..ebf3e1d 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -394,18 +394,27 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                         report.SelectedCandidate?.SourcePath,
+                         StringComparison.OrdinalIgnoreCase));
+ 
++            var gaitMegaAuthoritative = report.AuthoritativeGaitMegaAuthoritative;
++
+             report.ReadyForRsc7Bake =
+-                report.LocomotionCandidateReady &&
+-                (clipDictionaryAuthoritative || movementClipSetAuthoritative || taskLocoAuthoritative);
++                gaitMegaAuthoritative ||
++                (report.LocomotionCandidateReady &&
++                 (clipDictionaryAuthoritative || movementClipSetAuthoritative || taskLocoAuthoritative));
+ 
+             if (!report.ExactYcdReference)
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.24 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.26 therefore treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+-            if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
++            if (gaitMegaAuthoritative)
++            {
++                log?.Invoke(
++                    "[RDR-ANIM] AUTHORITATIVE GAIT MAPPING PROVEN: the complete normal-deer mega-container mapping " +
++                    "and canonical animation decode set passed; the RSC7 bake input gate is OPEN.");
++            }
++            else if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] LOCOMOTION CANDIDATE: decoder passed on a creature locomotion candidate, " +
+@@ -415,6 +424,8 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             Directory.CreateDirectory(
+                 Path.GetDirectoryName(report.OutputPath) ?? ".");
+ 
++            WriteAuthoritativeGaitRsc7BakeManifest(report, log);
++
+             // Do not serialize runtime Rsc8Anim references.
+             foreach (var e in report.AnimationEntries)
+                 e.RuntimeAnimation = null;
+@@ -431,7 +442,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"targetMatch={(report.SelectedCandidate?.TargetAnimalMatch == true ? "YES" : "NO")}, " +
+                 $"decodeProbe={(report.EvaluationProbeSuccess ? "YES" : "NO")}, " +
+                 $"locomotionCandidate={(report.LocomotionCandidateReady ? "YES" : "NO")}, " +
+-                $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}");
++                $"gaitMegaAuthoritative={(report.AuthoritativeGaitMegaAuthoritative ? "YES" : "NO")}, " +
++                $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
++                $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+ 
+             return report;
+@@ -5587,6 +5600,174 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++        private static void WriteAuthoritativeGaitRsc7BakeManifest(
++            Rdr2AnimationDiscoveryReport report,
++            Action<string> log)
++        {
++            if (report == null ||
++                !report.ReadyForRsc7Bake ||
++                !report.AuthoritativeGaitMegaAuthoritative)
++                return;
++
++            try
++            {
++                var manifestPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(manifestPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                manifestPath = manifestPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? manifestPath.Substring(0, manifestPath.Length - animationsSuffix.Length) + ".rsc7-bake-manifest.json"
++                    : manifestPath + ".rsc7-bake-manifest.json";
++
++                var mappings = new List<object>();
++                var uniqueAnimations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++                var animationReferences = 0;
++                var resolvedReferences = 0;
++
++                foreach (var map in report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .OrderBy(x => x.DictionaryHash))
++                {
++                    var animations = new List<object>();
++                    var refs = map.AnimationHashes?
++                        .Where(x => !string.IsNullOrWhiteSpace(x))
++                        .Distinct(StringComparer.OrdinalIgnoreCase)
++                        .ToList() ?? new List<string>();
++
++                    foreach (var hash in refs)
++                    {
++                        animationReferences++;
++                        var normalized = AnimLeaf(hash);
++                        var entry = report.AnimationEntries
++                            .Where(x => x != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(
++                                    x.SourcePath,
++                                    StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(
++                                    AnimLeaf(x.Name),
++                                    normalized,
++                                    StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.MatchedSkeletonTags)
++                            .ThenBy(x => x.MissingSkeletonTags)
++                            .ThenByDescending(x => x.Tracks)
++                            .FirstOrDefault();
++
++                        if (entry == null)
++                        {
++                            animations.Add(new
++                            {
++                                Reference = hash,
++                                Resolved = false,
++                            });
++                            continue;
++                        }
++
++                        resolvedReferences++;
++                        uniqueAnimations.Add(entry.Name ?? hash);
++                        animations.Add(new
++                        {
++                            Reference = hash,
++                            Resolved = true,
++                            Name = entry.Name,
++                            entry.DictionaryName,
++                            entry.SourcePath,
++                            entry.FrameCount,
++                            entry.Duration,
++                            entry.Tracks,
++                            entry.UniqueBoneIds,
++                            entry.MatchedSkeletonTags,
++                            entry.MissingSkeletonTags,
++                            entry.RootPositionTracks,
++                            entry.RootRotationTracks,
++                            entry.IncrementalFloatChannels,
++                            entry.Flags,
++                            entry.Signature,
++                        });
++                    }
++
++                    mappings.Add(new
++                    {
++                        map.DictionaryName,
++                        DictionaryHash = FormatHash(map.DictionaryHash),
++                        map.GaitLabels,
++                        map.ClipName,
++                        ClipNameHash = FormatHash(map.ClipNameHash),
++                        map.ClipType,
++                        AnimationReferences = refs,
++                        Animations = animations,
++                    });
++                }
++
++                var complete =
++                    mappings.Count == report.AuthoritativeGaitMegaCanonicalMappings.Count &&
++                    mappings.Count == 5 &&
++                    animationReferences == report.AuthoritativeGaitMegaCanonicalAnimationReferences &&
++                    resolvedReferences == animationReferences &&
++                    uniqueAnimations.Count == report.AuthoritativeGaitMegaUniqueCanonicalAnimations;
++
++                report.Rsc7BakeManifestPath = manifestPath;
++                report.Rsc7BakeManifestMappings = mappings.Count;
++                report.Rsc7BakeManifestAnimationReferences = animationReferences;
++                report.Rsc7BakeManifestResolvedAnimationReferences = resolvedReferences;
++                report.Rsc7BakeManifestUniqueAnimations = uniqueAnimations.Count;
++                report.Rsc7BakeManifestError = complete
++                    ? null
++                    : "Authoritative gait bake-manifest reconstruction did not match the verified mega-container proof.";
++
++                if (!complete)
++                {
++                    report.Rsc7BakeManifestWritten = false;
++                    log?.Invoke(
++                        $"[RDR-ANIM] RSC7 BAKE MANIFEST BLOCKED: mappings={mappings.Count:N0}/5, " +
++                        $"refs={resolvedReferences:N0}/{animationReferences:N0}, " +
++                        $"uniqueAnimations={uniqueAnimations.Count:N0}/{report.AuthoritativeGaitMegaUniqueCanonicalAnimations:N0}");
++                    return;
++                }
++
++                var manifest = new
++                {
++                    Format = "CTB-RSC7-GAIT-BAKE-MANIFEST-v1",
++                    report.PedName,
++                    report.SourceSkeletonBones,
++                    ReadyForRsc7Bake = true,
++                    AuthoritativeGaitMega = new
++                    {
++                        FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
++                        report.AuthoritativeGaitMegaDictionaryName,
++                        Paths = report.AuthoritativeGaitMegaPaths,
++                        CanonicalMappings = report.AuthoritativeGaitMegaCanonicalMappings.Count,
++                        AnimationReferences = report.AuthoritativeGaitMegaCanonicalAnimationReferences,
++                        UniqueAnimations = report.AuthoritativeGaitMegaUniqueCanonicalAnimations,
++                        DecodePassed = report.AuthoritativeGaitMegaDecodePassed,
++                        DecodeTotal = report.AuthoritativeGaitMegaDecodeAnimations,
++                        FiniteSamples = report.AuthoritativeGaitMegaDecodeFiniteSamples,
++                        TotalSamples = report.AuthoritativeGaitMegaDecodeSamples,
++                    },
++                    Mappings = mappings,
++                };
++
++                File.WriteAllText(
++                    manifestPath,
++                    JsonSerializer.Serialize(
++                        manifest,
++                        new JsonSerializerOptions { WriteIndented = true }));
++
++                report.Rsc7BakeManifestWritten = true;
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC7 BAKE MANIFEST READY: path={manifestPath}, " +
++                    $"mappings={mappings.Count:N0}/5, refs={resolvedReferences:N0}/{animationReferences:N0}, " +
++                    $"uniqueAnimations={uniqueAnimations.Count:N0}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc7BakeManifestWritten = false;
++                report.Rsc7BakeManifestError = ex.Message;
++                log?.Invoke($"[RDR-ANIM] RSC7 BAKE MANIFEST ERROR: {ex.Message}");
++            }
++        }
++
++
+         private static void ProbeAuthoritativeMotionSetDictionaries(
+             Rpf8FileManager manager,
+             HashSet<ushort> skeletonTags,
+@@ -8006,6 +8187,13 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public bool DecoderReady { get; set; }
+         public bool LocomotionCandidateReady { get; set; }
+         public bool ReadyForRsc7Bake { get; set; }
++        public string Rsc7BakeManifestPath { get; set; }
++        public bool Rsc7BakeManifestWritten { get; set; }
++        public int Rsc7BakeManifestMappings { get; set; }
++        public int Rsc7BakeManifestAnimationReferences { get; set; }
++        public int Rsc7BakeManifestResolvedAnimationReferences { get; set; }
++        public int Rsc7BakeManifestUniqueAnimations { get; set; }
++        public string Rsc7BakeManifestError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/CTB-CreatureBridge-EngineBuild-v0.7.26-alpha/HOTFIX_v0.7.26_RSC7_BAKE_GATE_MANIFEST.txt b/HOTFIX_v0.7.26_RSC7_BAKE_GATE_MANIFEST.txt
+new file mode 100644
+index 0000000..fe9c8a2
+--- /dev/null
++++ b/HOTFIX_v0.7.26_RSC7_BAKE_GATE_MANIFEST.txt
+@@ -0,0 +1,9 @@
++CTB Creature Bridge v0.7.26-alpha
++
++- Follows the verified v0.7.25 authoritative gait mega-container proof.
++- Opens ReadyForRsc7Bake only when AuthoritativeGaitMegaAuthoritative is true (or an older exact authoritative path proves the legacy gate).
++- Writes a deterministic .rsc7-bake-manifest.json from the five canonical normal-deer gait mappings.
++- Manifest records the authoritative mega resource identity, 5 gait mappings, 10 animation references, 7 unique animations, and resolved animation metadata.
++- Does NOT encode/write a production RSC7 YCD yet. The manifest is the frozen, reviewable input contract for the first encoder checkpoint.
++- Fixes the stale v0.7.24 status text in the animation discovery log.
++- No geometry, RDR-FULL skeleton, skin-weight, material, physics, or behavior changes.
+diff --git a/README.txt b/README.txt
+index 143108b..b7e402a 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.25-alpha
++CTB Creature Bridge Engine Build Kit v0.7.26-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -64,3 +64,6 @@ v0.7.20-alpha follows the verified v0.7.19 Golden Deer preflight. v0.7.19 scanne
+ v0.7.22-alpha follows the verified v0.7.20 Golden Deer preflight. v0.7.20 proved that the normal-deer gait ClipSets are authoritative and that eight idle/variation ClipSets resolve directly to exact YCDs. The two high-signal locomotion gaits remain unresolved at the primary dictionary edge: trot ClipSet 0x1244E7BC -> creatures_mammal@deer@normal@trot_slow with FallbackId 0x0978B445, and canter ClipSet 0x2257611B -> creatures_mammal@deer@normal@canter_slow with FallbackId 0xCBC5944A. v0.7.22 follows those explicit fwClipSet FallbackId edges recursively (up to four hops), resolves exact fallback CLIP_SETS entries, extracts their DictionaryIds/Groups.DictId, resolves exact YCDs when present, and hydrates fallback animation graphs for evidence. Fallback YCD evidence does not promote the primary gait source and does not change ReadyForRsc7Bake.
+ 
+ v0.7.25-alpha follows the verified v0.7.24 Golden Deer preflight. v0.7.24 completed a full 36,296-YCD scan and found that all five unresolved normal-deer gait fwClipSet DictionaryIds are real Rsc8Clip.DictHash values inside the logical mega dictionary mega_gen@creatures_mammal@deer@normal@2 (file hash 0x3824D005), with two exact idle motion-name matches across equivalent base/DLC copies. v0.7.25 converts that discovery into a conservative authoritative mapping proof: it deduplicates equivalent mega-container copies by resource identity, requires all five gait dictionaries in one resource, chooses canonical idle.clip/move.clip entries, resolves every clip AnimationHash back to hydrated animations from the same resource, and runs finite decode smoke probes on every canonical animation reference. ReadyForRsc7Bake remains intentionally unchanged until this proof is locally verified.
++
++
++v0.7.26-alpha follows the verified v0.7.25 Golden Deer preflight. v0.7.25 proved one unique complete normal-deer gait mega resource with canonicalMappings=5/5, animationRefs=10/10, uniqueAnimations=7, decode=10/10, finite=447/447, authoritative=YES and errors=0. This satisfies the project rule that ReadyForRsc7Bake must remain blocked until an actual authoritative animation mapping is proven. v0.7.26 therefore opens the bake-input gate when AuthoritativeGaitMegaAuthoritative is true and emits a deterministic RSC7 gait bake manifest containing the exact resource identity, five canonical clip mappings and seven resolved animations. It deliberately does not write a production RSC7 YCD yet; the manifest is the frozen input contract for the encoder checkpoint.
+diff --git a/VERSION.txt b/VERSION.txt
+index 02ffc55..303042f 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.25-alpha
++v0.7.26-alpha

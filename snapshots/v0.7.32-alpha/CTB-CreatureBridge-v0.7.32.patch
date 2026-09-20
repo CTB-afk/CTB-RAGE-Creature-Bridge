@@ -1,0 +1,660 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index 1a06207..c5a58a2 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.31
++title CTB Creature Bridge - CodeX Engine Builder v0.7.32
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.31
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.32
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index 7a913d8..6bf8a4a 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -315,6 +315,9 @@ internal static class Program
+                                                 $"mappingNamespace={(animReport.Rsc8MappingNamespaceProbeWritten ? "YES" : "NO")}; " +
+                                                 $"rotationIds={animReport.Rsc8MappingNamespaceRotationIds:N0}; " +
+                                                 $"mappingStructHits={animReport.Rsc8MappingNamespaceUnresolvedValueHits:N0}; " +
++                                                $"mappingStructure={(animReport.Rsc8MappingStructureProbeWritten ? "YES" : "NO")}; " +
++                                                $"permutations={animReport.Rsc8MappingStructurePermutationCandidates:N0}; " +
++                                                $"bestAnchors={animReport.Rsc8MappingStructureBestAnchorMatches:N0}/{animReport.Rsc8MappingStructureAnchorTotal:N0}; " +
+                                                 "production RSC7 bake stays blocked.");
+                                         }
+                                         else if (animReport.LocomotionCandidateReady)
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index 940fd53..f701f60 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -440,6 +440,15 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 seedRuntimeSkeleton,
+                 log);
+ 
++            // v0.7.32: direct ID-value scans were negative, so inspect the concrete
++            // MappingBlock/BoneTags representation for index/permutation vectors.
++            // Candidate permutations are anchor-scored only; no guessed map is promoted.
++            WriteRsc8MappingStructurePermutationProbe(
++                report,
++                sourceSkeleton,
++                seedRuntimeSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -453,7 +462,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.31 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
++                    "v0.7.32 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+             if (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative)
+@@ -509,6 +518,10 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"mappingNamespace={(report.Rsc8MappingNamespaceProbeWritten ? "YES" : "NO")}, " +
+                 $"rotationNamespace={report.Rsc8MappingNamespaceRotationIds:N0}, " +
+                 $"mappingBlockHits={report.Rsc8MappingNamespaceUnresolvedValueHits:N0}, " +
++                $"mappingStructure={(report.Rsc8MappingStructureProbeWritten ? "YES" : "NO")}, " +
++                $"mappingVectors={report.Rsc8MappingStructureIntegralVectors:N0}, " +
++                $"permutationCandidates={report.Rsc8MappingStructurePermutationCandidates:N0}, " +
++                $"bestAnchorMatches={report.Rsc8MappingStructureBestAnchorMatches:N0}/{report.Rsc8MappingStructureAnchorTotal:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -7156,6 +7169,507 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++
++        private static void WriteRsc8MappingStructurePermutationProbe(
++            Rdr2AnimationDiscoveryReport report,
++            SkeletonIR sourceSkeleton,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Action<string> log)
++        {
++            if (report == null ||
++                sourceSkeleton == null ||
++                seedRuntimeSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten ||
++                report.Rsc8MappingNamespaceRotationIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var probePath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-mapping-structure-probe.json"
++                    : outputPath + ".rsc8-mapping-structure-probe.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation?.BoneIds.Items?.Length ?? 0)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++
++                var bodyIds = bodyEntry?.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++                var rotationRows = bodyIds
++                    .Select((x, i) => new { Item = x, TrackIndex = i })
++                    .Where(x => x.Item.TypeId == 1 && x.Item.TrackId == 1)
++                    .ToList();
++                var rotationOrder = rotationRows.Select(x => x.Item.BoneId).ToList();
++                var rotationSet = rotationOrder.ToHashSet();
++
++                var seedBones = (seedRuntimeSkeleton.Bones ?? Array.Empty<Bone>())
++                    .OfType<Rsc8SkeletonBone>()
++                    .OrderBy(x => x.Index)
++                    .ToList();
++                var seedMap = seedRuntimeSkeleton.BonesMap ?? new Dictionary<ushort, Rsc8SkeletonBone>();
++                var seedTagSet = seedMap.Keys.ToHashSet();
++                var anchorIds = rotationOrder
++                    .Where(x => seedTagSet.Contains(x))
++                    .Distinct()
++                    .ToHashSet();
++
++                object ReadMember(object value, string name)
++                {
++                    if (value == null) return null;
++                    var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
++                    var type = value.GetType();
++                    try
++                    {
++                        var property = type.GetProperty(name, flags);
++                        if (property != null && property.CanRead && property.GetIndexParameters().Length == 0)
++                            return property.GetValue(value);
++                    }
++                    catch { }
++                    try
++                    {
++                        var field = type.GetField(name, flags);
++                        if (field != null)
++                            return field.GetValue(value);
++                    }
++                    catch { }
++                    return null;
++                }
++
++                bool TryLong(object value, out long result)
++                {
++                    result = 0;
++                    if (value == null) return false;
++                    try
++                    {
++                        switch (value)
++                        {
++                            case byte v: result = v; return true;
++                            case sbyte v: result = v; return true;
++                            case short v: result = v; return true;
++                            case ushort v: result = v; return true;
++                            case int v: result = v; return true;
++                            case uint v: result = v; return true;
++                            case long v: result = v; return true;
++                            case ulong v when v <= long.MaxValue: result = (long)v; return true;
++                        }
++                        if (value.GetType().IsEnum)
++                        {
++                            result = Convert.ToInt64(value, CultureInfo.InvariantCulture);
++                            return true;
++                        }
++                    }
++                    catch { }
++                    return false;
++                }
++
++                bool IsSimple(Type type)
++                {
++                    if (type == null) return true;
++                    type = Nullable.GetUnderlyingType(type) ?? type;
++                    return type.IsPrimitive || type.IsEnum || type == typeof(string) ||
++                           type == typeof(decimal) || type == typeof(DateTime) ||
++                           type == typeof(Guid) || type == typeof(IntPtr) || type == typeof(UIntPtr);
++                }
++
++                string ValueText(object value)
++                {
++                    if (value == null) return "null";
++                    if (TryLong(value, out var scalar))
++                        return scalar >= 0 && scalar <= ushort.MaxValue
++                            ? $"0x{scalar:X4} ({scalar})"
++                            : scalar.ToString(CultureInfo.InvariantCulture);
++                    if (value is string text) return text;
++                    if (value is Array array) return $"{value.GetType().FullName} Length={array.Length}";
++                    return value.ToString();
++                }
++
++                List<object> Inventory(object value)
++                {
++                    var result = new List<object>();
++                    if (value == null) return result;
++                    var type = value.GetType();
++                    var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
++                    foreach (var property in type.GetProperties(flags).OrderBy(x => x.Name, StringComparer.Ordinal))
++                    {
++                        if (!property.CanRead || property.GetIndexParameters().Length != 0) continue;
++                        object child = null;
++                        try { child = property.GetValue(value); } catch { }
++                        result.Add(new { Kind = "property", property.Name, Type = property.PropertyType.FullName, Value = ValueText(child) });
++                    }
++                    foreach (var field in type.GetFields(flags).OrderBy(x => x.Name, StringComparer.Ordinal))
++                    {
++                        object child = null;
++                        try { child = field.GetValue(value); } catch { }
++                        result.Add(new { Kind = "field", field.Name, Type = field.FieldType.FullName, Value = ValueText(child) });
++                    }
++                    return result;
++                }
++
++                var primitiveVectors = new List<(string Path, string ElementType, long[] Values)>();
++                var vectorKeys = new HashSet<string>(StringComparer.Ordinal);
++                var scalarRows = new List<object>();
++                var visited = new HashSet<object>(ReferenceObjectComparer.Instance);
++                var nodesVisited = 0;
++                var reflectionErrors = 0;
++
++                void CaptureArray(Array array, string path)
++                {
++                    if (array == null || array.Length == 0 || array.Length > 16384) return;
++                    var values = new long[array.Length];
++                    for (var i = 0; i < array.Length; i++)
++                    {
++                        if (!TryLong(array.GetValue(i), out values[i]))
++                            return;
++                    }
++                    var elementType = array.GetType().GetElementType()?.FullName ?? "unknown";
++                    var key = path + "|" + elementType + "|" + array.Length;
++                    if (vectorKeys.Add(key))
++                        primitiveVectors.Add((path, elementType, values));
++                }
++
++                void Walk(object value, string path, int depth)
++                {
++                    if (value == null || depth > 12 || nodesVisited >= 150000) return;
++                    nodesVisited++;
++
++                    if (TryLong(value, out var scalar))
++                    {
++                        if (scalarRows.Count < 12000)
++                            scalarRows.Add(new { Path = path, Type = value.GetType().FullName, Value = scalar, Hex16 = scalar >= 0 && scalar <= ushort.MaxValue ? $"0x{scalar:X4}" : null });
++                        return;
++                    }
++                    if (value is string) return;
++                    if (value is Array array)
++                    {
++                        CaptureArray(array, path);
++                        if (array.Length <= 1024 && !(array.GetType().GetElementType()?.IsPrimitive ?? false))
++                        {
++                            for (var i = 0; i < array.Length && nodesVisited < 150000; i++)
++                                Walk(array.GetValue(i), path + $"[{i}]", depth + 1);
++                        }
++                        return;
++                    }
++
++                    var type = value.GetType();
++                    if (IsSimple(type)) return;
++                    if (!type.IsValueType && !visited.Add(value)) return;
++
++                    if (value is IDictionary dictionary)
++                    {
++                        var i = 0;
++                        foreach (DictionaryEntry pair in dictionary)
++                        {
++                            if (i >= 4096 || nodesVisited >= 150000) break;
++                            Walk(pair.Key, path + $".key[{i}]", depth + 1);
++                            Walk(pair.Value, path + $".value[{i}]", depth + 1);
++                            i++;
++                        }
++                        return;
++                    }
++
++                    if (value is IEnumerable enumerable && value is not string)
++                    {
++                        var i = 0;
++                        foreach (var child in enumerable)
++                        {
++                            if (i >= 8192 || nodesVisited >= 150000) break;
++                            Walk(child, path + $"[{i}]", depth + 1);
++                            i++;
++                        }
++                        return;
++                    }
++
++                    var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
++                    foreach (var property in type.GetProperties(flags))
++                    {
++                        if (!property.CanRead || property.GetIndexParameters().Length != 0) continue;
++                        try { Walk(property.GetValue(value), path + "." + property.Name, depth + 1); }
++                        catch { reflectionErrors++; }
++                    }
++                    foreach (var field in type.GetFields(flags))
++                    {
++                        try { Walk(field.GetValue(value), path + "." + field.Name, depth + 1); }
++                        catch { reflectionErrors++; }
++                    }
++                }
++
++                var mappingPtr = (object)seedRuntimeSkeleton.MappingBlock;
++                var mappingItem = ReadMember(mappingPtr, "Item");
++                var boneTagsRoot = (object)seedRuntimeSkeleton.BoneTags;
++                var boneTagsItems = ReadMember(boneTagsRoot, "Items") as Array;
++
++                Walk(mappingItem, "seed.mappingBlock.item", 0);
++                Walk(boneTagsItems, "seed.boneTags.items", 0);
++
++                var vectorReports = new List<object>();
++                var permutationCandidates = new List<object>();
++                var bestAnchorMatches = 0;
++                string bestCandidate = null;
++
++                void ScorePermutation(string path, string elementType, long[] values, int windowStart, string direction)
++                {
++                    var count = rotationOrder.Count;
++                    if (count <= 0 || values == null || windowStart < 0 || windowStart + count > values.Length) return;
++                    var window = values.Skip(windowStart).Take(count).ToArray();
++                    if (window.Any(x => x < 0 || x >= count)) return;
++                    if (window.Distinct().Count() != count) return;
++
++                    int[] seedIndexForRotation;
++                    if (direction == "rotation-slot->seed-index")
++                    {
++                        seedIndexForRotation = window.Select(x => (int)x).ToArray();
++                    }
++                    else
++                    {
++                        seedIndexForRotation = Enumerable.Repeat(-1, count).ToArray();
++                        for (var seedIndex = 0; seedIndex < count; seedIndex++)
++                        {
++                            var rotationSlot = (int)window[seedIndex];
++                            if (rotationSlot >= 0 && rotationSlot < count)
++                                seedIndexForRotation[rotationSlot] = seedIndex;
++                        }
++                        if (seedIndexForRotation.Any(x => x < 0)) return;
++                    }
++
++                    var anchorMatches = 0;
++                    var anchorMismatches = new List<object>();
++                    for (var i = 0; i < count; i++)
++                    {
++                        var rotationId = rotationOrder[i];
++                        if (!anchorIds.Contains(rotationId)) continue;
++                        var seedIndex = seedIndexForRotation[i];
++                        var seedBone = seedIndex >= 0 && seedIndex < seedBones.Count ? seedBones[seedIndex] : null;
++                        if (seedBone != null && seedBone.Tag == rotationId)
++                            anchorMatches++;
++                        else if (anchorMismatches.Count < 24)
++                            anchorMismatches.Add(new
++                            {
++                                RotationSlot = i,
++                                RotationId = $"0x{rotationId:X4}",
++                                CandidateSeedIndex = seedIndex,
++                                CandidateSeedTag = seedBone != null ? $"0x{seedBone.Tag:X4}" : null,
++                                CandidateSeedName = seedBone?.Name,
++                            });
++                    }
++
++                    if (anchorMatches > bestAnchorMatches)
++                    {
++                        bestAnchorMatches = anchorMatches;
++                        bestCandidate = $"{path}[{windowStart}..{windowStart + count - 1}] {direction}";
++                    }
++
++                    permutationCandidates.Add(new
++                    {
++                        Path = path,
++                        ElementType = elementType,
++                        WindowStart = windowStart,
++                        WindowLength = count,
++                        Direction = direction,
++                        AnchorMatches = anchorMatches,
++                        AnchorTotal = anchorIds.Count,
++                        PerfectAnchorMatch = anchorMatches == anchorIds.Count,
++                        AnchorMismatches = anchorMismatches,
++                        SeedIndexForRotationSample = seedIndexForRotation.Take(48).ToList(),
++                    });
++                }
++
++                foreach (var vector in primitiveVectors.OrderBy(x => x.Path, StringComparer.Ordinal))
++                {
++                    var values = vector.Values;
++                    var min = values.Length > 0 ? values.Min() : 0;
++                    var max = values.Length > 0 ? values.Max() : 0;
++                    var distinct = values.Distinct().Count();
++                    vectorReports.Add(new
++                    {
++                        vector.Path,
++                        vector.ElementType,
++                        Count = values.Length,
++                        Min = min,
++                        Max = max,
++                        Distinct = distinct,
++                        FullValues = values.Length <= 256 ? values.ToList() : null,
++                        Sample = values.Take(64).ToList(),
++                    });
++
++                    var count = rotationOrder.Count;
++                    if (count <= 0 || values.Length < count || values.Length > 1024) continue;
++                    for (var start = 0; start + count <= values.Length; start++)
++                    {
++                        var window = values.Skip(start).Take(count).ToArray();
++                        if (window.Any(x => x < 0 || x >= count) || window.Distinct().Count() != count)
++                            continue;
++                        ScorePermutation(vector.Path, vector.ElementType, values, start, "rotation-slot->seed-index");
++                        ScorePermutation(vector.Path, vector.ElementType, values, start, "seed-index->rotation-slot");
++                    }
++                }
++
++                var boneTagRows = new List<object>();
++                if (boneTagsItems != null)
++                {
++                    for (var i = 0; i < boneTagsItems.Length; i++)
++                    {
++                        var item = boneTagsItems.GetValue(i);
++                        if (item == null) continue;
++                        var scalars = new List<object>();
++                        var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
++                        var type = item.GetType();
++                        foreach (var property in type.GetProperties(flags).OrderBy(x => x.Name, StringComparer.Ordinal))
++                        {
++                            if (!property.CanRead || property.GetIndexParameters().Length != 0) continue;
++                            try
++                            {
++                                var value = property.GetValue(item);
++                                if (TryLong(value, out var v))
++                                    scalars.Add(new { Kind = "property", property.Name, Type = property.PropertyType.FullName, Value = v, Hex16 = v >= 0 && v <= ushort.MaxValue ? $"0x{v:X4}" : null });
++                            }
++                            catch { }
++                        }
++                        foreach (var field in type.GetFields(flags).OrderBy(x => x.Name, StringComparer.Ordinal))
++                        {
++                            try
++                            {
++                                var value = field.GetValue(item);
++                                if (TryLong(value, out var v))
++                                    scalars.Add(new { Kind = "field", field.Name, Type = field.FieldType.FullName, Value = v, Hex16 = v >= 0 && v <= ushort.MaxValue ? $"0x{v:X4}" : null });
++                            }
++                            catch { }
++                        }
++                        boneTagRows.Add(new { ItemIndex = i, Type = type.FullName, Scalars = scalars });
++                    }
++                }
++
++                report.Rsc8MappingStructureProbePath = probePath;
++                report.Rsc8MappingStructureProbeWritten = true;
++                report.Rsc8MappingStructureRotationRows = rotationRows.Count;
++                report.Rsc8MappingStructureSeedBones = seedBones.Count;
++                report.Rsc8MappingStructureAnchorTotal = anchorIds.Count;
++                report.Rsc8MappingStructureIntegralVectors = primitiveVectors.Count;
++                report.Rsc8MappingStructurePermutationCandidates = permutationCandidates.Count;
++                report.Rsc8MappingStructureBestAnchorMatches = bestAnchorMatches;
++                report.Rsc8MappingStructureNodesVisited = nodesVisited;
++                report.Rsc8MappingStructureReflectionErrors = reflectionErrors;
++                report.Rsc8MappingStructureErrors = 0;
++
++                var probe = new
++                {
++                    Format = "CTB-RSC8-MAPPING-STRUCTURE-PROBE-v1",
++                    report.PedName,
++                    CompositeSkeletonBones = sourceSkeleton.Bones.Count,
++                    SeedSkeletonBones = seedBones.Count,
++                    BodyAnimation = bodyEntry?.Name,
++                    BodySignature = bodyEntry != null ? $"0x{bodyEntry.Signature:X8}" : null,
++                    RotationRows = new
++                    {
++                        Count = rotationRows.Count,
++                        UniqueIds = rotationOrder.Distinct().Count(),
++                        AnchorIds = anchorIds.Count,
++                        TrackIndexStart = rotationRows.Count > 0 ? rotationRows.First().TrackIndex : -1,
++                        TrackIndexEnd = rotationRows.Count > 0 ? rotationRows.Last().TrackIndex : -1,
++                        BoneIdsMonotonicAscending = rotationOrder.SequenceEqual(rotationOrder.OrderBy(x => x)),
++                        Rows = rotationRows.Select((x, slot) => new
++                        {
++                            RotationSlot = slot,
++                            x.TrackIndex,
++                            BoneId = $"0x{x.Item.BoneId:X4}",
++                            SharedNativeTagAnchor = anchorIds.Contains(x.Item.BoneId),
++                        }).ToList(),
++                    },
++                    SeedBoneOrder = seedBones.Select(x => new
++                    {
++                        x.Index,
++                        Tag = $"0x{x.Tag:X4}",
++                        x.Name,
++                        x.ParentIndex,
++                    }).ToList(),
++                    MappingBlock = new
++                    {
++                        PointerType = mappingPtr?.GetType().FullName,
++                        ItemType = mappingItem?.GetType().FullName,
++                        PointerInventory = Inventory(mappingPtr),
++                        ItemInventory = Inventory(mappingItem),
++                    },
++                    BoneTags = new
++                    {
++                        RootType = boneTagsRoot?.GetType().FullName,
++                        Count = boneTagsItems?.Length ?? 0,
++                        RootInventory = Inventory(boneTagsRoot),
++                        ItemType = boneTagsItems != null && boneTagsItems.Length > 0 ? boneTagsItems.GetValue(0)?.GetType().FullName : null,
++                        FirstItemInventory = boneTagsItems != null && boneTagsItems.Length > 0 ? Inventory(boneTagsItems.GetValue(0)) : new List<object>(),
++                        Items = boneTagRows,
++                    },
++                    PrimitiveVectors = vectorReports,
++                    PermutationCandidates = permutationCandidates,
++                    BestCandidate = new
++                    {
++                        AnchorMatches = bestAnchorMatches,
++                        AnchorTotal = anchorIds.Count,
++                        Candidate = bestCandidate,
++                        Perfect = anchorIds.Count > 0 && bestAnchorMatches == anchorIds.Count,
++                    },
++                    ScalarRowsSample = scalarRows.Take(2000).ToList(),
++                    NodesVisited = nodesVisited,
++                    ReflectionErrors = reflectionErrors,
++                    Note = "Diagnostic only. Integral vectors/permutations are scored against shared native-tag anchors; even a perfect candidate is not promoted to production mapping in v0.7.32 without independent confirmation.",
++                };
++
++                File.WriteAllText(
++                    probePath,
++                    JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 mapping structure probe: rotationRows={rotationRows.Count:N0}, seedBones={seedBones.Count:N0}, " +
++                    $"anchors={anchorIds.Count:N0}, vectors={primitiveVectors.Count:N0}, permutations={permutationCandidates.Count:N0}, " +
++                    $"bestAnchors={bestAnchorMatches:N0}/{anchorIds.Count:N0}, nodes={nodesVisited:N0}, reflectionErrors={reflectionErrors:N0}, errors=0");
++
++                if (permutationCandidates.Count > 0)
++                {
++                    log?.Invoke(
++                        $"[RDR-ANIM] mapping-permutation-best: anchors={bestAnchorMatches:N0}/{anchorIds.Count:N0}, candidate={bestCandidate ?? "-"}");
++                }
++                else
++                {
++                    log?.Invoke("[RDR-ANIM] mapping-permutation-best: no complete 150-entry index permutation found in MappingBlock/BoneTags primitive vectors.");
++                }
++
++                log?.Invoke($"[RDR-ANIM] RSC8 MAPPING STRUCTURE REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc8MappingStructureProbeWritten = false;
++                report.Rsc8MappingStructureErrors++;
++                report.Rsc8MappingStructureError = ex.Message;
++                log?.Invoke($"[RDR-ANIM] RSC8 MAPPING STRUCTURE ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
+         private static void WriteAuthoritativeGaitRsc7BakeManifest(
+             Rdr2AnimationDiscoveryReport report,
+             Action<string> log)
+@@ -7350,6 +7864,21 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                         report.Rsc8MappingNamespaceErrors,
+                         report.Rsc8MappingNamespaceError,
+                     },
++                    MappingStructureProbe = new
++                    {
++                        report.Rsc8MappingStructureProbePath,
++                        report.Rsc8MappingStructureProbeWritten,
++                        report.Rsc8MappingStructureRotationRows,
++                        report.Rsc8MappingStructureSeedBones,
++                        report.Rsc8MappingStructureAnchorTotal,
++                        report.Rsc8MappingStructureIntegralVectors,
++                        report.Rsc8MappingStructurePermutationCandidates,
++                        report.Rsc8MappingStructureBestAnchorMatches,
++                        report.Rsc8MappingStructureNodesVisited,
++                        report.Rsc8MappingStructureReflectionErrors,
++                        report.Rsc8MappingStructureErrors,
++                        report.Rsc8MappingStructureError,
++                    },
+                     AuthoritativeGaitMega = new
+                     {
+                         FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
+@@ -9867,6 +10396,18 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public int Rsc8MappingNamespaceReflectionErrors { get; set; }
+         public int Rsc8MappingNamespaceErrors { get; set; }
+         public string Rsc8MappingNamespaceError { get; set; }
++        public string Rsc8MappingStructureProbePath { get; set; }
++        public bool Rsc8MappingStructureProbeWritten { get; set; }
++        public int Rsc8MappingStructureRotationRows { get; set; }
++        public int Rsc8MappingStructureSeedBones { get; set; }
++        public int Rsc8MappingStructureAnchorTotal { get; set; }
++        public int Rsc8MappingStructureIntegralVectors { get; set; }
++        public int Rsc8MappingStructurePermutationCandidates { get; set; }
++        public int Rsc8MappingStructureBestAnchorMatches { get; set; }
++        public int Rsc8MappingStructureNodesVisited { get; set; }
++        public int Rsc8MappingStructureReflectionErrors { get; set; }
++        public int Rsc8MappingStructureErrors { get; set; }
++        public string Rsc8MappingStructureError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/HOTFIX_v0.7.32_MAPPING_STRUCTURE_PERMUTATION_PROBE.txt b/HOTFIX_v0.7.32_MAPPING_STRUCTURE_PERMUTATION_PROBE.txt
+new file mode 100644
+index 0000000..fb0f633
+--- /dev/null
++++ b/HOTFIX_v0.7.32_MAPPING_STRUCTURE_PERMUTATION_PROBE.txt
+@@ -0,0 +1,11 @@
++CTB Creature Bridge v0.7.32-alpha
++
++- Follows verified v0.7.31 mapping-namespace result.
++- Treats the 150-entry rotation namespace as a proven cardinality clue only.
++- Deep-dumps the seed MappingBlock and 211 BoneTags item structure, including non-public scalar members and integral arrays.
++- Captures integral vectors and searches for 150-entry permutations/windows that could map animation rotation slots to seed bone indices.
++- Scores every permutation candidate against the 46 shared rotation/native-tag anchors in both direct and inverse directions.
++- Writes .rsc8-mapping-structure-probe.json.
++- Does not promote a candidate unless a later checkpoint independently proves the pairing.
++- Does not change ReadyForRsc7Bake and does not write a production RSC7 YCD.
++- No geometry, skin-weight, material, physics, or behavior changes.
+diff --git a/README.txt b/README.txt
+index 1bd6f07..595aaf8 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.31-alpha
++CTB Creature Bridge Engine Build Kit v0.7.32-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -82,3 +82,6 @@ v0.7.30-alpha follows the verified v0.7.29 semantic probe. v0.7.29 proved that t
+ 
+ 
+ v0.7.31-alpha follows the verified v0.7.30 seed BonesMap probe. v0.7.30 proved that the original 150-bone seed BonesMap uses native tags directly and contains none of the 104 unresolved canonical animation IDs. v0.7.31 narrows the problem further: it isolates the body rotation namespace (TypeId=1, TrackId=1), compares its 150 unique IDs to the 150 native seed keys as complete sets, and deep-inspects the seed/composite Rsc8Skeleton MappingBlock and BoneTags object graphs using public/non-public reflection plus raw-byte 16-bit scans. This checkpoint is diagnostic only; it does not promote a positional or numeric heuristic to a bone mapping and does not write a production YCD.
++
++
++v0.7.32-alpha follows the verified v0.7.31 mapping-namespace probe. v0.7.31 proved a 150-entry TypeId=1/TrackId=1 body-rotation namespace against a 150-bone seed skeleton, with 46 shared identifiers and exactly 104 identifiers replaced on each side, while deep MappingBlock/BoneTags value scanning produced 0/104 direct ID hits. v0.7.32 therefore tests the stronger representation hypothesis: the remap may be stored as bone indexes/permutations rather than ID values. It deep-inventories MappingBlock and all 211 BoneTags entries, captures integral arrays/vectors, searches complete 150-entry permutation windows, and scores candidate mappings against the 46 shared identifiers as anchors in direct and inverse directions. The result remains diagnostic-only and production RSC7 bake stays blocked.
+diff --git a/VERSION.txt b/VERSION.txt
+index c7a8dfe..d652762 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.31-alpha
++v0.7.32-alpha

@@ -1,0 +1,473 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index e18e039..50c3e74 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.34
++title CTB Creature Bridge - CodeX Engine Builder v0.7.35
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.34
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.35
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index ec8b41a..20993f0 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -325,6 +325,8 @@ internal static class Program
+                                                 $"nameAnchors={animReport.Rsc8AnimationBoneNameAnchorExactMatches:N0}/{animReport.Rsc8AnimationBoneNameAnchorTotal:N0}; " +
+                                                 $"nameAltLinks={animReport.Rsc8AnimationBoneNameUniqueAlternateLinks:N0}/{animReport.Rsc8AnimationBoneNameAlternateTotal:N0}; " +
+                                                 $"nameCollisions={animReport.Rsc8AnimationBoneNameCollisionTargets:N0}; " +
++                                                $"runtimeBoneProbePackage={(animReport.Rdr2RuntimeBoneIndexProbePackageWritten ? "YES" : "NO")}; " +
++                                                $"runtimeBoneProbeIds={animReport.Rdr2RuntimeBoneIndexProbeRotationIds:N0}; " +
+                                                 "production RSC7 bake stays blocked.");
+                                         }
+                                         else if (animReport.LocomotionCandidateReady)
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index 09cb11d..b99ffe2 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -468,6 +468,16 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 seedRuntimeSkeleton,
+                 log);
+ 
++            // v0.7.35: offline structural/name probes have exhausted the safe evidence available
++            // in resource files. Generate a Story Mode runtime probe package that asks RAGE itself
++            // to resolve each canonical animation BoneId through GET_PED_BONE_INDEX on A_C_Deer_01.
++            // The result is evidence-only and never opens the production bake gate in this build.
++            WriteRdr2RuntimeBoneIndexProbePackage(
++                report,
++                sourceSkeleton,
++                seedRuntimeSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -481,7 +491,7 @@ namespace CodeX.Games.CreatureBridge.Geometry
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.34 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
++                    "v0.7.35 treats it as a base/interaction reference and uses the proven gait mega-container mapping when available.");
+             }
+ 
+             if (gaitMegaAuthoritative && report.Rsc7TrackMapAuthoritative)
+@@ -549,6 +559,9 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"nameAnchors={report.Rsc8AnimationBoneNameAnchorExactMatches:N0}/{report.Rsc8AnimationBoneNameAnchorTotal:N0}, " +
+                 $"nameAltLinks={report.Rsc8AnimationBoneNameUniqueAlternateLinks:N0}/{report.Rsc8AnimationBoneNameAlternateTotal:N0}, " +
+                 $"nameCollisions={report.Rsc8AnimationBoneNameCollisionTargets:N0}, " +
++                $"runtimeBoneProbePackage={(report.Rdr2RuntimeBoneIndexProbePackageWritten ? "YES" : "NO")}, " +
++                $"runtimeBoneProbeIds={report.Rdr2RuntimeBoneIndexProbeRotationIds:N0}, " +
++                $"runtimeBoneProbeAnchors={report.Rdr2RuntimeBoneIndexProbeAnchorIds:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -8351,6 +8364,329 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++        private static void WriteRdr2RuntimeBoneIndexProbePackage(
++            Rdr2AnimationDiscoveryReport report,
++            SkeletonIR sourceSkeleton,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Action<string> log)
++        {
++            if (report == null || sourceSkeleton == null || seedRuntimeSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten ||
++                report.Rsc8MappingNamespaceRotationIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var prefix = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length)
++                    : outputPath;
++
++                var inputPath = prefix + ".rdr2-runtime-bone-index-input.json";
++                var scriptPath = prefix + ".CTB_RDR2_RuntimeBoneIndexProbe.cs";
++                var readmePath = prefix + ".RDR2_RUNTIME_BONE_INDEX_PROBE_README.txt";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation?.BoneIds.Items?.Length ?? 0)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++
++                var bodyIds = bodyEntry?.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++                var rotationIds = bodyIds
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .OrderBy(x => x)
++                    .ToList();
++                if (rotationIds.Count == 0)
++                    throw new InvalidOperationException("Canonical body rotation namespace is empty.");
++
++                var seedTags = (seedRuntimeSkeleton.BonesMap?.Keys ?? Enumerable.Empty<ushort>()).ToHashSet();
++                var anchors = rotationIds.Where(seedTags.Contains).ToHashSet();
++                var alternates = rotationIds.Where(x => !seedTags.Contains(x)).ToHashSet();
++
++                var sourceByTag = sourceSkeleton.Bones
++                    .GroupBy(x => x.Tag)
++                    .ToDictionary(g => g.Key, g => g.OrderBy(x => x.Index).ToList());
++
++                var rows = rotationIds.Select(id =>
++                {
++                    BoneIR expected = null;
++                    if (anchors.Contains(id) && sourceByTag.TryGetValue(id, out var matches) && matches.Count > 0)
++                        expected = matches[0];
++                    return new
++                    {
++                        BoneId = id,
++                        BoneIdHex = $"0x{id:X4}",
++                        Kind = anchors.Contains(id) ? "anchor" : "alternate",
++                        ExpectedCompositeIndex = expected?.Index ?? -1,
++                        ExpectedCompositeTag = expected != null ? $"0x{expected.Tag:X4}" : null,
++                        ExpectedCompositeName = expected?.Name,
++                        ExpectedCompositeParentIndex = expected?.ParentIndex ?? -1,
++                    };
++                }).ToList();
++
++                var sentinels = new ushort[] { 0xFFFF, 0xFFFE, 0x7FFF, 0x1234 }
++                    .Where(x => !rotationIds.Contains(x))
++                    .ToArray();
++
++                var input = new
++                {
++                    Format = "CTB-RDR2-RUNTIME-BONE-INDEX-INPUT-v1",
++                    report.PedName,
++                    PedModelHash = "0x423417A7",
++                    BodyAnimation = bodyEntry?.Name,
++                    BodySignature = bodyEntry != null ? $"0x{bodyEntry.Signature:X8}" : null,
++                    SourceCompositeBones = sourceSkeleton.Bones.Count,
++                    RotationIds = rotationIds.Count,
++                    AnchorIds = anchors.Count,
++                    AlternateIds = alternates.Count,
++                    Rows = rows,
++                    SentinelIds = sentinels.Select(x => $"0x{x:X4}").ToList(),
++                    RuntimeNative = "PED.GET_PED_BONE_INDEX / 0x3F428D08BE5AAE31",
++                    ValidationRule = "Do not trust alternate mappings unless all known anchors resolve to their expected composite indexes. Sentinel return values are recorded to identify native not-found behavior.",
++                };
++
++                File.WriteAllText(
++                    inputPath,
++                    JsonSerializer.Serialize(input, new JsonSerializerOptions { WriteIndented = true }));
++
++                string EscapeCSharp(string value)
++                {
++                    if (value == null) return string.Empty;
++                    return value.Replace("\\", "\\\\").Replace("\"", "\\\"");
++                }
++
++                var cs = new StringBuilder();
++                cs.AppendLine("using System;");
++                cs.AppendLine("using System.Collections.Generic;");
++                cs.AppendLine("using System.IO;");
++                cs.AppendLine("using System.Linq;");
++                cs.AppendLine("using System.Text;");
++                cs.AppendLine("using RDR2;");
++                cs.AppendLine("using RDR2.Math;");
++                cs.AppendLine("using RDR2.Native;");
++                cs.AppendLine();
++                cs.AppendLine("namespace CTB_RDR2_RuntimeBoneIndexProbe");
++                cs.AppendLine("{");
++                cs.AppendLine("    public class Main : Script");
++                cs.AppendLine("    {");
++                cs.AppendLine("        private bool _ran;");
++                cs.AppendLine("        private const int CompositeBoneCount = " + sourceSkeleton.Bones.Count.ToString(CultureInfo.InvariantCulture) + ";");
++                cs.AppendLine();
++                cs.AppendLine("        private sealed class ProbeRow");
++                cs.AppendLine("        {");
++                cs.AppendLine("            public readonly ushort BoneId;");
++                cs.AppendLine("            public readonly bool Anchor;");
++                cs.AppendLine("            public readonly int ExpectedIndex;");
++                cs.AppendLine("            public ProbeRow(ushort boneId, bool anchor, int expectedIndex) { BoneId = boneId; Anchor = anchor; ExpectedIndex = expectedIndex; }");
++                cs.AppendLine("        }");
++                cs.AppendLine();
++                cs.AppendLine("        private static readonly ProbeRow[] Rows = new ProbeRow[]");
++                cs.AppendLine("        {");
++                foreach (var row in rows)
++                    cs.AppendLine($"            new ProbeRow(0x{row.BoneId:X4}, {(row.Kind == "anchor" ? "true" : "false")}, {row.ExpectedCompositeIndex}),");
++                cs.AppendLine("        };");
++                cs.AppendLine();
++                cs.AppendLine("        private static readonly ushort[] Sentinels = new ushort[]");
++                cs.AppendLine("        {");
++                foreach (var id in sentinels)
++                    cs.AppendLine($"            0x{id:X4},");
++                cs.AppendLine("        };");
++                cs.AppendLine();
++                cs.AppendLine("        public Main()");
++                cs.AppendLine("        {");
++                cs.AppendLine("            Tick += OnTick;");
++                cs.AppendLine("            Interval = 250;");
++                cs.AppendLine("        }");
++                cs.AppendLine();
++                cs.AppendLine("        private void OnTick(object sender, EventArgs e)");
++                cs.AppendLine("        {");
++                cs.AppendLine("            if (_ran) return;");
++                cs.AppendLine("            _ran = true;");
++                cs.AppendLine("            RunProbe();");
++                cs.AppendLine("        }");
++                cs.AppendLine();
++                cs.AppendLine("        private static string Hex(ushort value) { return \"0x\" + value.ToString(\"X4\"); }");
++                cs.AppendLine("        private static string JsonEscape(string value)");
++                cs.AppendLine("        {");
++                cs.AppendLine("            if (value == null) return \"\";");
++                cs.AppendLine("            return value.Replace(\"\\\\\", \"\\\\\\\\\").Replace(\"\\\"\", \"\\\\\\\"\").Replace(\"\\r\", \"\\\\r\").Replace(\"\\n\", \"\\\\n\");");
++                cs.AppendLine("        }");
++                cs.AppendLine();
++                cs.AppendLine("        private void RunProbe()");
++                cs.AppendLine("        {");
++                cs.AppendLine("            string outputPath = Path.Combine(Environment.CurrentDirectory, \"CTB-deer-runtime-bone-index-map.json\");");
++                cs.AppendLine("            Ped deer = null;");
++                cs.AppendLine("            try");
++                cs.AppendLine("            {");
++                cs.AppendLine("                Ped player = Game.Player.Character;");
++                cs.AppendLine("                Vector3 position = player.GetOffsetPosition(new Vector3(0.0f, 4.0f, 0.0f));");
++                cs.AppendLine("                deer = World.CreatePed(PedHash.a_c_deer_01, position, player.Heading);");
++                cs.AppendLine("                if (deer == null || !deer.Exists()) throw new InvalidOperationException(\"Could not spawn A_C_Deer_01.\");");
++                cs.AppendLine("                Wait(750);");
++                cs.AppendLine();
++                cs.AppendLine("                var sentinelReturns = new Dictionary<ushort, int>();");
++                cs.AppendLine("                foreach (ushort id in Sentinels) sentinelReturns[id] = PED.GET_PED_BONE_INDEX(deer.Handle, (int)id);");
++                cs.AppendLine("                var sentinelValues = new HashSet<int>(sentinelReturns.Values);");
++                cs.AppendLine("                var native = new int[Rows.Length];");
++                cs.AppendLine("                int anchorExact = 0;");
++                cs.AppendLine("                int anchorTotal = 0;");
++                cs.AppendLine("                int alternateResolved = 0;");
++                cs.AppendLine("                var alternateIndexes = new Dictionary<int, int>();");
++                cs.AppendLine("                int outOfRange = 0;");
++                cs.AppendLine();
++                cs.AppendLine("                for (int i = 0; i < Rows.Length; i++)");
++                cs.AppendLine("                {");
++                cs.AppendLine("                    ProbeRow row = Rows[i];");
++                cs.AppendLine("                    int index = PED.GET_PED_BONE_INDEX(deer.Handle, (int)row.BoneId);");
++                cs.AppendLine("                    native[i] = index;");
++                cs.AppendLine("                    if (row.Anchor)");
++                cs.AppendLine("                    {");
++                cs.AppendLine("                        anchorTotal++;");
++                cs.AppendLine("                        if (index == row.ExpectedIndex) anchorExact++;");
++                cs.AppendLine("                    }");
++                cs.AppendLine("                    else");
++                cs.AppendLine("                    {");
++                cs.AppendLine("                        bool inRange = index >= 0 && index < CompositeBoneCount;");
++                cs.AppendLine("                        bool looksMissing = sentinelValues.Contains(index);");
++                cs.AppendLine("                        if (!inRange) outOfRange++;");
++                cs.AppendLine("                        if (inRange && !looksMissing)");
++                cs.AppendLine("                        {");
++                cs.AppendLine("                            alternateResolved++;");
++                cs.AppendLine("                            alternateIndexes[index] = alternateIndexes.ContainsKey(index) ? alternateIndexes[index] + 1 : 1;");
++                cs.AppendLine("                        }");
++                cs.AppendLine("                    }");
++                cs.AppendLine("                }");
++                cs.AppendLine();
++                cs.AppendLine("                int alternateCollisions = alternateIndexes.Values.Count(x => x > 1);");
++                cs.AppendLine("                bool completeCandidate = anchorTotal == " + anchors.Count.ToString(CultureInfo.InvariantCulture) + " && anchorExact == anchorTotal && alternateResolved == " + alternates.Count.ToString(CultureInfo.InvariantCulture) + " && alternateCollisions == 0 && outOfRange == 0;");
++                cs.AppendLine();
++                cs.AppendLine("                var json = new StringBuilder();");
++                cs.AppendLine("                json.AppendLine(\"{\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"Format\\\": \\\"CTB-RDR2-RUNTIME-BONE-INDEX-MAP-v1\\\",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"PedName\\\": \\\"A_C_Deer_01\\\",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"PedModelHash\\\": \\\"0x423417A7\\\",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"CompositeBoneCount\\\": \" + CompositeBoneCount + \",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"AnchorExactMatches\\\": \" + anchorExact + \",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"AnchorTotal\\\": \" + anchorTotal + \",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"AlternateResolvedCandidates\\\": \" + alternateResolved + \",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"AlternateTotal\\\": " + alternates.Count.ToString(CultureInfo.InvariantCulture) + ",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"AlternateIndexCollisions\\\": \" + alternateCollisions + \",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"OutOfRangeAlternateIndexes\\\": \" + outOfRange + \",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"CompleteCandidate\\\": \" + (completeCandidate ? \"true\" : \"false\") + \",\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"SentinelReturns\\\": [\");");
++                cs.AppendLine("                for (int i = 0; i < Sentinels.Length; i++)");
++                cs.AppendLine("                {");
++                cs.AppendLine("                    ushort id = Sentinels[i];");
++                cs.AppendLine("                    json.Append(\"    { \\\"BoneId\\\": \\\"\" + Hex(id) + \"\\\", \\\"NativeBoneIndex\\\": \" + sentinelReturns[id] + \" }\");");
++                cs.AppendLine("                    json.AppendLine(i + 1 < Sentinels.Length ? \",\" : \"\");");
++                cs.AppendLine("                }");
++                cs.AppendLine("                json.AppendLine(\"  ],\");");
++                cs.AppendLine("                json.AppendLine(\"  \\\"Rows\\\": [\");");
++                cs.AppendLine("                for (int i = 0; i < Rows.Length; i++)");
++                cs.AppendLine("                {");
++                cs.AppendLine("                    ProbeRow row = Rows[i];");
++                cs.AppendLine("                    int index = native[i];");
++                cs.AppendLine("                    bool anchorMatch = row.Anchor && index == row.ExpectedIndex;");
++                cs.AppendLine("                    bool looksMissing = sentinelValues.Contains(index);");
++                cs.AppendLine("                    json.Append(\"    { \\\"BoneId\\\": \\\"\" + Hex(row.BoneId) + \"\\\", \\\"Kind\\\": \\\"\" + (row.Anchor ? \"anchor\" : \"alternate\") + \"\\\", \\\"NativeBoneIndex\\\": \" + index + \", \\\"ExpectedAnchorIndex\\\": \" + row.ExpectedIndex + \", \\\"AnchorMatch\\\": \" + (anchorMatch ? \"true\" : \"false\") + \", \\\"MatchesSentinelReturn\\\": \" + (looksMissing ? \"true\" : \"false\") + \" }\");");
++                cs.AppendLine("                    json.AppendLine(i + 1 < Rows.Length ? \",\" : \"\");");
++                cs.AppendLine("                }");
++                cs.AppendLine("                json.AppendLine(\"  ]\");");
++                cs.AppendLine("                json.AppendLine(\"}\");");
++                cs.AppendLine("                File.WriteAllText(outputPath, json.ToString());");
++                cs.AppendLine("                RDR2.UI.Screen.PrintSubtitle(\"CTB runtime bone probe complete: \" + anchorExact + \"/\" + anchorTotal + \" anchors, \" + alternateResolved + \" alternates. Output: \" + outputPath, 10000);");
++                cs.AppendLine("            }");
++                cs.AppendLine("            catch (Exception ex)");
++                cs.AppendLine("            {");
++                cs.AppendLine("                File.WriteAllText(outputPath, \"{\\n  \\\"Format\\\": \\\"CTB-RDR2-RUNTIME-BONE-INDEX-MAP-v1\\\",\\n  \\\"Error\\\": \\\"\" + JsonEscape(ex.ToString()) + \"\\\"\\n}\\n\");");
++                cs.AppendLine("                RDR2.UI.Screen.PrintSubtitle(\"CTB runtime bone probe ERROR. See \" + outputPath, 10000);");
++                cs.AppendLine("            }");
++                cs.AppendLine("            finally");
++                cs.AppendLine("            {");
++                cs.AppendLine("                try { if (deer != null && deer.Exists()) deer.Delete(); } catch { }");
++                cs.AppendLine("            }");
++                cs.AppendLine("        }");
++                cs.AppendLine("    }");
++                cs.AppendLine("}");
++
++                File.WriteAllText(scriptPath, cs.ToString());
++
++                var readme = new StringBuilder();
++                readme.AppendLine("CTB Creature Bridge v0.7.35 - RDR2 Runtime Bone Index Probe");
++                readme.AppendLine();
++                readme.AppendLine("PURPOSE");
++                readme.AppendLine("Ask the live RDR2 runtime to resolve the 150 canonical deer animation BoneIds with PED.GET_PED_BONE_INDEX.");
++                readme.AppendLine("The 46 known anchor IDs are checked against the expected 311-bone composite indexes before any alternate result can be trusted.");
++                readme.AppendLine();
++                readme.AppendLine("STORY MODE ONLY");
++                readme.AppendLine("1. Use C++ ScriptHookRDR2 plus ScriptHookRDR2DotNet-V2 from the same current release/API package.");
++                readme.AppendLine("2. Copy the generated CTB_RDR2_RuntimeBoneIndexProbe.cs file into <RDR2>\\scripts\\.");
++                readme.AppendLine("3. Launch RDR2 STORY MODE. The script spawns one A_C_Deer_01 near the player, queries the IDs once, writes JSON, then deletes the deer.");
++                readme.AppendLine("4. Send CTB-deer-runtime-bone-index-map.json back to the CTB project review.");
++                readme.AppendLine("5. Remove/disable ScriptHookRDR2 and mods before entering Red Dead Online.");
++                readme.AppendLine();
++                readme.AppendLine("OUTPUT");
++                readme.AppendLine("<RDR2>\\CTB-deer-runtime-bone-index-map.json");
++                readme.AppendLine();
++                readme.AppendLine("ACCEPTANCE RULE");
++                readme.AppendLine("Do not promote the runtime map unless AnchorExactMatches == AnchorTotal == 46. Alternate IDs must then resolve to valid non-sentinel indexes and be collision-checked.");
++                readme.AppendLine();
++                readme.AppendLine("Generated input evidence:");
++                readme.AppendLine(inputPath);
++                File.WriteAllText(readmePath, readme.ToString());
++
++                report.Rdr2RuntimeBoneIndexProbeInputPath = inputPath;
++                report.Rdr2RuntimeBoneIndexProbeScriptPath = scriptPath;
++                report.Rdr2RuntimeBoneIndexProbeReadmePath = readmePath;
++                report.Rdr2RuntimeBoneIndexProbePackageWritten = true;
++                report.Rdr2RuntimeBoneIndexProbeRotationIds = rotationIds.Count;
++                report.Rdr2RuntimeBoneIndexProbeAnchorIds = anchors.Count;
++                report.Rdr2RuntimeBoneIndexProbeAlternateIds = alternates.Count;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RDR2 runtime bone-index probe package READY: ids={rotationIds.Count:N0}, " +
++                    $"anchors={anchors.Count:N0}, alternates={alternates.Count:N0}, script={scriptPath}");
++                log?.Invoke($"[RDR-ANIM] RDR2 RUNTIME BONE INDEX INPUT: {inputPath}");
++                log?.Invoke($"[RDR-ANIM] RDR2 RUNTIME BONE INDEX README: {readmePath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rdr2RuntimeBoneIndexProbePackageWritten = false;
++                report.Rdr2RuntimeBoneIndexProbeError = ex.Message;
++                log?.Invoke($"[RDR-ANIM] RDR2 RUNTIME BONE INDEX PROBE PACKAGE ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
++
+         private static void WriteAuthoritativeGaitRsc7BakeManifest(
+             Rdr2AnimationDiscoveryReport report,
+             Action<string> log)
+@@ -8597,6 +8933,17 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                         report.Rsc8AnimationBoneNameErrors,
+                         report.Rsc8AnimationBoneNameError,
+                     },
++                    Rdr2RuntimeBoneIndexProbe = new
++                    {
++                        report.Rdr2RuntimeBoneIndexProbeInputPath,
++                        report.Rdr2RuntimeBoneIndexProbeScriptPath,
++                        report.Rdr2RuntimeBoneIndexProbeReadmePath,
++                        report.Rdr2RuntimeBoneIndexProbePackageWritten,
++                        report.Rdr2RuntimeBoneIndexProbeRotationIds,
++                        report.Rdr2RuntimeBoneIndexProbeAnchorIds,
++                        report.Rdr2RuntimeBoneIndexProbeAlternateIds,
++                        report.Rdr2RuntimeBoneIndexProbeError,
++                    },
+                     AuthoritativeGaitMega = new
+                     {
+                         FileHash = FormatHash(report.AuthoritativeGaitMegaFileHash),
+@@ -11157,6 +11504,14 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public int Rsc8AnimationBoneNameRemainingAlternateIds { get; set; }
+         public int Rsc8AnimationBoneNameErrors { get; set; }
+         public string Rsc8AnimationBoneNameError { get; set; }
++        public string Rdr2RuntimeBoneIndexProbeInputPath { get; set; }
++        public string Rdr2RuntimeBoneIndexProbeScriptPath { get; set; }
++        public string Rdr2RuntimeBoneIndexProbeReadmePath { get; set; }
++        public bool Rdr2RuntimeBoneIndexProbePackageWritten { get; set; }
++        public int Rdr2RuntimeBoneIndexProbeRotationIds { get; set; }
++        public int Rdr2RuntimeBoneIndexProbeAnchorIds { get; set; }
++        public int Rdr2RuntimeBoneIndexProbeAlternateIds { get; set; }
++        public string Rdr2RuntimeBoneIndexProbeError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/HOTFIX_v0.7.35_RDR2_RUNTIME_BONE_INDEX_PROBE.txt b/HOTFIX_v0.7.35_RDR2_RUNTIME_BONE_INDEX_PROBE.txt
+new file mode 100644
+index 0000000..c7d5f87
+--- /dev/null
++++ b/HOTFIX_v0.7.35_RDR2_RUNTIME_BONE_INDEX_PROBE.txt
+@@ -0,0 +1,11 @@
++CTB Creature Bridge v0.7.35-alpha
++
++- Follows verified v0.7.34 BoneId-name census (46/46 anchor calibration, 0/104 exact alternate links).
++- Generates a Story Mode ScriptHookRDR2DotNet-V2 runtime probe package.
++- Calls PED.GET_PED_BONE_INDEX on a live A_C_Deer_01 for all 150 canonical body rotation BoneIds.
++- Checks all 46 known anchors against expected 311-bone composite indexes.
++- Records 104 alternate BoneId runtime indexes plus sentinel return values.
++- Writes input JSON, generated C# runtime script, and a short README beside the preflight outputs.
++- Runtime results are evidence-only; v0.7.35 does not consume them into ReadyForRsc7Bake.
++- No production RSC7 YCD is written.
++- No geometry, skin-weight, material, physics, or behavior changes.
+diff --git a/README.txt b/README.txt
+index bd93c94..8bf01dc 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,4 @@
+-CTB Creature Bridge Engine Build Kit v0.7.34-alpha
++CTB Creature Bridge Engine Build Kit v0.7.35-alpha
+ 
+ v0.7.23-alpha follows the verified v0.7.22 Golden Deer preflight. v0.7.22 completed both remaining resource-level identity scans for the authoritative gait DictionaryIds: 1,314/1,314 clip_creatures_mammal YCDs and 12,996/12,996 YADs, with zero top-level/internal dictionary identity matches. v0.7.23 moves one semantic level deeper and scans individual RSC8 clip entries. It compares clip.DictHash directly to the authoritative fwClipSet DictionaryIds and compares clip.NameHash to the exact normal-deer motion hashes (trot/canter/idle). This is motivated by the already-resolved idle-variation YCDs, where each clip entry carries DictHash equal to its fwClipSet DictionaryId while the clip name is the logical motion name. Exact matches are hydrated for diagnostic animation inspection; ReadyForRsc7Bake remains unchanged.
+ 
+@@ -91,3 +91,6 @@ v0.7.33-alpha follows the verified v0.7.32 mapping-structure probe. v0.7.32 prov
+ 
+ 
+ v0.7.34-alpha follows the verified v0.7.33 global YFT skeleton census. v0.7.33 scanned all 10,024 RDR2 YFT entries (6.225 GB raw), loaded 8,060 candidate skeletons, and found no skeleton owning the 150-entry canonical animation rotation namespace; the best real skeleton matched only 48/150 IDs and 4/104 alternate IDs. v0.7.34 therefore treats the alternate IDs as semantic tags that may occur individually across other animal rigs. It loads real YFT skeletons, gathers exact BoneId -> BoneName/ParentName evidence for all 150 animation IDs, calibrates the method against the 46 known direct-tag anchors, and links alternate IDs back to deer seed-only bones only when exact case-insensitive bone names identify one unique deer bone. No fuzzy/positional mapping is promoted, ReadyForRsc7Bake is unchanged, and no production YCD is written.
++
++
++v0.7.35-alpha follows the verified v0.7.34 animation BoneId name census. v0.7.34 calibrated exact cross-skeleton name evidence at 46/46 known anchors but produced 0/104 exact alternate-to-deer name links, so more offline name/value guessing is not promoted. v0.7.35 generates a Story Mode runtime proof package that calls RDR2 PED.GET_PED_BONE_INDEX on a live A_C_Deer_01 for all 150 canonical body rotation BoneIds. The generated script validates the 46 known anchor IDs against their expected 311-bone composite indexes, records sentinel not-found return values, and reports candidate mappings for all 104 alternates. This checkpoint only generates the runtime probe; ReadyForRsc7Bake stays blocked and no production RSC7 YCD is written.
+diff --git a/VERSION.txt b/VERSION.txt
+index 5e9ebbb..44774d0 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.34-alpha
++v0.7.35-alpha

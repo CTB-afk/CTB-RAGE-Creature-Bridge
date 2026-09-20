@@ -1,0 +1,118 @@
+diff -ruN ctb_creature_probe-v0.2.2/client/main.lua ctb_creature_probe-v0.2.3/client/main.lua
+--- ctb_creature_probe-v0.2.2/client/main.lua
++++ ctb_creature_probe-v0.2.3/client/main.lua
+@@
+ local chunk = {}
+ local resolvedBoneMap = {}
+ 
++-- Absolute-deadline capture scheduler.
++-- v0.2.2 used capture -> Wait(50), which measured ~16.5 Hz because capture
++-- processing time was added on top of the 50 ms wait.
++local sessionStartGameTimer = 0
++local nextCaptureAtMs = 0
++local schedulerSkippedDeadlines = 0
++local schedulerMaxLatenessMs = 0
++
+@@
+         transport = {
+             type = 'latent',
+             bps = CTB.LatentBps or 512000,
+             chunkFrames = CTB.ChunkFrames
+         },
++        timing = {
++            scheduler = 'absolute-deadline',
++            targetIntervalMs = CTB.CaptureIntervalMs,
++            targetHz = 1000.0 / CTB.CaptureIntervalMs
++        },
+         gameTimer = GetGameTimer()
+@@
+     frameNo = 0
+     chunkNo = 0
+     chunk = {}
++
++    sessionStartGameTimer = GetGameTimer()
++    nextCaptureAtMs = sessionStartGameTimer
++    schedulerSkippedDeadlines = 0
++    schedulerMaxLatenessMs = 0
++
+     recording = true
+@@
+         captureMode = captureMode,
+         targetMode = targetMode,
+-        gameTimer = GetGameTimer()
++        gameTimer = GetGameTimer(),
++        captureIntervalMs = CTB.CaptureIntervalMs,
++        sessionDurationMs = GetGameTimer() - sessionStartGameTimer,
++        schedulerSkippedDeadlines = schedulerSkippedDeadlines,
++        schedulerMaxLatenessMs = schedulerMaxLatenessMs
+@@
+-local function captureFrame(ped)
++local function captureFrame(ped, sampleTMs)
+@@
++    sampleTMs = sampleTMs or GetGameTimer()
++
+     local frame = {
+         frame = frameNo,
+-        tMs = GetGameTimer(),
++        tMs = sampleTMs,
++        sessionMs = sampleTMs - sessionStartGameTimer,
+@@
+ CreateThread(function()
+     while true do
+-        if recording then
++        if not recording then
++            Wait(100)
++        else
+             local ped = currentTarget()
+ 
+             if not ped or not DoesEntityExist(ped) then
+                 stopRecording('target_missing')
+-                Wait(250)
++                Wait(100)
+             else
+-                captureFrame(ped)
+-                Wait(CTB.CaptureIntervalMs)
++                local now = GetGameTimer()
++                local interval = CTB.CaptureIntervalMs
++
++                if now >= nextCaptureAtMs then
++                    local lateness = now - nextCaptureAtMs
++                    if lateness > schedulerMaxLatenessMs then
++                        schedulerMaxLatenessMs = lateness
++                    end
++
++                    captureFrame(ped, now)
++                    nextCaptureAtMs = nextCaptureAtMs + interval
++
++                    if nextCaptureAtMs <= now then
++                        local missed = math.floor((now - nextCaptureAtMs) / interval) + 1
++                        schedulerSkippedDeadlines = schedulerSkippedDeadlines + missed
++                        nextCaptureAtMs = nextCaptureAtMs + (missed * interval)
++                    end
++
++                    Wait(0)
++                else
++                    local remaining = nextCaptureAtMs - now
++                    Wait(math.max(0, math.min(remaining, 5)))
++                end
+             end
+-        else
+-            Wait(250)
+         end
+     end
+ end)
+diff -ruN ctb_creature_probe-v0.2.2/config.lua ctb_creature_probe-v0.2.3/config.lua
+--- ctb_creature_probe-v0.2.2/config.lua
++++ ctb_creature_probe-v0.2.3/config.lua
+@@
+-CTB.Version = '0.2.2'
++CTB.Version = '0.2.3'
+@@
+-CTB.LatentBps = 512000          -- large capture payloads use latent network events            -- roughly one second per server chunk
++CTB.LatentBps = 512000          -- large capture payloads use latent network events
+diff -ruN ctb_creature_probe-v0.2.2/fxmanifest.lua ctb_creature_probe-v0.2.3/fxmanifest.lua
+--- ctb_creature_probe-v0.2.2/fxmanifest.lua
++++ ctb_creature_probe-v0.2.3/fxmanifest.lua
+@@
+-version '0.2.2'
++version '0.2.3'

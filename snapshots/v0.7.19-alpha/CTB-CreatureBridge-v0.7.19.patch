@@ -1,0 +1,316 @@
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -273,6 +273,11 @@
+                 report,
+                 log);
+ 
++            ProbeAuthoritativeMotionDictionaryMetadataReferences(
++                manager,
++                report,
++                log);
++
+             report.Animations = report.AnimationEntries.Count;
+             RankAnimations(report, pedName);
+ 
+@@ -365,7 +370,7 @@
+             {
+                 log?.Invoke(
+                     "[RDR-ANIM] IMPORTANT: CPedModelInfo ClipDictionaryName did not resolve to an exact YCD. " +
+-                    "v0.7.18 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
++                    "v0.7.19 therefore treats it as a base/interaction reference and performs separate locomotion discovery.");
+             }
+ 
+             if (report.LocomotionCandidateReady && !report.ReadyForRsc7Bake)
+@@ -4023,7 +4028,7 @@
+ 
+             // v0.7.16 proved that exact stream-file-hash lookup is not the right mapping
+             // for the authoritative MotionSet DictionaryIds (normal deer 0x30F6D52C,
+-            // injured 0xD838F35A, etc.). v0.7.18 therefore treats those values as
++            // injured 0xD838F35A, etc.). v0.7.19 therefore treats those values as
+             // logical/internal animation-dictionary identities and checks the actual
+             // RSC8 YAD dictionary NameHash instead of assuming DictionaryId == YAD file hash.
+             const int yadEntryBudget = 50000;
+@@ -4176,6 +4181,264 @@
+                 $"matches={report.AuthoritativeMotionYadExactMatches:N0}, " +
+                 $"truncated={(report.AuthoritativeMotionYadScanTruncated ? "YES" : "NO")}, " +
+                 $"errors={report.AuthoritativeMotionYadScanErrors:N0}");
++        }
++
++
++        private static void ProbeAuthoritativeMotionDictionaryMetadataReferences(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport report,
++            Action<string> log)
++        {
++            if (manager == null || report == null) return;
++            var dfm = manager.DataFileMgr;
++            if (dfm?.EnabledDataFiles == null) return;
++
++            // v0.7.18 completed a full 12,996-YAD internal NameHash scan and found zero
++            // matches for the exact MotionSet DictionaryIds (normal deer 0x30F6D52C,
++            // injured 0xD838F35A, alternate 0x72C1DF54). Do not keep guessing at the
++            // streamed resource layer. v0.7.19 asks the metadata graph itself where those
++            // exact IDs are referenced: scan every enabled DataFile for the hashes, then
++            // semantic-decode only hit files. The originating MOTION_SETS file is marked
++            // self/source evidence; any other exact hit is a downstream edge worth following.
++            var targetLinks = report.AuthoritativeMotionSetLinks
++                .Where(x => x != null && x.DictionaryHash != 0)
++                .GroupBy(x => x.DictionaryHash)
++                .ToDictionary(g => g.Key, g => g.ToList());
++            if (targetLinks.Count == 0) return;
++
++            report.AuthoritativeMotionDictionaryMetadataTargets = targetLinks.Count;
++            var sourcePaths = new HashSet<string>(
++                targetLinks.Values.SelectMany(x => x)
++                    .Select(x => x.MotionSetPath)
++                    .Where(x => !string.IsNullOrWhiteSpace(x)),
++                StringComparer.OrdinalIgnoreCase);
++
++            var allEntries = new Dictionary<string, (string Type, Rpf8FileEntry Entry)>(StringComparer.OrdinalIgnoreCase);
++            foreach (var typeName in dfm.EnabledDataFiles.Keys.OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
++            {
++                object container;
++                try { container = dfm.EnabledDataFiles[typeName]; }
++                catch { continue; }
++                if (container is not IEnumerable enumerable) continue;
++
++                var count = 0;
++                foreach (var item in enumerable)
++                {
++                    if (item is not Rpf8FileEntry entry || string.IsNullOrWhiteSpace(entry.Path)) continue;
++                    count++;
++                    if (count > 8192) break;
++                    if (!allEntries.ContainsKey(entry.Path)) allEntries.Add(entry.Path, (typeName, entry));
++                    if (allEntries.Count >= 24000) break;
++                }
++                if (allEntries.Count >= 24000) break;
++            }
++
++            report.AuthoritativeMotionDictionaryMetadataCandidateFiles = allEntries.Count;
++            log?.Invoke(
++                $"[RDR-ANIM] Motion dictionary metadata probe: targets={targetLinks.Count:N0}, " +
++                $"candidateFiles={allEntries.Count:N0}, enabledTypes={dfm.EnabledDataFiles.Count:N0}");
++            foreach (var target in targetLinks.OrderBy(x => x.Key))
++            {
++                var name = target.Value.Select(x => x.DictionaryName).FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
++                log?.Invoke(
++                    $"[RDR-ANIM] motion-dict-meta-target hash={FormatHash(target.Key)} " +
++                    $"name={(string.IsNullOrWhiteSpace(name) ? "-" : name)} refs={target.Value.Count:N0}");
++            }
++
++            static uint ReadUInt32LE(byte[] data, int offset) =>
++                (uint)data[offset] |
++                ((uint)data[offset + 1] << 8) |
++                ((uint)data[offset + 2] << 16) |
++                ((uint)data[offset + 3] << 24);
++
++            static uint ReadUInt32BE(byte[] data, int offset) =>
++                ((uint)data[offset] << 24) |
++                ((uint)data[offset + 1] << 16) |
++                ((uint)data[offset + 2] << 8) |
++                data[offset + 3];
++
++            const long maxTotalBytes = 1536L * 1024L * 1024L;
++            const int maxFileBytes = 64 * 1024 * 1024;
++            var targetHashes = new HashSet<uint>(targetLinks.Keys);
++            var matchedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++            var hitKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++
++            foreach (var pair in allEntries)
++            {
++                if (report.AuthoritativeMotionDictionaryMetadataBytesScanned >= maxTotalBytes)
++                {
++                    report.AuthoritativeMotionDictionaryMetadataScanTruncated = true;
++                    break;
++                }
++
++                var typeName = pair.Value.Type;
++                var entry = pair.Value.Entry;
++                byte[] data;
++                try { data = manager.GetFileData(entry.Path); }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeMotionDictionaryMetadataErrors++;
++                    if (report.AuthoritativeMotionDictionaryMetadataErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] motion-dict-meta-error stage=raw type={typeName} path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                    continue;
++                }
++                if (data == null || data.Length == 0) continue;
++                if (data.Length > maxFileBytes) continue;
++
++                report.AuthoritativeMotionDictionaryMetadataFilesScanned++;
++                report.AuthoritativeMotionDictionaryMetadataBytesScanned += data.LongLength;
++                var found = new Dictionary<uint, (int Offset, string Evidence)>();
++                if (data.Length >= 4)
++                {
++                    for (var i = 0; i <= data.Length - 4; i++)
++                    {
++                        var le = ReadUInt32LE(data, i);
++                        if (targetHashes.Contains(le) && !found.ContainsKey(le))
++                            found.Add(le, (i, "hash-le"));
++                        var be = ReadUInt32BE(data, i);
++                        if (be != le && targetHashes.Contains(be) && !found.ContainsKey(be))
++                            found.Add(be, (i, "hash-be"));
++                        if (found.Count == targetHashes.Count) break;
++                    }
++                }
++
++                foreach (var hit in found)
++                {
++                    var downstream = !sourcePaths.Contains(entry.Path);
++                    var key = $"{entry.Path}|{hit.Key}|{hit.Value.Evidence}";
++                    if (!hitKeys.Add(key)) continue;
++
++                    matchedFiles.Add(entry.Path);
++                    report.AuthoritativeMotionDictionaryMetadataRawHits++;
++                    if (downstream) report.AuthoritativeMotionDictionaryMetadataDownstreamRawHits++;
++                    var name = targetLinks[hit.Key]
++                        .Select(x => x.DictionaryName)
++                        .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
++
++                    if (report.AuthoritativeMotionDictionaryMetadataHits.Count < 400)
++                    {
++                        report.AuthoritativeMotionDictionaryMetadataHits.Add(new Rdr2RawMetadataReferenceHit
++                        {
++                            DataFileType = typeName,
++                            Path = entry.Path,
++                            FileSize = data.Length,
++                            TokenKind = "motion-set-dictionary-id",
++                            TokenName = name ?? FormatHash(hit.Key),
++                            TokenHash = hit.Key,
++                            Evidence = hit.Value.Evidence,
++                            ByteOffset = hit.Value.Offset,
++                            Downstream = downstream,
++                        });
++                    }
++
++                    if (report.AuthoritativeMotionDictionaryMetadataRawHits <= 120)
++                    {
++                        log?.Invoke(
++                            $"[RDR-ANIM] motion-dict-meta-hit type={typeName} path={entry.Path} " +
++                            $"hash={FormatHash(hit.Key)} evidence={hit.Value.Evidence} offset={hit.Value.Offset:N0} " +
++                            $"downstream={(downstream ? "YES" : "NO")}");
++                    }
++                }
++            }
++
++            foreach (var path in matchedFiles.Take(120))
++            {
++                if (!allEntries.TryGetValue(path, out var source)) continue;
++                object bag = null;
++                try { bag = manager.GetFileDataBag(path); }
++                catch (Exception ex)
++                {
++                    report.AuthoritativeMotionDictionaryMetadataErrors++;
++                    if (report.AuthoritativeMotionDictionaryMetadataErrors <= 20)
++                        log?.Invoke($"[RDR-ANIM] motion-dict-meta-error stage=databag type={source.Type} path={path} error={ex.GetType().Name}: {ex.Message}");
++                }
++                if (bag == null) continue;
++                report.AuthoritativeMotionDictionaryMetadataSemanticFilesDecoded++;
++
++                var fileHashes = report.AuthoritativeMotionDictionaryMetadataHits
++                    .Where(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase) && x.TokenHash != 0)
++                    .Select(x => x.TokenHash)
++                    .Distinct()
++                    .ToArray();
++                if (fileHashes.Length == 0) continue;
++
++                foreach (var indexed in EnumerateDataBagIndexedEntries(bag, 30000))
++                {
++                    var semantic = FlattenDataBagSemanticScalars(indexed.Entry, 14, 22000, 1400);
++                    if (semantic.Count == 0) continue;
++                    TryGetDataBagEntryKeyHash(indexed.Entry, out var entryKeyHash, out var entryKeyText);
++
++                    foreach (var hash in fileHashes)
++                    {
++                        var hashSuffix = ".Hash=" + hash.ToString(CultureInfo.InvariantCulture);
++                        var matching = semantic.Where(line =>
++                        {
++                            if (string.IsNullOrWhiteSpace(line)) return false;
++                            if (line.EndsWith(hashSuffix, StringComparison.OrdinalIgnoreCase)) return true;
++                            var eq = line.IndexOf('=');
++                            if (eq < 0 || eq + 1 >= line.Length) return false;
++                            var value = line.Substring(eq + 1).Trim();
++                            return TryParseCollisionHash(value, out var parsed) && parsed == hash;
++                        }).Take(32).ToList();
++                        if (matching.Count == 0) continue;
++
++                        var downstream = !sourcePaths.Contains(path);
++                        report.AuthoritativeMotionDictionaryMetadataSemanticHits++;
++                        if (downstream) report.AuthoritativeMotionDictionaryMetadataDownstreamSemanticHits++;
++                        var name = targetLinks[hash]
++                            .Select(x => x.DictionaryName)
++                            .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
++
++                        if (report.AuthoritativeMotionDictionaryMetadataHits.Count < 500)
++                        {
++                            report.AuthoritativeMotionDictionaryMetadataHits.Add(new Rdr2RawMetadataReferenceHit
++                            {
++                                DataFileType = source.Type,
++                                Path = path,
++                                TokenKind = "motion-set-dictionary-id",
++                                TokenName = name ?? FormatHash(hash),
++                                TokenHash = hash,
++                                Evidence = "databag-semantic",
++                                ByteOffset = -1,
++                                Downstream = downstream,
++                                EntryIndex = indexed.Index,
++                                EntryKeyHash = entryKeyHash,
++                                EntryKeyText = entryKeyText,
++                                MatchingScalars = matching,
++                                SemanticScalars = semantic.Take(900).ToList(),
++                            });
++                        }
++
++                        if (report.AuthoritativeMotionDictionaryMetadataSemanticHits <= 120)
++                        {
++                            log?.Invoke(
++                                $"[RDR-ANIM] motion-dict-meta-semantic type={source.Type} path={path} " +
++                                $"entry={indexed.Index} key={entryKeyText ?? (entryKeyHash == 0 ? "-" : FormatHash(entryKeyHash))} " +
++                                $"hash={FormatHash(hash)} downstream={(downstream ? "YES" : "NO")} " +
++                                $"fields={string.Join(",", matching.Select(x => x.Split('=')[0]).Take(12))}");
++                        }
++                    }
++                }
++            }
++
++            var downstreamTypes = report.AuthoritativeMotionDictionaryMetadataHits
++                .Where(x => x.Downstream && !string.IsNullOrWhiteSpace(x.DataFileType))
++                .GroupBy(x => x.DataFileType, StringComparer.OrdinalIgnoreCase)
++                .Select(g => $"{g.Key}:{g.Count()}")
++                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
++                .Take(20)
++                .ToArray();
++
++            log?.Invoke(
++                $"[RDR-ANIM] Motion dictionary metadata result: targets={report.AuthoritativeMotionDictionaryMetadataTargets:N0}, " +
++                $"candidates={report.AuthoritativeMotionDictionaryMetadataCandidateFiles:N0}, " +
++                $"files={report.AuthoritativeMotionDictionaryMetadataFilesScanned:N0}, bytes={report.AuthoritativeMotionDictionaryMetadataBytesScanned:N0}, " +
++                $"rawHits={report.AuthoritativeMotionDictionaryMetadataRawHits:N0}, downstreamRaw={report.AuthoritativeMotionDictionaryMetadataDownstreamRawHits:N0}, " +
++                $"semanticFiles={report.AuthoritativeMotionDictionaryMetadataSemanticFilesDecoded:N0}, semanticHits={report.AuthoritativeMotionDictionaryMetadataSemanticHits:N0}, " +
++                $"downstreamSemantic={report.AuthoritativeMotionDictionaryMetadataDownstreamSemanticHits:N0}, " +
++                $"truncated={(report.AuthoritativeMotionDictionaryMetadataScanTruncated ? "YES" : "NO")}, " +
++                $"errors={report.AuthoritativeMotionDictionaryMetadataErrors:N0}, " +
++                $"downstreamTypes={(downstreamTypes.Length == 0 ? "-" : string.Join(";", downstreamTypes))}");
+         }
+ 
+ 
+@@ -5998,6 +6261,18 @@
+         public bool AuthoritativeMotionYadScanTruncated { get; set; }
+         public int AuthoritativeMotionYadScanErrors { get; set; }
+         public List<Rdr2AuthoritativeMotionYadMatch> AuthoritativeMotionYadMatches { get; set; } = new();
++        public int AuthoritativeMotionDictionaryMetadataTargets { get; set; }
++        public int AuthoritativeMotionDictionaryMetadataCandidateFiles { get; set; }
++        public int AuthoritativeMotionDictionaryMetadataFilesScanned { get; set; }
++        public long AuthoritativeMotionDictionaryMetadataBytesScanned { get; set; }
++        public int AuthoritativeMotionDictionaryMetadataRawHits { get; set; }
++        public int AuthoritativeMotionDictionaryMetadataDownstreamRawHits { get; set; }
++        public int AuthoritativeMotionDictionaryMetadataSemanticFilesDecoded { get; set; }
++        public int AuthoritativeMotionDictionaryMetadataSemanticHits { get; set; }
++        public int AuthoritativeMotionDictionaryMetadataDownstreamSemanticHits { get; set; }
++        public int AuthoritativeMotionDictionaryMetadataErrors { get; set; }
++        public bool AuthoritativeMotionDictionaryMetadataScanTruncated { get; set; }
++        public List<Rdr2RawMetadataReferenceHit> AuthoritativeMotionDictionaryMetadataHits { get; set; } = new();
+         public List<Rdr2AuthoritativeMotionSetLink> AuthoritativeMotionSetLinks { get; set; } = new();
+         public int LocoCollectionTaskEntries { get; set; }
+         public int LocoCollectionTaskSeedCount { get; set; }
