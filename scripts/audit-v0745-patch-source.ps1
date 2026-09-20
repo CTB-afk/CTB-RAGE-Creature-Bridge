@@ -22,10 +22,19 @@ try {
 
     $bytes0 = [System.IO.File]::ReadAllBytes($Part0)
     $bytes1 = [System.IO.File]::ReadAllBytes($Part1)
-    $joined = New-Object byte[] ($bytes0.Length + $bytes1.Length)
+    $needsBoundaryLf = $bytes0.Length -gt 0 -and $bytes1.Length -gt 0 -and $bytes0[$bytes0.Length - 1] -ne 10 -and $bytes0[$bytes0.Length - 1] -ne 13
+    $boundaryBytes = if ($needsBoundaryLf) { [byte[]](10) } else { [byte[]]@() }
+    $joined = New-Object byte[] ($bytes0.Length + $boundaryBytes.Length + $bytes1.Length)
     [Array]::Copy($bytes0, 0, $joined, 0, $bytes0.Length)
-    [Array]::Copy($bytes1, 0, $joined, $bytes0.Length, $bytes1.Length)
+    if ($boundaryBytes.Length -gt 0) { [Array]::Copy($boundaryBytes, 0, $joined, $bytes0.Length, $boundaryBytes.Length) }
+    [Array]::Copy($bytes1, 0, $joined, $bytes0.Length + $boundaryBytes.Length, $bytes1.Length)
     [System.IO.File]::WriteAllBytes($FullPatch, $joined)
+
+    if ($needsBoundaryLf) {
+        Write-Host "[CTB] Repaired split boundary by inserting one LF byte between part00 and part01."
+    }
+    $combinedSha = (Get-FileHash -LiteralPath $FullPatch -Algorithm SHA256).Hash.ToLowerInvariant()
+    Write-Host "[CTB] Repaired combined patch SHA256: $combinedSha"
 
     Push-Location $OutRoot
     try {
