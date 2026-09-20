@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Library</OutputType>
+		<TargetFramework>net7.0-windows</TargetFramework>
+		<Nullable>disable</Nullable>
+		<RootNamespace>CodeX.Forms</RootNamespace>
+		<UseWindowsForms>true</UseWindowsForms>
+		<Platforms>AnyCPU;x64</Platforms>
+	</PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="SharpDX" Version="4.2.0" />
+		<PackageReference Include="SharpDX.D3DCompiler" Version="4.2.0" />
+		<PackageReference Include="SharpDX.Direct3D11" Version="4.2.0" />
+		<PackageReference Include="SharpDX.DXGI" Version="4.2.0" />
+		<PackageReference Include="SharpDX.XAudio2" Version="4.2.0" />
+		<PackageReference Include="SharpDX.XInput" Version="4.2.0" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\CodeX.Core\CodeX.Core.csproj" />
+		<ProjectReference Include="..\CodeX.Forms.Controls\CodeX.Forms.Controls.csproj" />
+	</ItemGroup>
+</Project>

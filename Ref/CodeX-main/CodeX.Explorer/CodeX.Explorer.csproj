@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net7.0-windows</TargetFramework>
+		<Nullable>disable</Nullable>
+		<RootNamespace>CodeX.Explorer</RootNamespace>
+		<UseWindowsForms>true</UseWindowsForms>
+		<Platforms>AnyCPU;x64</Platforms>
+		<ApplicationIcon>Resources\CodeX.Hotdog.ico</ApplicationIcon>
+	</PropertyGroup>
+	<ItemGroup>
+	  <Content Include="Resources\CodeX.Hotdog.ico" />
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="SharpDX" Version="4.2.0" />
+		<PackageReference Include="SharpDX.D3DCompiler" Version="4.2.0" />
+		<PackageReference Include="SharpDX.Direct3D11" Version="4.2.0" />
+		<PackageReference Include="SharpDX.DXGI" Version="4.2.0" />
+		<PackageReference Include="SharpDX.XAudio2" Version="4.2.0" />
+		<PackageReference Include="SharpDX.XInput" Version="4.2.0" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\CodeX.Core\CodeX.Core.csproj" />
+		<ProjectReference Include="..\CodeX.Forms\CodeX.Forms.csproj" />
+		<ProjectReference Include="..\CodeX.Games.CP77\CodeX.Games.CP77.csproj" />
+		<ProjectReference Include="..\CodeX.Games.FO3\CodeX.Games.FO3.csproj" />
+		<ProjectReference Include="..\CodeX.Games.FO4\CodeX.Games.FO4.csproj" />
+		<ProjectReference Include="..\CodeX.Games.Galaxia\CodeX.Games.Galaxia.csproj" />
+		<ProjectReference Include="..\CodeX.Games.GTA4\CodeX.Games.GTA4.csproj" />
+		<ProjectReference Include="..\CodeX.Games.GTA5\CodeX.Games.GTA5.csproj" />
+		<ProjectReference Include="..\CodeX.Games.MP3\CodeX.Games.MP3.csproj" />
+		<ProjectReference Include="..\CodeX.Games.RDR2\CodeX.Games.RDR2.csproj" />
+		<ProjectReference Include="..\CodeX.Games.TES4\CodeX.Games.TES4.csproj" />
+		<ProjectReference Include="..\CodeX.Games.TES5\CodeX.Games.TES5.csproj" />
+	</ItemGroup>
+</Project>

@@ -1,0 +1,843 @@
+﻿
+group:default
+states:
+	airfield	ok
+	arm2_scaffolding	ok
+	bnkheist	ok
+	cargoplane	ok
+	cargoship	ok
+	carshowroom	ok
+	carsteal	off
+	carwash	on
+	chicken_factory_interior	closed
+	coroner_interior	off
+	exl3_train_crash_2	ok
+	farmhouse	ok
+	fib_c4	ok
+	fib_damage	ok
+	fib3_beach_house	opened
+	finaleprep	ok
+	floyds_appartment_bloody_window	default
+	heat_wall	ok
+	invader_office_interior	loaded
+	jewel_heist	loaded
+	joshhotel	ok
+	joshhouse	ok
+	kill_trevor_tanker_explosion	ok
+	killed_michael	ok
+	mazebill	ok
+	meltdown	nomeltbill
+	meth	ok
+	mic3_kortz_rennovation	ok
+	ortega_trailer	ok
+	pillbox_hill	default
+	plane_crash	ok
+	sheriff	ok
+	showroom_interior	loaded
+	spracing	ok
+	stadium_interior	unloaded
+	stilt_house	ok
+	sweatshop	pre_mission
+	trevors_trailer	default
+	triathlon	unloaded
+
+ipls:
+	ufo
+	ufo_eye
+	ufo_lod
+
+	finbank		//Heist Union Depository: 2.69689322, -667.0166, 16.1306286
+	dt1_03_gr_closed // Union Depository
+
+	// cargoship section start
+	cargoship	cargoship:ok
+	ship_occ_grp1	cargoship:ok
+	sunkcargoship	cargoship:sunk
+	ship_occ_grp2	cargoship:sunk
+	// cargoship section end
+
+	ch3_rd2_bishopschickengraffiti	// 1861.28, 2402.11, 58.53
+	cs5_04_mazebillboardgraffiti	// 2697.32, 3162.18, 58.1
+	cs5_roads_ronoilgraffiti	// 2119.12, 3058.21, 53.25
+	
+	// pillbox_hill hospital section start
+	rc12b_default pillbox_hill:default	//Pillbox hospital: 307.1680, -590.807, 43.280
+	rc12b_destroyed pillbox_hill:destroyed	
+	rc12b_hospitalinterior pillbox_hill:destroyed	
+	rc12b_fixed pillbox_hill:fixing
+	// pillbox_hill hospital section end
+
+	// simeon's dealership section start
+	shr_int	showroom_interior:loaded
+	fakeint	showroom_interior:fake
+	// simeon's dealership section end
+
+	fakeint_boards	carshowroom:damaged
+
+	// trevor's trailer interior sections start
+	TrevorsTrailer	trevors_trailer:default
+	trevorstrailertidy	trevors_trailer:tidy
+	trevorstrailertrash	trevors_trailer:trash
+	// trevor's trailer interior sections end
+
+	// repossession mission sections start
+	scafstartimap arm2_scaffolding:ok
+	scafendimap arm2_scaffolding:destroyed
+	// repossession mission sections end
+
+	// floyd/debra murder section start
+	vb_30_emissive	floyds_appartment_bloody_window:default
+	vb_30_murder	floyds_appartment_bloody_window:murdered
+	vb_30_crimetape	floyds_appartment_bloody_window:murdered
+	swap_clean_apt	floyds_appartment_bloody_window:murdered
+	// floyd/debra murder section end
+
+	// fbi raid section start
+	atriumglmission	//FIB Roof: 134.33, -745.95, 266.98
+	dt1_05_fib2_mission
+	dt1_05_fib2_normal
+	fbi_repair	fib_damage:destroyed
+	dt1_05_hc_remove	fib_damage:ok
+	dt1_05_rubble	fib_damage:destroyed
+	fib_heist_dmg	fib_damage:destroyed
+	dt1_05_hc_end	fib_damage:destroyed
+	dt1_05_hc_end_req	fib_damage:destroyed
+	dt1_05_hc_req	fib_damage:destroyed
+	fiblobby		//FIB lobby: 105.4557, -745.4835, 44.7548
+	// fbi raid section end
+
+	dt1_05_request	fib_c4:loaded
+
+	// meltdown billboards/mission section start
+	hw1_02_newbill	meltdown:meltbill
+	hw1_emissive_oldbill	meltdown:nomeltbill
+	hw1_emissive_newbill	meltdown:meltbill
+	sc1_01_oldbill	meltdown:nomeltbill
+	sc1_01_newbill	meltdown:meltbill
+	sc1_14_oldbill	meltdown:nomeltbill
+	sc1_14_newbill	meltdown:meltbill
+	dt1_17_newbill	meltdown:meltbill
+	redcarpet	meltdown:meltbill
+	// meltdown billboards section end
+
+	//blitz play section start
+	des_smash2_startimap	heat_wall:ok
+	des_smash2_endimap	heat_wall:damaged
+	//blitz play section start
+
+	// lester factory start
+	id2_14_pre_no_int	sweatshop:pre_mission
+	id2_14_during_door	sweatshop:mission	//Lester's factory: 716.84, -962.05, 31.59
+	id2_14_during1	sweatshop:mission
+	id2_14_during2	sweatshop:missions_finished
+	id2_14_on_fire	sweatshop:fire
+	id2_14_post_no_int	sweatshop:after_fire
+	// lester factory end
+
+	dockcrane1 // floyd mission		//Docks cranes: 887.7344, -2922.285, 34.000
+	pcranecont // floyd mission
+
+	// car wash section start
+	carwash_with_spinners	carwash:on	//Carwash: 55.7, -1391.3, 30.5
+	kt_carwash	carwash:on
+	carwash_without_spinners	carwash:off
+	kt_carwash_nobrush	carwash:off
+	// car wash section end
+
+	// coroner interior section start : 239.75195, -1360.64965, 39.53437
+	coroner_int_off	coroner_interior:off
+	coroner_int_on	coroner_interior:on
+	coronertrash	coroner_interior:on
+	// coroner interior section end
+
+	// carsteal section start
+	prop_cheetah_covered	carsteal:loaded
+	prop_entityxf_covered	carsteal:loaded
+	prop_jb700_covered	carsteal:loaded
+	prop_ztype_covered	carsteal:loaded
+	// carsteal section end
+
+	sc1_27_cut //hood safari deal cutscene
+	sc1_21_stay_closed
+	sc1_30_keep_closed	joshhotel:loaded
+	ap1_03_bbrd_dcl // dom's missions
+	bh1_02_cutscenetrailer // solomon's mission
+	bh1_08_carparkdoor
+
+	// josh house section start
+	bh1_47_joshhse_unburnt	joshhouse:ok		//Josh's house: -1117.1632080078, 303.090698, 66.52217
+	bh1_47_joshhse_burnt	joshhouse:burnt
+	bh1_47_joshhse_firevfx	joshhouse:burnt
+	// josh house section end
+
+	// liveinvader section start
+	facelobby	invader_office_interior:loaded
+	facelobbyfake	invader_office_interior:unloaded
+	// liveinvader section end
+
+	fruitbb
+	golfflags // loaded during golf minigame
+
+	// jewel heist section start
+	post_hiest_unload	jewel_heist:loaded  //Heist Jewel: -637.20159 -239.16250 38.1
+	refit_unload	jewel_heist:loaded		//Max Renda: -585.8247, -282.72, 35.45475
+	jewel2fake	jewel_heist:after_heist
+	bh1_16_refurb	jewel_heist:after_heist
+	// jewel heist section end
+
+	solomon5noshow // after Weston's goons raid
+	// maze bank interior section start
+	sp1_10_real_interior	stadium_interior:loaded		//Stadium "Fame or Shame": -248.49159240722656, -2010.509033203125, 34.57429885864258
+	sp1_10_fake_interior	stadium_interior:unloaded
+	// maze bank interior section end
+
+	ferris_finale_anim
+	sm_15_bldgraf1
+
+	// triathlon section start
+	triathlon2_vbprops	triathlon:loaded
+	vb_08_triaf01	triathlon:loaded
+	cs4_04_triaf03	triathlon:loaded
+	// triathlon section end
+
+	vb_34_scenario1
+	vb_35_scenario1
+	vb_35_scenario2
+	vb_36_scenario1
+	vb_36_scenario2
+	vb_36_scenario3
+
+	// by the book section start
+	ch1_02_open	fib3_beach_house:opened		//House in Banham Canyon: -3086.428, 339.2523, 6.3717
+	ch1_02_closed	fib3_beach_house:closed
+	// by the book section end
+
+	// kortz center shootout section start
+	koriztempwalls	mic3_kortz_rennovation:loaded // the wrap up mission
+	mic3_chopper_debris	mic3_kortz_rennovation:loaded // the wrap up mission
+	// kortz center shootout section end
+	
+	ch2_01c_stall
+	ch2_11_props_boombox01
+	ch2_11_props_boombox02
+	chophillskennel
+
+	// Madrazo's stilt house section start
+	des_stilthouse_imapstart	stilt_house:ok
+	des_stilthouse_imapend	stilt_house:damaged
+	des_stilthouse_rebuild	stilt_house:repair
+	// Madrazo's stilt house section end
+
+	ch3_13_radioprops
+	ch3_rd2_bishopschickengraffiti
+
+	// ending A section start
+	tankercrash_grp1	kill_trevor_tanker_explosion:ok 
+	des_tankercrash	kill_trevor_tanker_explosion:damaging	// chimney not loaded, maybe due to animated objects
+	tankercrash_grp2	kill_trevor_tanker_explosion:damaged
+	des_tankerexp	kill_trevor_tanker_explosion:exploding
+	tankerexp_grp0	kill_trevor_tanker_explosion:exploded
+	tankerexp_grp1	kill_trevor_tanker_explosion:exploded
+	tankerexp_grp2	kill_trevor_tanker_explosion:exploded
+	tankerexp_grp3	kill_trevor_tanker_explosion:exploded
+	// ending A section end
+	
+	// paleto bank heist part A section start
+	bnkheist_apt_norm	bnkheist:ok
+	gasstation_ipl_group1	bnkheist:ok
+	gasstation_ipl_group2	bnkheist:destroyed
+	bnkheist_apt_dest	bnkheist:destroyed
+	// paleto bank heist part A section end
+
+	// alamo train crash section start
+	canyonriver01	exl3_train_crash_2:ok		//Cassidy Creek (need streamed content): -425.677, 4433.404, 27.3253
+	canyonrvrshallow	exl3_train_crash_2:ok	//Raton Canyon river: -1652.83, 4445.28, 2.52
+	railing_start	exl3_train_crash_2:ok
+	railing_end	exl3_train_crash_2:crashed
+	canyonriver01_traincrash	exl3_train_crash_2:crashed
+	canyonrvrdeep	exl3_train_crash_2:crashed
+	// alamo train crash section end
+
+	//paleto bank heist part B section start  Cluckin Bell: -146.3837, 6161.5, 30.2062
+	cs1_02_cf_offmission	chicken_factory_interior:closed
+	cs1_02_cf_onmission1	chicken_factory_interior:opened
+	cs1_02_cf_onmission2	chicken_factory_interior:opened
+	cs1_02_cf_onmission3	chicken_factory_interior:opened
+	cs1_02_cf_onmission4	chicken_factory_interior:opened
+	//paleto bank heist part B section end
+
+	mg-flight school 5
+	crashed_cargoplane	cargoplane:loaded
+
+	// o'neil's farm house section start: 2447.9, 4973.4, 47.7
+	farm	farmhouse:ok
+	farmint	farmhouse:ok
+	farm_int_cap	farmhouse:ok
+	farm_lod	farmhouse:ok
+	farm_props	farmhouse:ok
+	des_farmhs_startimap	farmhouse:ok
+	farm_burnt	farmhouse:burnt
+	farm_burnt_props	farmhouse:burnt
+	des_farmhouse	farmhouse:burnt
+	des_farmhs_endimap	farmhouse:burnt
+	// o'neil's farm house section end
+
+	plane_crash_trench plane_crash:destroyed
+	cs2_30_chem_grill_ipl_group
+	cs3_05_fruit
+
+	// ortega trailer damage section start
+	trv1_trail_start	ortega_trailer:ok
+	cs3_05_water_grp1	ortega_trailer:ok		//Zancudo River (need streamed content): 86.815, 3191.649, 30.463
+	cs3_05_water_grp2	ortega_trailer:damaged
+	trv1_trail_end	ortega_trailer:damaged
+	trv1_trail_finish	ortega_trailer:damaged
+	// ortega_trailer trailer damage section end
+
+	// meth trailers section start
+	cs3_04_des_meth_grp1	meth:ok
+	cs3_04_des_meth_grp2	meth:damageddebris
+	cs3_04_des_meth_grp3	meth:damaged
+	trailerparka_grp1	meth:ok
+	trailerparka_grp2	meth:damaged
+	trailerparkb_grp1	meth:ok
+	trailerparkb_grp2	meth:damaged
+	cs3_04_trailerparkb_grp2	meth:damaged
+	trailerparkc_grp1	meth:ok
+	trailerparkc_grp2	meth:damaged
+	trailerparkd_grp1	meth:ok
+	trailerparkd_grp2	meth:damaged
+	trailerparke_grp1	meth:ok
+	trailerparke_grp2	meth:damaged
+	// meth trailers section end
+
+	airfield	airfield:loaded
+	racetrack01	spracing:loaded
+	sheriff_cap	sheriff:loaded
+	cs5_04_mazebillboardgraffiti	mazebill:loaded
+	cs5_roads_ronoilgraffiti	mazebill:loaded
+	cs5_4_trains	finaleprep:loaded		//Davis Quartz train: 2773.6099, 2835.3274, 35.1903
+	ld_rail_01_track	//Train track: 2626.374, 2949.869, 39.1409
+	ld_rail_02_track
+	cs6_06_chairs
+	cs6_06_fruitstand
+	bh1_48_killed_michael	killed_michael:loaded
+
+
+entitysets:
+	gunstorehooks	249.8, -47.1, 70.0
+	gunstorehooks	844.0, -1031.5, 28.2
+	gunstorehooks	-664.0, -939.2, 21.8
+	gunstorehooks	-1308.7, -391.5, 36.7
+	gunstorehooks	-3170.0, 1085.0, 20.8
+	gunstorehooks	-1116.0, 2694.1, 18.6
+	gunstorehooks	1695.2, 3756.0, 34.7
+	gunstorehooks	-328.7, 6079.0, 31.5
+	gunstorehooks	2569.8, 297.8, 108.7
+	gunclubwallhooks	19.1, -1110.0, 29.8
+	gunclubwallhooks	811.0, -2152.0, 29.6
+	csr_beforemission	-60.62, -1098.67, 27.63
+	hospitaldoorsanim	300.9423, -586.1784, 42.2919
+
+	// floyd's house section start
+	swap_clean_apt	-1159.2, -1519.8, 11.1
+	swap_sofa_a	-1159.2, -1519.8, 11.1
+	swap_mrjam_a	-1159.2, -1519.8, 11.1
+	layer_debra_pic	-1159.2, -1519.8, 11.1
+	// floyd's house section end
+
+	// michael's house section start
+	v_michael_bed_tidy	-811.2679, 179.3344, 75.7408
+	v_michael_l_items	-803.22, 174.41, 73.52
+	v_michael_m_items	-807.343, 174.980713, 71.1633148
+	v_michael_s_items	-808.39, 170.45, 77.05
+	v_michael_d_items	-801.77, 173.19, 77.22
+	// michael's house section end
+
+	// franklin's houses section start
+	locked	7.0256, 537.3075, 175.0281
+	showhome_only	7.0256, 537.3075, 175.0281
+	v_57_franklinstuff	-13.9623, -1440.6136, 30.1015
+	franklin_unpacking	7.0256, 537.3075, 175.0281
+	// franklin's houses section end
+
+	shutter_open	-30.8793, -1088.3356, 25.4221
+
+
+
+group:default_mp	mp:true
+states:
+	apartment_interiors	unloaded
+	h4_yacht	unloaded
+	heli_crater	unloaded
+	motomami_billbrd	unloaded
+	mpheist3_parkinginterior	unloaded
+	mp_impexp_garages_a	unloaded
+	mp_impexp_garages_b	unloaded
+	mp_impexp_garages_c	unloaded
+	mp_impexp_proxy	unloaded
+	mpbusiness2_disabled_int	unloaded
+	mpexecutive_interiors_dt1_02	unloaded
+	mpexecutive_interiors_dt1_11	unloaded
+	mpexecutive_interiors_sm_13	unloaded
+	mpexecutive_interiors_sm_15	unloaded
+	mpsum_yacht	unloaded
+	security_proxy	unloaded
+	yacht_gunrunning	unloaded
+	yacht_mpsecurity	unloaded
+	mp2024_carrier	unloaded
+
+ipls:
+	v_tunnel_hole
+	bkr_bi_id1_23_door	//Garage in La Mesa (autoshop): 970.27453, -1826.56982, 31.11477
+	lr_cs6_08_grave_closed	//Hill Valley church - Grave: -282.46380000, 2835.84500000, 55.91446000
+	methtrailer_grp1	//Lost's trailer park: 49.49379000, 3744.47200000, 46.38629000
+	bkr_bi_hw1_13_int	//Lost safehouse: 984.1552, -95.3662, 74.50
+	hei_sm_16_interior_v_bahama_milo_	//Bahama Mamas: -1388.0013, -618.41967, 30.819599
+	dt1_21_prop_lift_on	//Construction lift: -180.5771, -1016.9276, 28.2893
+	cs3_07_mpgates	//Zancudo Gates (GTAO like): -1600.30100000 2806.73100000 18.79683000
+	ch1_02_int_open
+	trevorsmp
+	sf_franklin
+	sf_mansionroof
+	sf_musicrooftop
+	sf_phones
+	sf_plaque_bh1_05
+	sf_plaque_hw1_08
+	sf_plaque_kt1_05
+	sf_plaque_kt1_08
+
+	// mpapartments dlc interiors section start
+	apa_v_mp_h_01_a	apartment_interiors:apa_v_mp_h_01_a
+	apa_v_mp_h_01_b	apartment_interiors:apa_v_mp_h_01_b
+	apa_v_mp_h_01_c	apartment_interiors:apa_v_mp_h_01_c
+	apa_v_mp_h_02_a	apartment_interiors:apa_v_mp_h_02_a
+	apa_v_mp_h_02_b	apartment_interiors:apa_v_mp_h_02_b
+	apa_v_mp_h_02_c	apartment_interiors:apa_v_mp_h_02_c
+	apa_v_mp_h_03_a	apartment_interiors:apa_v_mp_h_03_a
+	apa_v_mp_h_03_b	apartment_interiors:apa_v_mp_h_03_b
+	apa_v_mp_h_03_c	apartment_interiors:apa_v_mp_h_03_c
+	apa_v_mp_h_04_a	apartment_interiors:apa_v_mp_h_04_a
+	apa_v_mp_h_04_b	apartment_interiors:apa_v_mp_h_04_b
+	apa_v_mp_h_04_c	apartment_interiors:apa_v_mp_h_04_c
+	apa_v_mp_h_05_a	apartment_interiors:apa_v_mp_h_05_a
+	apa_v_mp_h_05_b	apartment_interiors:apa_v_mp_h_05_b
+	apa_v_mp_h_05_c	apartment_interiors:apa_v_mp_h_05_c
+	apa_v_mp_h_06_a	apartment_interiors:apa_v_mp_h_06_a
+	apa_v_mp_h_06_b	apartment_interiors:apa_v_mp_h_06_b
+	apa_v_mp_h_06_c	apartment_interiors:apa_v_mp_h_06_c
+	apa_v_mp_h_07_a	apartment_interiors:apa_v_mp_h_07_a
+	apa_v_mp_h_07_b	apartment_interiors:apa_v_mp_h_07_b
+	apa_v_mp_h_07_c	apartment_interiors:apa_v_mp_h_07_c
+	apa_v_mp_h_08_a	apartment_interiors:apa_v_mp_h_08_a
+	apa_v_mp_h_08_b	apartment_interiors:apa_v_mp_h_08_b
+	apa_v_mp_h_08_c	apartment_interiors:apa_v_mp_h_08_c
+	// mpapartments dlc interiors section end
+
+	//mpexecutive - office interiors section start
+	ex_dt1_02_office_01a	mpexecutive_interiors_dt1_02:ex_dt1_02_office_01a
+	ex_dt1_02_office_01b	mpexecutive_interiors_dt1_02:ex_dt1_02_office_01b
+	ex_dt1_02_office_01c	mpexecutive_interiors_dt1_02:ex_dt1_02_office_01c
+	ex_dt1_02_office_02a	mpexecutive_interiors_dt1_02:ex_dt1_02_office_02a
+	ex_dt1_02_office_02b	mpexecutive_interiors_dt1_02:ex_dt1_02_office_02b
+	ex_dt1_02_office_02c	mpexecutive_interiors_dt1_02:ex_dt1_02_office_02c
+	ex_dt1_02_office_03a	mpexecutive_interiors_dt1_02:ex_dt1_02_office_03a
+	ex_dt1_02_office_03b	mpexecutive_interiors_dt1_02:ex_dt1_02_office_03b
+	ex_dt1_02_office_03c	mpexecutive_interiors_dt1_02:ex_dt1_02_office_03c
+	ex_dt1_11_office_01a	mpexecutive_interiors_dt1_11:ex_dt1_11_office_01a
+	ex_dt1_11_office_01b	mpexecutive_interiors_dt1_11:ex_dt1_11_office_01b
+	ex_dt1_11_office_01c	mpexecutive_interiors_dt1_11:ex_dt1_11_office_01c
+	ex_dt1_11_office_02a	mpexecutive_interiors_dt1_11:ex_dt1_11_office_02a
+	ex_dt1_11_office_02b	mpexecutive_interiors_dt1_11:ex_dt1_11_office_02b
+	ex_dt1_11_office_02c	mpexecutive_interiors_dt1_11:ex_dt1_11_office_02c
+	ex_dt1_11_office_03a	mpexecutive_interiors_dt1_11:ex_dt1_11_office_03a
+	ex_dt1_11_office_03b	mpexecutive_interiors_dt1_11:ex_dt1_11_office_03b
+	ex_dt1_11_office_03c	mpexecutive_interiors_dt1_11:ex_dt1_11_office_03c
+	ex_sm_13_office_01a	mpexecutive_interiors_sm_13:ex_sm_13_office_01a
+	ex_sm_13_office_01b	mpexecutive_interiors_sm_13:ex_sm_13_office_01b
+	ex_sm_13_office_01c	mpexecutive_interiors_sm_13:ex_sm_13_office_01c
+	ex_sm_13_office_02a	mpexecutive_interiors_sm_13:ex_sm_13_office_02a
+	ex_sm_13_office_02b	mpexecutive_interiors_sm_13:ex_sm_13_office_02b
+	ex_sm_13_office_02c	mpexecutive_interiors_sm_13:ex_sm_13_office_02c
+	ex_sm_13_office_03a	mpexecutive_interiors_sm_13:ex_sm_13_office_03a
+	ex_sm_13_office_03b	mpexecutive_interiors_sm_13:ex_sm_13_office_03b
+	ex_sm_13_office_03c	mpexecutive_interiors_sm_13:ex_sm_13_office_03c
+	ex_sm_15_office_01a	mpexecutive_interiors_sm_15:ex_sm_15_office_01a
+	ex_sm_15_office_01b	mpexecutive_interiors_sm_15:ex_sm_15_office_01b
+	ex_sm_15_office_01c	mpexecutive_interiors_sm_15:ex_sm_15_office_01c
+	ex_sm_15_office_02a	mpexecutive_interiors_sm_15:ex_sm_15_office_02a
+	ex_sm_15_office_02b	mpexecutive_interiors_sm_15:ex_sm_15_office_02b
+	ex_sm_15_office_02c	mpexecutive_interiors_sm_15:ex_sm_15_office_02c
+	ex_sm_15_office_03a	mpexecutive_interiors_sm_15:ex_sm_15_office_03a
+	ex_sm_15_office_03b	mpexecutive_interiors_sm_15:ex_sm_15_office_03b
+	ex_sm_15_office_03c	mpexecutive_interiors_sm_15:ex_sm_15_office_03c
+	//mpexecutive - office interiors section end
+
+	//mpgunrunning - yacht section start
+	gr_heist_yacht2_bar	yacht_gunrunning:loaded
+	gr_heist_yacht2_bedrm	yacht_gunrunning:loaded
+	gr_heist_yacht2_bridge	yacht_gunrunning:loaded
+	gr_heist_yacht2_enginrm	yacht_gunrunning:loaded
+	gr_heist_yacht2_lounge	yacht_gunrunning:loaded
+	gr_heist_yacht2	yacht_gunrunning:loaded
+	//mpgunrunning - yacht section end
+
+	//mpheist - interiors section start
+	//few interiors are overlapping with mpbusiness dlc
+	//mpheist - interiors section end
+
+	//mpheist3 - parking cutscene interior section start
+	ch_cutscene_mall	mpheist3_parkinginterior:loaded
+	//mpheist3 - parking cutscene interior section end
+
+	//mpheist4 - yacht section start
+	h4_islandx_yacht_01 h4_yacht:loaded
+	h4_islandx_yacht_01_int h4_yacht:loaded
+	h4_islandx_yacht_02 h4_yacht:loaded
+	h4_islandx_yacht_02_int h4_yacht:loaded
+	h4_islandx_yacht_03 h4_yacht:loaded
+	h4_islandx_yacht_03_int h4_yacht:loaded
+	//mpheist4 - yacht section end
+
+	//mpimportexport - garages section start
+	imp_dt1_11_cargarage_a  mp_impexp_garages_a:loaded
+	imp_dt1_11_cargarage_b  mp_impexp_garages_b:loaded
+	imp_dt1_11_cargarage_c  mp_impexp_garages_c:loaded
+	imp_sm_13_cargarage_a  mp_impexp_garages_a:loaded
+	imp_sm_13_cargarage_b  mp_impexp_garages_b:loaded
+	imp_sm_13_cargarage_c  mp_impexp_garages_c:loaded
+	imp_sm_15_cargarage_a  mp_impexp_garages_a:loaded
+	imp_sm_15_cargarage_b  mp_impexp_garages_b:loaded
+	imp_sm_15_cargarage_c  mp_impexp_garages_c:loaded
+	//mpimportexport - garages section end
+
+	//mpimportexport - interior proxy section start
+	hei_dt1_02_exshadowmesh    mp_impexp_proxy:loaded
+	hei_dt1_02_impexpproxy_a    mp_impexp_proxy:loaded
+	hei_dt1_02_impexpproxy_b    mp_impexp_proxy:loaded
+	hei_dt1_02_impexpproxy_c    mp_impexp_proxy:loaded
+	hei_dt1_02_impexpproxy_modshop    mp_impexp_proxy:loaded
+	hei_dt1_11_exshadowmesh    mp_impexp_proxy:loaded
+	hei_dt1_11_impexpproxy_a    mp_impexp_proxy:loaded
+	hei_dt1_11_impexpproxy_b    mp_impexp_proxy:loaded
+	hei_dt1_11_impexpproxy_c    mp_impexp_proxy:loaded
+	hei_dt1_11_impexpproxy_modshop    mp_impexp_proxy:loaded
+	hei_sm_13_exshadowmesh    mp_impexp_proxy:loaded
+	hei_sm_13_impexpproxy_a    mp_impexp_proxy:loaded
+	hei_sm_13_impexpproxy_b    mp_impexp_proxy:loaded
+	hei_sm_13_impexpproxy_c    mp_impexp_proxy:loaded
+	hei_sm_13_impexpproxy_modshop    mp_impexp_proxy:loaded
+	hei_sm_15_exshadowmesh    mp_impexp_proxy:loaded
+	hei_sm_15_impexpproxy_a    mp_impexp_proxy:loaded
+	hei_sm_15_impexpproxy_b    mp_impexp_proxy:loaded
+	hei_sm_15_impexpproxy_c    mp_impexp_proxy:loaded
+	hei_sm_15_impexpproxy_modshops    mp_impexp_proxy:loaded
+	//mpimportexport - interior proxy section end
+
+	//mpsecurirty - proxy section start
+	hei_shadowsunmesh_bh1_05   security_proxy:loaded
+	hei_shadowsunmesh_hw1_08   security_proxy:loaded
+	hei_shadowsunmesh_kt1_05   security_proxy:loaded
+	hei_shadowsunmesh_kt1_08   security_proxy:loaded
+	//mpsecurirty - proxy section end
+
+	//mpsecurirty - yacht section start
+	sf_yacht_01	yacht_mpsecurity:loaded
+	sf_yacht_01_int	yacht_mpsecurity:loaded
+	sf_yacht_02	yacht_mpsecurity:loaded
+	sf_yacht_02_int	yacht_mpsecurity:loaded
+	//mpsecurirty - yacht section end
+
+	//mpsecurirty - helicopter crash section start
+	sf_heli_crater  heli_crater:loaded
+	//mpsecurirty - helicopter crash section end
+
+	//mpsecurirty - motomami billboards section start
+	sf_billboards   motomami_billbrd:loaded
+	//mpsecurirty - motomami billboards section end
+
+	//mpsum - yacht section start
+	sum_lost_yacht  mpsum_yacht:loaded
+	sum_lost_yacht_int  mpsum_yacht:loaded
+	//mpsum - yacht section end
+
+	//mpbusiness2 - disabled interiors section start
+	mpbusiness_int_placement_interior_v_mp_apt_h_01_milo_ mpbusiness2_disabled_int:loaded //this and all interiors are deprecated, mpheist ones are newer
+	mpbusiness_int_placement_interior_v_mp_apt_h_01_milo__1 mpbusiness2_disabled_int:loaded
+	mpbusiness_int_placement_interior_v_mp_apt_h_01_milo__2 mpbusiness2_disabled_int:loaded
+	mpbusiness_int_placement_interior_v_mp_apt_h_01_milo__3 mpbusiness2_disabled_int:loaded
+	mpbusiness_int_placement_interior_v_mp_apt_h_01_milo__4 mpbusiness2_disabled_int:loaded
+	mpbusiness_int_placement_interior_v_mp_apt_h_01_milo__5 mpbusiness2_disabled_int:loaded
+	//mpbusiness2 - disabled interiors section end
+
+
+	//mp2024_01 - exteriors section start
+	m24_1_bailoffice_davis
+	m24_1_bailoffice_delperro
+	m24_1_bailoffice_missionrow
+	m24_1_bailoffice_paletobay
+	m24_1_bailoffice_vinewood
+	m24_1_legacyfixes
+	m24_1_carrier_int1	mp2024_carrier:loaded
+	m24_1_carrier_int2	mp2024_carrier:loaded
+	m24_1_carrier_int3	mp2024_carrier:loaded
+	m24_1_carrier_int4	mp2024_carrier:loaded
+	m24_1_carrier_int5	mp2024_carrier:loaded
+	m24_1_carrier_int6	mp2024_carrier:loaded
+	m24_1_carrier	mp2024_carrier:loaded
+	//mp2024_01 - exteriors section end
+
+
+entitysets:
+
+	// mp2023_01 - m23_1_dlc_int_01_m23_1 section start
+	control_1	-880, -2770, -50
+	weapons_mod	-880, -2770, -50
+	vehicle_mod	-880, -2770, -50
+	shell_tint	-880, -2770, -50
+	touch_screen	-880, -2770, -50
+	seat_no_screen	-880, -2770, -50
+	// mp2023_01 - m23_1_dlc_int_01_m23_1 section end
+
+	// mp2023_01 - m23_1_dlc_int_02_m23_1 section start
+	entity_set_plus	1200, -3250, -50
+	entity_set_no_plus	1200, -3250, -50
+	entity_set_backdrop_frames	1200, -3250, -50
+	entity_set_stairs	1200, -3250, -50
+	entity_set_signs	1200, -3250, -50
+	// mp2023_01 - m23_1_dlc_int_02_m23_1 section end
+
+	// mp2023_01 - m23_1_dlc_int_03_m23_1 section start
+	entity_set_levers	-1876.6213, 3750, -100
+	entity_set_lift_lights	-1876.6213, 3750, -100
+	entity_set_weapons	-1876.6213, 3750, -100
+	entity_set_crates	-1876.6213, 3750, -100
+	// mp2023_01 - m23_1_dlc_int_03_m23_1 section end
+
+	//mp2023_02 - m23_2_dlc_int_casinobase section start
+	xurenzyb_0xc7888dbd	- 858, -2275, -50
+	//mp2023_02 - m23_2_dlc_int_casinobase section end
+
+	//mp2023_02 - m23_2_int_counterfeit section start
+	set_tints	930, -2270, -50
+	set_door_right	930, -2270, -50
+	set_door_left	930, -2270, -50
+	//mp2023_02 - m23_2_int_counterfeit section end
+
+	//mp2023_02 - m23_2_dlc_int_salvage section start
+	set_mechanic_upgrade	1088, -2275, -50
+	set_car_lift_01_down	1088, -2275, -50
+	set_car_lift_02_up	1088, -2275, -50
+	//mp2023_02 - m23_2_dlc_int_salvage section end
+	
+	//mp2023_02 - m23_2_int_warehouse section start
+	mp2023_02_dlc_int_6_cb	1220, -2280, -50
+	//mp2023_02 - m23_2_int_warehouse section start
+
+
+	//mp2024_01 - m24_1_dlc_int_bounty section start
+	set_staff_upgrade 565.88696, -2688.7617, -50
+	set_style_01 565.88696, -2688.7617, -50
+	//mp2024_01 - m24_1_dlc_int_bounty section end
+
+	//mpbattle - ba_dlc_int_01_ba section start - NOT WORKING AT THE MOMENT
+	int01_ba_security_upgrade	-1604.6643, -3012.5828, -80
+	int01_ba_equipment_upgrade	-1604.6643, -3012.5828, -80
+	int01_ba_style01	-1604.6643, -3012.5828, -80
+	int01_ba_style02	-1604.6643, -3012.5828, -80
+	int01_ba_style03	-1600, -3012, -77
+	int01_ba_equipment_setup	-1600, -3012, -77
+	int01_ba_clubname_01	-1600, -3012, -77
+	//mpbattle - ba_dlc_int_01_ba section end
+
+	//mpbattle - ba_dlc_int_02_ba section start - NOT WORKING AT THE MOMENT
+	int02_ba_cash08	-1505.7825, -3012.5867, -80
+	int02_ba_floor01	-1505.7825, -3012.5867, -80
+	//mpbattle - ba_dlc_int_02_ba section end
+	
+	//mpbattle - ba_dlc_int_03_ba section start
+	int_03_ba_drone	-1421.0149, -3012.5867, -80
+	int_03_ba_weapons_mod	-1421.0149, -3012.5867, -80
+	int_03_ba_tint	-1421.0149, -3012.5867, -80
+	int_03_ba_design_01	-1421.0149, -3012.5867, -80
+	int_03_ba_design_22	-1421.0149, -3012.5867, -80
+	int_03_ba_bikemod	-1421.0149, -3012.5867, -80
+	int_03_ba_light_rig1	-1421.0149, -3012.5867, -80
+	//mpbattle - ba_dlc_int_03_ba section end
+
+	//mpbiker - bkr_biker_dlc_int_01 section start
+	no_mod_booth	1102.4768, -3156.1616, -37.77361
+	walls_01	1102.4768, -3156.1616, -37.77361
+	furnishings_02	1102.4768, -3156.1616, -37.77361
+	decorative_01	1102.4768, -3156.1616, -37.77361
+	no_gun_locker	1102.4768, -3156.1616, -37.77361
+	//mpbiker - bkr_biker_dlc_int_01 section end
+
+	//mpbiker - bkr_biker_dlc_int_02 section start
+	walls_01 1005.8607, -3156.1616, -39.907272
+	furnishings_01 1005.8607, -3156.1616, -39.907272
+	decorative_01 1005.8607, -3156.1616, -39.907272
+	no_mod_booth 1005.8607, -3156.1616, -39.907272
+	no_gun_locker 1005.8607, -3156.1616, -39.907272
+	lower_walls_default 1005.8607, -3156.1616, -39.907272
+	//mpbiker - bkr_biker_dlc_int_02 section end
+
+	//mpbiker - bkr_biker_dlc_int_ware05 section start
+	interior_basic	1165.0006, -3196.5974, -39.99353
+	//mpbiker - bkr_biker_dlc_int_ware05 section end
+
+	//mpchristmas2017 - xm_x17dlc_int_01 section start
+	shell_tint	520, 4750, -70
+	//mpchristmas2017 - xm_x17dlc_int_01 section end
+
+	//mpchristmas2017 - xm_x17dlc_int_02 section start
+	set_int_02_decal_01	345, 4842, -60
+	set_int_02_shell	345, 4842, -60
+	set_int_02_no_cannon	345, 4842, -60
+	//mpchristmas2017 - xm_x17dlc_int_02 section end
+
+	//mpchristmas2018 - xs_x18_int_mod section start
+	set_int_mod_booth_def	205, 5180, -90
+	set_int_mod_shell_def	205, 5180, -90
+	opriqwla_0x0f89df27	205, 5180, -90
+	//mpchristmas2018 - xs_x18_int_mod section end
+
+	//mpchristmas3 - xm3_dlc_int_02_xm3 section start
+	entity_set_shell_01	520, -2625, -50
+	//mpchristmas3 - xm3_dlc_int_02_xm3 section end
+
+	//mpchristmas3 - xm3_dlc_int_03_xm3 section start
+	entity_set_roller_door_open	570, -415, -70
+	//mpchristmas3 - xm3_dlc_int_03_xm3 section end
+	
+	//mpgunrunning - gr_grdlc_int_02 section start
+	standard_bunker_set	938.3077, -3196.1116, -100
+	bunker_style_a	938.3077, -3196.1116, -100
+	standard_security_set	938.3077, -3196.1116, -100
+	standard_bunker_set_more	938.3077, -3196.1116, -100
+	//mpgunrunning - gr_grdlc_int_02 section end
+
+	//mpimportexport - imp_impexp_int_01 section start
+	garage_decor_01 -191.01332, -579.1428, 135
+	garage_decor_01 -117.49889, -568.11316, 135
+	garage_decor_01 -136.078, -630.1852, 135
+	garage_decor_01 -84.21935, -823.08514, 221 // problem of loading entity set
+	garage_decor_01 -69.86278, -824.7498, 221
+	garage_decor_01 -80.43185, -813.2536, 221
+	garage_decor_01 -1581.1122, -567.245, 85.5
+	garage_decor_01 -1568.7394, -562.04553, 85.5
+	garage_decor_01 -1563.5574, -574.4314, 85.5
+	garage_decor_01 -1388.8398, -478.7402, 56.1
+	garage_decor_01 -1388.8602, -478.7574, 48.1
+	garage_decor_01 -1374.682, -474.35855, 56.1 // problem of loaded proxy models via ymaps for all of the mpimportexport garages
+	//mpimportexport - imp_impexp_int_01 section end
+
+	//mpimportexport - imp_impexp_intwaremed section start
+	basic_style_set 975, -3000, -40 //not loaded for some reason (cache.dat problems)
+	//mpimportexport - imp_impexp_intwaremed section end
+
+	//mpsmuggler - sm_smugdlc_int_01 section start
+	set_floor_1 -1266.8022, -3014.837, -50
+	set_tint_shell -1266.8022, -3014.837, -50
+	set_office_basic -1266.8022, -3014.837, -50
+	//mpsmuggler - sm_smugdlc_int_01 section end
+
+	//mpsum2 - reh_dlc_int_03_sum2 section start
+	entity_set_tint_options 800, -3000, -70
+	//mpsum2 - reh_dlc_int_03_sum2 section end
+
+	//mpsum2 - reh_dlc_int_04_sum2 section start
+	entity_set_style_1  850, -3000, -50
+	//mpsum2 - reh_dlc_int_04_sum2 section end
+
+	//mptuner - tr_tuner_mod_garage section start
+	entity_set_style_1  -1350, 160, -100
+	entity_set_car_lift_default  -1350, 160, -100
+	entity_set_tints  -1350, 160, -100
+	//mptuner - tr_tuner_mod_garage section end
+
+	//mptuner - tr_tuner_methlab_1 section start
+	tintable_walls  981.9999, -143, -50
+	tintable_walls  1210, 1857, -50
+	tintable_walls  1569, -2130, -50
+	tintable_walls  839, 2176, -50
+	//mptuner - tr_tuner_methlab_1 section end
+
+	//mpvinewood - vw_dlc_casino_apart section start
+	set_pent_tint_shell 976.6364, 70.29476, 115.164131
+	//mpvinewood - vw_dlc_casino_apart section end
+	
+	
+
+group:island_hopper		mp:true		enabled:false	//this is a special group and it has special code in GTA5Map
+
+group:prologue	cullbox:prologue_main	enabled:false
+states:
+	grave	covered
+ipls:
+	prologue01
+	prologue02
+	prologue03
+	prologue04
+	prologue05
+	prologue06
+	prologuerd
+	prologue01c
+	prologue01d
+	prologue01e
+	prologue01f
+	prologue01g
+	prologue01h
+	prologue01i
+	prologue01j
+	prologue01k
+	prologue01z
+	prologue03b
+	prologue04b
+	prologue05b
+	prologue06b
+	prologuerdb
+	prologue_occl
+	des_protree_start
+	des_protree_start_lod
+	prologue04_cover
+	prologue_lodlights
+	prologue_distantlights
+	prologue03_grv_cov	grave:covered
+	prologue03_grv_fun	grave:function
+	prologue03_grv_dug	grave:dug
+	prologue_grv_torch	grave:dug
+
+group:heist_carrier	mp:true
+ipls:
+	hei_carrier
+	hei_carrier_int1
+	hei_carrier_int1_lod
+	hei_carrier_int2
+	hei_carrier_int2_lod
+	hei_carrier_int3
+	hei_carrier_int3_lod
+	hei_carrier_int4
+	hei_carrier_int4_lod
+	hei_carrier_int5
+	hei_carrier_int5_lod
+	hei_carrier_int6
+	hei_carrier_int6_lod
+	hei_carrier_lod
+	hei_carrier_slod
+	
+group:heist_yacht	mp:true
+ipls:
+	hei_yacht_heist
+	hei_yacht_heist_bar
+	hei_yacht_heist_bar_lod
+	hei_yacht_heist_bedrm
+	hei_yacht_heist_bedrm_lod
+	hei_yacht_heist_bridge
+	hei_yacht_heist_bridge_lod
+	hei_yacht_heist_enginrm
+	hei_yacht_heist_enginrm_lod
+	hei_yacht_heist_lod
+	hei_yacht_heist_lounge
+	hei_yacht_heist_lounge_lod
+	hei_yacht_heist_slod

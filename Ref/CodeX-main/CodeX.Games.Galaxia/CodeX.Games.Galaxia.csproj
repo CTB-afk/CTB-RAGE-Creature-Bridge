@@ -1,0 +1,29 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	  <TargetFramework>net7.0-windows</TargetFramework>
+	  <Nullable>disable</Nullable>
+	  <Platforms>AnyCPU;x64</Platforms>
+	  <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CodeX.Core\CodeX.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Shaders\GalaxiaShadersResource.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>GalaxiaShadersResource.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Update="Shaders\GalaxiaShadersResource.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>GalaxiaShadersResource.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

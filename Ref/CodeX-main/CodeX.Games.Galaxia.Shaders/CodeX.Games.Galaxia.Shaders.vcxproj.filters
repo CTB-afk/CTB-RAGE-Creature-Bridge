@@ -1,0 +1,177 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Galaxy">
+      <UniqueIdentifier>{38289aa3-f049-4060-83fa-d0f72986129e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Impostors">
+      <UniqueIdentifier>{ed426c10-67bc-4c58-b94d-5eda69278f90}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Points">
+      <UniqueIdentifier>{57dbf63f-d0e6-4688-92bb-a65b69e23223}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Star">
+      <UniqueIdentifier>{9719ae69-67c9-4a40-9558-051f6060a443}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Orbit">
+      <UniqueIdentifier>{bf6d3d7c-41e9-47d6-8031-ec489650acda}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Flare">
+      <UniqueIdentifier>{8ecd11e6-1e18-42d1-a91a-126614b1c878}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Common">
+      <UniqueIdentifier>{5f538b47-a7d3-40ba-ac62-a09f6707a0e0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Ring">
+      <UniqueIdentifier>{927497f0-e853-4b45-a001-57cc67effbb4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Planet">
+      <UniqueIdentifier>{998ff559-f31e-4718-9897-718ce9b87e3a}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Galaxy.hlsli">
+      <Filter>Galaxy</Filter>
+    </None>
+    <None Include="Impostors.hlsli">
+      <Filter>Impostors</Filter>
+    </None>
+    <None Include="Points.hlsli">
+      <Filter>Points</Filter>
+    </None>
+    <None Include="Star.hlsli">
+      <Filter>Star</Filter>
+    </None>
+    <None Include="Orbit.hlsli">
+      <Filter>Orbit</Filter>
+    </None>
+    <None Include="Flare.hlsli">
+      <Filter>Flare</Filter>
+    </None>
+    <None Include="Galaxia.hlsli">
+      <Filter>Common</Filter>
+    </None>
+    <None Include="Ring.hlsli">
+      <Filter>Ring</Filter>
+    </None>
+    <None Include="Planet.hlsli">
+      <Filter>Planet</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="GalaxyDustCS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyGlowCS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyJetsCS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyAuraVS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyAuraPS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyDustVS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyDustPS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyGlowVS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyGlowPS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyJetsVS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyJetsPS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyFinalVS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="GalaxyFinalPS.hlsl">
+      <Filter>Galaxy</Filter>
+    </FxCompile>
+    <FxCompile Include="ImpostorsClearVS.hlsl">
+      <Filter>Impostors</Filter>
+    </FxCompile>
+    <FxCompile Include="ImpostorsClearPS.hlsl">
+      <Filter>Impostors</Filter>
+    </FxCompile>
+    <FxCompile Include="ImpostorsFinalVS.hlsl">
+      <Filter>Impostors</Filter>
+    </FxCompile>
+    <FxCompile Include="ImpostorsFinalGS.hlsl">
+      <Filter>Impostors</Filter>
+    </FxCompile>
+    <FxCompile Include="ImpostorsFinalPS.hlsl">
+      <Filter>Impostors</Filter>
+    </FxCompile>
+    <FxCompile Include="PointsVS.hlsl">
+      <Filter>Points</Filter>
+    </FxCompile>
+    <FxCompile Include="PointsPS.hlsl">
+      <Filter>Points</Filter>
+    </FxCompile>
+    <FxCompile Include="StarGlowVS.hlsl">
+      <Filter>Star</Filter>
+    </FxCompile>
+    <FxCompile Include="StarSphereVS.hlsl">
+      <Filter>Star</Filter>
+    </FxCompile>
+    <FxCompile Include="StarLensVS.hlsl">
+      <Filter>Star</Filter>
+    </FxCompile>
+    <FxCompile Include="StarGlowPS.hlsl">
+      <Filter>Star</Filter>
+    </FxCompile>
+    <FxCompile Include="StarLensPS.hlsl">
+      <Filter>Star</Filter>
+    </FxCompile>
+    <FxCompile Include="StarSpherePS.hlsl">
+      <Filter>Star</Filter>
+    </FxCompile>
+    <FxCompile Include="OrbitVS.hlsl">
+      <Filter>Orbit</Filter>
+    </FxCompile>
+    <FxCompile Include="OrbitPS.hlsl">
+      <Filter>Orbit</Filter>
+    </FxCompile>
+    <FxCompile Include="FlareVS.hlsl">
+      <Filter>Flare</Filter>
+    </FxCompile>
+    <FxCompile Include="FlarePS.hlsl">
+      <Filter>Flare</Filter>
+    </FxCompile>
+    <FxCompile Include="RingPassVS.hlsl">
+      <Filter>Ring</Filter>
+    </FxCompile>
+    <FxCompile Include="RingPassPS.hlsl">
+      <Filter>Ring</Filter>
+    </FxCompile>
+    <FxCompile Include="PlanetVoxelVSF.hlsl">
+      <Filter>Planet</Filter>
+    </FxCompile>
+    <FxCompile Include="PlanetVoxelVSD.hlsl">
+      <Filter>Planet</Filter>
+    </FxCompile>
+    <FxCompile Include="PlanetVoxelVSS.hlsl">
+      <Filter>Planet</Filter>
+    </FxCompile>
+    <FxCompile Include="PlanetVoxelPSD.hlsl">
+      <Filter>Planet</Filter>
+    </FxCompile>
+    <FxCompile Include="PlanetVoxelPSF.hlsl">
+      <Filter>Planet</Filter>
+    </FxCompile>
+    <FxCompile Include="PlanetVoxelPSS.hlsl">
+      <Filter>Planet</Filter>
+    </FxCompile>
+  </ItemGroup>
+</Project>

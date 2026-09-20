@@ -1,0 +1,104 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup />
+  <ItemGroup>
+    <Compile Update="Colours\ColourPicker.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Colours\ColourPickerForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Docking\DockPanel.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Explorer\AssetBrowserContextMenu.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Explorer\ExploreForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Explorer\HexForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Explorer\InfoForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Explorer\MetaForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Explorer\PreviewForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Explorer\TextureForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Explorer\Tools\BinarySearchForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Explorer\Tools\HashGenForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Explorer\Tools\HashLookupForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="ExportForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="GamesForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Panels\ConsolePanel.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Panels\InfoPanel.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Panels\ProjectPanel.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="SceneForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="StatsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Update="Themes\ThemeControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Themes\ThemeIgnorePanel.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Themes\ThemeListView.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Themes\ThemePanel.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Update="Toolbars\MainToolbar.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="Utilities\FileIcons.cs">
+      <SubType>Component</SubType>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Explorer\ExploreForm.resx">
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Explorer\MetaForm.resx">
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Explorer\TextureForm.resx">
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Panels\ProjectPanel.resx">
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Update="SceneForm.resx">
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+    <EmbeddedResource Update="Toolbars\MainToolbar.resx">
+      <SubType>Designer</SubType>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,445 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
+  <data name="AtmospherePS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\AtmospherePS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="AtmosphereVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\AtmosphereVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BackgroundPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BackgroundPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BackgroundVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BackgroundVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BillboardPSD" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BillboardPSD.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BillboardPSF" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BillboardPSF.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BillboardPSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BillboardPSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BillboardVSD" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BillboardVSD.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BillboardVSF" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BillboardVSF.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BillboardVSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BillboardVSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BlendPSD" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BlendPSD.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BlendPSF" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BlendPSF.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BlendPSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BlendPSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BlendVSD" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BlendVSD.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BlendVSF" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BlendVSF.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="BlendVSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\BlendVSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="CloudPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\CloudPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="CloudVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\CloudVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="CloudWBPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\CloudWBPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="CloudWBVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\CloudWBVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="CopyDebugPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\CopyDebugPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="CopyDebugPSMS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\CopyDebugPSMS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="CopyDirectPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\CopyDirectPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="CopyDirectPSMS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\CopyDirectPSMS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultPSD" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultPSD.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultPSDEx" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultPSDEx.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultPSF" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultPSF.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultPSFEx" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultPSFEx.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultPSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultPSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSD" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSD.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSDEx" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSDEx.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSDExSkin" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSDExSkin.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSDSkin" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSDSkin.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSF" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSF.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSFEx" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSFEx.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSFExSkin" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSFExSkin.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSFSkin" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSFSkin.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DefaultVSSSkin" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DefaultVSSSkin.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredHiZLinPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredHiZLinPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredHiZMipPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredHiZMipPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSAAPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSAAPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSAAVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSAAVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSAOPSBlur" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSAOPSBlur.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSAOPSMain" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSAOPSMain.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSAOPSMainMS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSAOPSMainMS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSAOVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSAOVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSRBlurHPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSRBlurHPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSRBlurVPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSRBlurVPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSRFinalPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSRFinalPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSRMainPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSRMainPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="DeferredSSRMainVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\DeferredSSRMainVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="EmptyVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\EmptyVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="EnvMapBRDFPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\EnvMapBRDFPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="EnvMapBRDFVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\EnvMapBRDFVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="EnvMapIrradiancePS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\EnvMapIrradiancePS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="EnvMapIrradianceVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\EnvMapIrradianceVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="EnvMapSplitSumPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\EnvMapSplitSumPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="EnvMapSplitSumVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\EnvMapSplitSumVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="HDRBloomHCS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\HDRBloomHCS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="HDRBloomVCS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\HDRBloomVCS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="HDRCopyPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\HDRCopyPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="HDRCopyVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\HDRCopyVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="HDRFinalPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\HDRFinalPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="HDRFinalVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\HDRFinalVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="HDRLumBlendCS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\HDRLumBlendCS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="HDRLumReduce0DCS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\HDRLumReduce0DCS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="HDRLumReduce1DCS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\HDRLumReduce1DCS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightAmbientPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightAmbientPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightAmbientPSMS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightAmbientPSMS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightAmbientVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightAmbientVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightCapsulePS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightCapsulePS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightCapsulePSMS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightCapsulePSMS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightCapsuleVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightCapsuleVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightDirectionalPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightDirectionalPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightDirectionalPSMS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightDirectionalPSMS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightDirectionalVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightDirectionalVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightPointPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightPointPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightPointPSMS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightPointPSMS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightPointVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightPointVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightSpotPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightSpotPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightSpotPSMS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightSpotPSMS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="LightSpotVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\LightSpotVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="OutlineBlurPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\OutlineBlurPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="OutlineBlurVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\OutlineBlurVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="OutlineMaskPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\OutlineMaskPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="OutlineMaskVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\OutlineMaskVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="OverlayPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\OverlayPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="OverlayVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\OverlayVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="PostBlendPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\PostBlendPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="PostBlendPSMS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\PostBlendPSMS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="RefractPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\RefractPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="RefractPSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\RefractPSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="RefractVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\RefractVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="RefractVSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\RefractVSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="Text3DPSD" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\Text3DPSD.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="Text3DPSF" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\Text3DPSF.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="Text3DPSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\Text3DPSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="Text3DVSD" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\Text3DVSD.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="Text3DVSF" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\Text3DVSF.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="Text3DVSS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\Text3DVSS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="UIMainPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\UIMainPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="UIMainVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\UIMainVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="UITextGS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\UITextGS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="UITextPS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\UITextPS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="UITextVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\UITextVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="UpscalePS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\UpscalePS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="UpscaleVS" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Compiled\UpscaleVS.cso;System.Byte[], mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+</root>

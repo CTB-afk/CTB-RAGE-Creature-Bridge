@@ -1,0 +1,438 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Common">
+      <UniqueIdentifier>{9295ae42-981f-4f5c-b672-1f709bf4cc87}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="HDRScene">
+      <UniqueIdentifier>{b3bde4f2-18fd-4e5a-b1e9-239938cd9bc6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="DeferredScene">
+      <UniqueIdentifier>{0f158a63-14ff-4645-a299-2f134f310c85}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Default">
+      <UniqueIdentifier>{f0be6ea7-3fc6-4b81-8eab-0ed4c6eef5c9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Lights">
+      <UniqueIdentifier>{174287fb-1805-4eef-b5f6-217f6aa4da77}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="PostScene">
+      <UniqueIdentifier>{b20ba3ce-7934-4022-bc13-0f0feca2f78c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EnvironmentMap">
+      <UniqueIdentifier>{6fd5cc7b-4fd2-4d69-8051-4fb435e078fe}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Blend">
+      <UniqueIdentifier>{bf34effa-b987-4ef8-8cc4-13cdcb551858}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Atmosphere">
+      <UniqueIdentifier>{a005a057-cb27-4ee0-980a-a2f26f149705}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Outline">
+      <UniqueIdentifier>{ecf0a808-674b-4bd8-b7fe-87a5149bea51}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Billboard">
+      <UniqueIdentifier>{adb9e308-ba46-4b38-8740-5674175d448c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Overlay">
+      <UniqueIdentifier>{399ca19c-ecc6-4d7c-b1bd-3a18b0208840}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Background">
+      <UniqueIdentifier>{083041e2-61e0-4764-a289-fe2705591585}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI">
+      <UniqueIdentifier>{48cd7c2a-4072-4746-b040-521a16db495a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Text3D">
+      <UniqueIdentifier>{7d7f513f-ab3c-4375-a03b-d41d5d1523fb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Refract">
+      <UniqueIdentifier>{e618e71a-3b79-44bb-8068-f5746279065a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Cloud">
+      <UniqueIdentifier>{0a4e605c-8792-4eaf-a986-500a390f84f6}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="HDRBloomHCS.hlsl">
+      <Filter>HDRScene</Filter>
+    </FxCompile>
+    <FxCompile Include="HDRBloomVCS.hlsl">
+      <Filter>HDRScene</Filter>
+    </FxCompile>
+    <FxCompile Include="HDRCopyPS.hlsl">
+      <Filter>HDRScene</Filter>
+    </FxCompile>
+    <FxCompile Include="HDRCopyVS.hlsl">
+      <Filter>HDRScene</Filter>
+    </FxCompile>
+    <FxCompile Include="HDRFinalVS.hlsl">
+      <Filter>HDRScene</Filter>
+    </FxCompile>
+    <FxCompile Include="HDRFinalPS.hlsl">
+      <Filter>HDRScene</Filter>
+    </FxCompile>
+    <FxCompile Include="HDRLumBlendCS.hlsl">
+      <Filter>HDRScene</Filter>
+    </FxCompile>
+    <FxCompile Include="HDRLumReduce0DCS.hlsl">
+      <Filter>HDRScene</Filter>
+    </FxCompile>
+    <FxCompile Include="HDRLumReduce1DCS.hlsl">
+      <Filter>HDRScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSAAVS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSAAPS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSF.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSD.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultPSD.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultPSF.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultPSS.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSS.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSFSkin.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSDSkin.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSSSkin.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="LightAmbientVS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightAmbientPS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightAmbientPSMS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightDirectionalVS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightDirectionalPS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightDirectionalPSMS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightSpotVS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightSpotPS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightSpotPSMS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightPointVS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightPointPS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightPointPSMS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightCapsuleVS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightCapsulePS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="LightCapsulePSMS.hlsl">
+      <Filter>Lights</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSAOVS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSAOPSMain.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSAOPSMainMS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSAOPSBlur.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="PostBlendPS.hlsl">
+      <Filter>PostScene</Filter>
+    </FxCompile>
+    <FxCompile Include="AtmosphereVS.hlsl">
+      <Filter>Atmosphere</Filter>
+    </FxCompile>
+    <FxCompile Include="AtmospherePS.hlsl">
+      <Filter>Atmosphere</Filter>
+    </FxCompile>
+    <FxCompile Include="CopyDirectPS.hlsl">
+      <Filter>Common</Filter>
+    </FxCompile>
+    <FxCompile Include="CopyDirectPSMS.hlsl">
+      <Filter>Common</Filter>
+    </FxCompile>
+    <FxCompile Include="CopyDebugPS.hlsl">
+      <Filter>Common</Filter>
+    </FxCompile>
+    <FxCompile Include="CopyDebugPSMS.hlsl">
+      <Filter>Common</Filter>
+    </FxCompile>
+    <FxCompile Include="EnvMapIrradianceVS.hlsl">
+      <Filter>EnvironmentMap</Filter>
+    </FxCompile>
+    <FxCompile Include="EnvMapIrradiancePS.hlsl">
+      <Filter>EnvironmentMap</Filter>
+    </FxCompile>
+    <FxCompile Include="EnvMapSplitSumVS.hlsl">
+      <Filter>EnvironmentMap</Filter>
+    </FxCompile>
+    <FxCompile Include="EnvMapSplitSumPS.hlsl">
+      <Filter>EnvironmentMap</Filter>
+    </FxCompile>
+    <FxCompile Include="EnvMapBRDFVS.hlsl">
+      <Filter>EnvironmentMap</Filter>
+    </FxCompile>
+    <FxCompile Include="EnvMapBRDFPS.hlsl">
+      <Filter>EnvironmentMap</Filter>
+    </FxCompile>
+    <FxCompile Include="BlendVSD.hlsl">
+      <Filter>Blend</Filter>
+    </FxCompile>
+    <FxCompile Include="BlendVSF.hlsl">
+      <Filter>Blend</Filter>
+    </FxCompile>
+    <FxCompile Include="BlendVSS.hlsl">
+      <Filter>Blend</Filter>
+    </FxCompile>
+    <FxCompile Include="BlendPSF.hlsl">
+      <Filter>Blend</Filter>
+    </FxCompile>
+    <FxCompile Include="BlendPSD.hlsl">
+      <Filter>Blend</Filter>
+    </FxCompile>
+    <FxCompile Include="BlendPSS.hlsl">
+      <Filter>Blend</Filter>
+    </FxCompile>
+    <FxCompile Include="OutlineMaskVS.hlsl">
+      <Filter>Outline</Filter>
+    </FxCompile>
+    <FxCompile Include="OutlineMaskPS.hlsl">
+      <Filter>Outline</Filter>
+    </FxCompile>
+    <FxCompile Include="OutlineBlurVS.hlsl">
+      <Filter>Outline</Filter>
+    </FxCompile>
+    <FxCompile Include="OutlineBlurPS.hlsl">
+      <Filter>Outline</Filter>
+    </FxCompile>
+    <FxCompile Include="OverlayVS.hlsl">
+      <Filter>Overlay</Filter>
+    </FxCompile>
+    <FxCompile Include="OverlayPS.hlsl">
+      <Filter>Overlay</Filter>
+    </FxCompile>
+    <FxCompile Include="BackgroundVS.hlsl">
+      <Filter>Background</Filter>
+    </FxCompile>
+    <FxCompile Include="BackgroundPS.hlsl">
+      <Filter>Background</Filter>
+    </FxCompile>
+    <FxCompile Include="UIMainVS.hlsl">
+      <Filter>UI</Filter>
+    </FxCompile>
+    <FxCompile Include="UIMainPS.hlsl">
+      <Filter>UI</Filter>
+    </FxCompile>
+    <FxCompile Include="UITextVS.hlsl">
+      <Filter>UI</Filter>
+    </FxCompile>
+    <FxCompile Include="UITextGS.hlsl">
+      <Filter>UI</Filter>
+    </FxCompile>
+    <FxCompile Include="UITextPS.hlsl">
+      <Filter>UI</Filter>
+    </FxCompile>
+    <FxCompile Include="Text3DVSF.hlsl">
+      <Filter>Text3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Text3DVSD.hlsl">
+      <Filter>Text3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Text3DVSS.hlsl">
+      <Filter>Text3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Text3DPSD.hlsl">
+      <Filter>Text3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Text3DPSF.hlsl">
+      <Filter>Text3D</Filter>
+    </FxCompile>
+    <FxCompile Include="Text3DPSS.hlsl">
+      <Filter>Text3D</Filter>
+    </FxCompile>
+    <FxCompile Include="UpscalePS.hlsl">
+      <Filter>Common</Filter>
+    </FxCompile>
+    <FxCompile Include="UpscaleVS.hlsl">
+      <Filter>Common</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSDEx.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSDExSkin.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSFEx.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultVSFExSkin.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultPSDEx.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="DefaultPSFEx.hlsl">
+      <Filter>Default</Filter>
+    </FxCompile>
+    <FxCompile Include="BillboardPSF.hlsl">
+      <Filter>Billboard</Filter>
+    </FxCompile>
+    <FxCompile Include="BillboardPSD.hlsl">
+      <Filter>Billboard</Filter>
+    </FxCompile>
+    <FxCompile Include="BillboardPSS.hlsl">
+      <Filter>Billboard</Filter>
+    </FxCompile>
+    <FxCompile Include="BillboardVSF.hlsl">
+      <Filter>Billboard</Filter>
+    </FxCompile>
+    <FxCompile Include="BillboardVSD.hlsl">
+      <Filter>Billboard</Filter>
+    </FxCompile>
+    <FxCompile Include="BillboardVSS.hlsl">
+      <Filter>Billboard</Filter>
+    </FxCompile>
+    <FxCompile Include="PostBlendPSMS.hlsl">
+      <Filter>PostScene</Filter>
+    </FxCompile>
+    <FxCompile Include="RefractVS.hlsl">
+      <Filter>Refract</Filter>
+    </FxCompile>
+    <FxCompile Include="RefractPS.hlsl">
+      <Filter>Refract</Filter>
+    </FxCompile>
+    <FxCompile Include="CloudPS.hlsl">
+      <Filter>Cloud</Filter>
+    </FxCompile>
+    <FxCompile Include="CloudVS.hlsl">
+      <Filter>Cloud</Filter>
+    </FxCompile>
+    <FxCompile Include="CloudWBPS.hlsl">
+      <Filter>Cloud</Filter>
+    </FxCompile>
+    <FxCompile Include="CloudWBVS.hlsl">
+      <Filter>Cloud</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSRBlurHPS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSRBlurVPS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="RefractVSS.hlsl">
+      <Filter>Refract</Filter>
+    </FxCompile>
+    <FxCompile Include="RefractPSS.hlsl">
+      <Filter>Refract</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSRMainVS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSRMainPS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredSSRFinalPS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="EmptyVS.hlsl">
+      <Filter>Common</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredHiZLinPS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+    <FxCompile Include="DeferredHiZMipPS.hlsl">
+      <Filter>DeferredScene</Filter>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Default.hlsli">
+      <Filter>Default</Filter>
+    </None>
+    <None Include="Light.hlsli">
+      <Filter>Lights</Filter>
+    </None>
+    <None Include="DeferredSSAO.hlsli">
+      <Filter>DeferredScene</Filter>
+    </None>
+    <None Include="Atmosphere.hlsli">
+      <Filter>Atmosphere</Filter>
+    </None>
+    <None Include="Math.hlsli">
+      <Filter>Common</Filter>
+    </None>
+    <None Include="EnvMap.hlsli">
+      <Filter>EnvironmentMap</Filter>
+    </None>
+    <None Include="Blend.hlsli">
+      <Filter>Blend</Filter>
+    </None>
+    <None Include="Billboard.hlsli">
+      <Filter>Billboard</Filter>
+    </None>
+    <None Include="Overlay.hlsli">
+      <Filter>Overlay</Filter>
+    </None>
+    <None Include="Noise.hlsli">
+      <Filter>Common</Filter>
+    </None>
+    <None Include="Background.hlsli">
+      <Filter>Background</Filter>
+    </None>
+    <None Include="UI.hlsli">
+      <Filter>UI</Filter>
+    </None>
+    <None Include="Text3D.hlsli">
+      <Filter>Text3D</Filter>
+    </None>
+    <None Include="Weather.hlsli">
+      <Filter>Common</Filter>
+    </None>
+    <None Include="Refract.hlsli">
+      <Filter>Refract</Filter>
+    </None>
+    <None Include="Cloud.hlsli">
+      <Filter>Cloud</Filter>
+    </None>
+    <None Include="ScreenSpace.hlsli">
+      <Filter>Common</Filter>
+    </None>
+    <None Include="AtmosphereMath.hlsli">
+      <Filter>Atmosphere</Filter>
+    </None>
+  </ItemGroup>
+</Project>
