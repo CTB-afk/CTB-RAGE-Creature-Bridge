@@ -3,12 +3,39 @@ param()
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
-$Part0 = Join-Path $RepoRoot "patches\v0.7.45\creaturebridge.full-source.patch.part00"
-$Part1 = Join-Path $RepoRoot "patches\v0.7.45\creaturebridge.full-source.patch.part01"
+$Part0GitPath = "patches/v0.7.45/creaturebridge.full-source.patch.part00"
+$Part1GitPath = "patches/v0.7.45/creaturebridge.full-source.patch.part01"
+$Part0 = Join-Path $RepoRoot ($Part0GitPath -replace "/", "\")
+$Part1 = Join-Path $RepoRoot ($Part1GitPath -replace "/", "\")
 $RefRoot = Join-Path $RepoRoot "Ref\CodeX-main"
 $TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0745-patch-audit-" + [Guid]::NewGuid().ToString("N"))
 $FullPatch = Join-Path $TempRoot "v0.7.45.patch"
 $OutRoot = Join-Path $TempRoot "out"
+
+function Get-GitBlobBytes([string]$GitPath) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = "git"
+    $psi.Arguments = "-C `"$RepoRoot`" cat-file blob HEAD:$GitPath"
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.CreateNoWindow = $true
+
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $psi
+    [void]$process.Start()
+
+    $memory = New-Object System.IO.MemoryStream
+    $process.StandardOutput.BaseStream.CopyTo($memory)
+    $stderr = $process.StandardError.ReadToEnd()
+    $process.WaitForExit()
+
+    if ($process.ExitCode -ne 0) {
+        throw "git cat-file failed for $GitPath : $stderr"
+    }
+
+    return $memory.ToArray()
+}
 
 function Get-SourceFiles([string]$Root) {
     Get-ChildItem -LiteralPath $Root -File -Recurse -Force | Where-Object {
@@ -52,8 +79,21 @@ try {
     New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
     New-Item -ItemType Directory -Path $OutRoot -Force | Out-Null
 
-    $bytes0 = [System.IO.File]::ReadAllBytes($Part0)
-    $bytes1 = [System.IO.File]::ReadAllBytes($Part1)
+    $worktreeBytes0 = [System.IO.File]::ReadAllBytes($Part0)
+    $worktreeBytes1 = [System.IO.File]::ReadAllBytes($Part1)
+    $bytes0 = Get-GitBlobBytes $Part0GitPath
+    $bytes1 = Get-GitBlobBytes $Part1GitPath
+
+    $part0WorktreeCr = @($worktreeBytes0 | Where-Object { $_ -eq 13 }).Count
+    $part1WorktreeCr = @($worktreeBytes1 | Where-Object { $_ -eq 13 }).Count
+    $part0BlobCr = @($bytes0 | Where-Object { $_ -eq 13 }).Count
+    $part1BlobCr = @($bytes1 | Where-Object { $_ -eq 13 }).Count
+    Write-Host "[CTB] part00 CR bytes: worktree=$part0WorktreeCr git-blob=$part0BlobCr"
+    Write-Host "[CTB] part01 CR bytes: worktree=$part1WorktreeCr git-blob=$part1BlobCr"
+
+    if ($worktreeBytes0.Length -ne $bytes0.Length -or $worktreeBytes1.Length -ne $bytes1.Length -or $part0WorktreeCr -ne $part0BlobCr -or $part1WorktreeCr -ne $part1BlobCr) {
+        Write-Host "[CTB] Working-tree patch bytes differ from committed Git blobs; audit will use raw HEAD blobs."
+    }
     $needsBoundaryLf = $bytes0.Length -gt 0 -and $bytes1.Length -gt 0 -and $bytes0[$bytes0.Length - 1] -ne 10 -and $bytes0[$bytes0.Length - 1] -ne 13
     $needsFinalLf = $bytes1.Length -gt 0 -and $bytes1[$bytes1.Length - 1] -ne 10 -and $bytes1[$bytes1.Length - 1] -ne 13
     $boundaryBytes = if ($needsBoundaryLf) { [byte[]](10) } else { [byte[]]@() }
