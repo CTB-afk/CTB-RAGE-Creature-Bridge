@@ -16,6 +16,38 @@ function Get-SourceFiles([string]$Root) {
     }
 }
 
+function Get-ByteDiagnostics([string]$ActualPath, [string]$ExpectedPath) {
+    $a = [System.IO.File]::ReadAllBytes($ActualPath)
+    $b = [System.IO.File]::ReadAllBytes($ExpectedPath)
+    $first = -1
+    $limit = [Math]::Min($a.Length, $b.Length)
+    for ($i = 0; $i -lt $limit; $i++) {
+        if ($a[$i] -ne $b[$i]) { $first = $i; break }
+    }
+    if ($first -lt 0 -and $a.Length -ne $b.Length) { $first = $limit }
+
+    $aCr = @($a | Where-Object { $_ -eq 13 }).Count
+    $aLf = @($a | Where-Object { $_ -eq 10 }).Count
+    $bCr = @($b | Where-Object { $_ -eq 13 }).Count
+    $bLf = @($b | Where-Object { $_ -eq 10 }).Count
+
+    $start = if ($first -ge 0) { [Math]::Max(0, $first - 8) } else { 0 }
+    $aSlice = if ($a.Length -gt 0) { ($a[$start..([Math]::Min($a.Length - 1, $start + 31))] | ForEach-Object { $_.ToString("X2") }) -join " " } else { "" }
+    $bSlice = if ($b.Length -gt 0) { ($b[$start..([Math]::Min($b.Length - 1, $start + 31))] | ForEach-Object { $_.ToString("X2") }) -join " " } else { "" }
+
+    [PSCustomObject]@{
+        ActualLength = $a.Length
+        ExpectedLength = $b.Length
+        ActualCR = $aCr
+        ActualLF = $aLf
+        ExpectedCR = $bCr
+        ExpectedLF = $bLf
+        FirstByteDiff = $first
+        ActualHex = $aSlice
+        ExpectedHex = $bSlice
+    }
+}
+
 try {
     New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
     New-Item -ItemType Directory -Path $OutRoot -Force | Out-Null
@@ -94,6 +126,15 @@ try {
     if ($mismatches.Count -gt 0) {
         Write-Host "[FAIL] Hash mismatches: $($mismatches.Count)"
         $mismatches | Sort-Object Path | Format-Table -AutoSize
+
+        $firstMismatch = $mismatches | Sort-Object Path | Select-Object -First 1
+        $actualPath = Join-Path $OutRoot ($firstMismatch.Path -replace "/", "\")
+        $expectedPath = Join-Path $RefRoot ($firstMismatch.Path -replace "/", "\")
+        $diag = Get-ByteDiagnostics $actualPath $expectedPath
+        Write-Host "[CTB] First mismatch byte diagnostics: $($firstMismatch.Path)"
+        $diag | Format-List
+        Write-Host "[CTB] Temp audit root preserved for investigation: $TempRoot"
+        $script:PreserveTemp = $true
     }
 
     if ($missing.Count -eq 0 -and $mismatches.Count -eq 0) {
@@ -104,7 +145,7 @@ try {
     throw "v0.7.45 patch source audit failed."
 }
 finally {
-    if (Test-Path -LiteralPath $TempRoot) {
+    if (-not $script:PreserveTemp -and (Test-Path -LiteralPath $TempRoot)) {
         Remove-Item -LiteralPath $TempRoot -Recurse -Force
     }
 }
