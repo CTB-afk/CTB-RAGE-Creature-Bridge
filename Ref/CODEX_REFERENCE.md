@@ -12,3 +12,15 @@ Historical archive provenance:
 - Update policy: **pinned / manual only**
 
 The vendored tree must pass a byte-for-byte source-manifest comparison against the owner-local source before it is treated as a reproducibility source of truth.
+
+## Verification
+
+Owner verification completed on 2026-09-21:
+
+- compared source roots: `F:\Project_and_myfile\app\CodeX-main` and `Ref/CodeX-main`
+- non-generated source files compared: **936**
+- comparison: path + size + SHA-256
+- result: **PASS / byte-for-byte match**
+- verifier: `scripts/verify-codex-ref.ps1`
+
+Generated/build directories such as `bin`, `obj`, `.vs`, `.git`, and `TestResults` are intentionally excluded.
