@@ -13,7 +13,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
-- Active area: **CodeX v0.7.44-alpha compile hotfix for the v0.7.43 combined static transform solver**
+- Active area: **CodeX v0.7.45-alpha compact research-output packaging; combined solver semantics unchanged**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -1006,3 +1006,21 @@ ReadyForRsc7Bake remains NO.
 
 ZIP SHA-256: `ba15f7ced6eca2efa7eb6826f2ed8501999a9b02e6196d79c0a8a734c689ac81`
 Patch SHA-256: `90c64ee491b924a870a05333844d3e5d8e98cc936bcd823e1094753b3d1d3ded`
+
+
+## v0.7.44 runtime result / v0.7.45 artifact management
+
+Combined static result:
+- anchor top1 4/6; top3 6/6;
+- weights 0.5 / 0.5;
+- assigned 104;
+- assignedBest 7;
+- ambiguous 68;
+- highConfidence 0.
+
+No authoritative mapping promoted.
+
+v0.7.45 reduces file clutter by bundling research diagnostics into one ZIP and deleting loose copies by default.
+
+ZIP SHA-256: `45db0d3d83726058fcd656c193ff447dcd085eb6a046872d5f98bf646e602d79`
+Patch SHA-256: `76a557d84b6e2d9d4e228bd9f956160c311fdee1f713898e02f10804ee710640`
