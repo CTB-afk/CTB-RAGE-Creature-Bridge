@@ -1,6 +1,6 @@
 # CTB RAGE Creature Bridge — Current Handoff
 
-Last updated: 2026-09-19
+Last updated: 2026-09-21
 
 This file is the **first file a new chat should read** before continuing the project.
 
@@ -10,6 +10,21 @@ This file is the **first file a new chat should read** before continuing the pro
 - Active branch: `feature/milestone-02-geometry`
 - Draft PR: **#2 — Creature Bridge: geometry, RDR-FULL skeleton and animation discovery**
 - Production RSC7 YCD remains **BLOCKED intentionally**.
+
+## Current override — 2026-09-21
+
+Read this section before older historical sections below.
+
+- **Verified source checkpoint:** `v0.7.45-alpha`
+- **Current pending source checkpoint:** `v0.7.46-alpha`
+- v0.7.46 has **not** yet been owner-built/preflighted.
+- v0.7.45 compact-output run: **PASS** — 17 diagnostics -> one 1.93 MiB research bundle.
+- Combined static transform evidence: 4/6 anchors top-1, 6/6 top-3, 104 assignments, 68 ambiguous, strict high-confidence=0.
+- Research direction: search for an explicit animation-rig namespace / retarget-remap resource instead of further transform-weight tuning.
+- RedM capture iteration is **frozen**; accepted v0.3.9 dataset remains available and no new RedM capture is currently required.
+- Production RSC7 YCD bake remains **BLOCKED**.
+- Reproducibility baseline is now committed under `upstream/`, `patches/`, `scripts/`, `repro/`, plus root `global.json`.
+- CodeX is pinned by the exact `CodeX-main.7z` SHA-256 because no provable upstream Git revision exists in the supplied snapshot.
 
 ## Stable Golden Deer facts
 
@@ -21,7 +36,7 @@ This file is the **first file a new chat should read** before continuing the pro
 - Visible assembly: **4 LODs / 7 models / 9 meshes / 9,052 vertices**
 - Canonical animation set: **7 unique animations / 699 tracks**
 - Body rotation namespace: **150 IDs = 46 direct known + 104 alternate**
-- Latest CodeX preflight: **v0.7.42-alpha VERIFIED — static rotation bind evidence calibrated (3/9 top-1, 9/9 top-3)**
+- Latest CodeX preflight: **v0.7.45-alpha VERIFIED — compact output accepted; combined static evidence remains non-authoritative**
 - Static/global position assignment was calibrated but too ambiguous to promote.
 - Production bake gate remains closed.
 
