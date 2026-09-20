@@ -21,7 +21,7 @@ This file is the **first file a new chat should read** before continuing the pro
 - Visible assembly: **4 LODs / 7 models / 9 meshes / 9,052 vertices**
 - Canonical animation set: **7 unique animations / 699 tracks**
 - Body rotation namespace: **150 IDs = 46 direct known + 104 alternate**
-- Latest CodeX preflight: **v0.7.41-alpha VERIFIED — channel-aware quaternion export PASS (120,138/120,138 unit-like samples)**
+- Latest CodeX preflight: **v0.7.42-alpha VERIFIED — static rotation bind evidence calibrated (3/9 top-1, 9/9 top-3)**
 - Static/global position assignment was calibrated but too ambiguous to promote.
 - Production bake gate remains closed.
 
@@ -784,3 +784,46 @@ Next owner action:
 build/run v0.7.42 once and return:
 - preflight log;
 - `*.rsc8-animation-static-rotation-bind-probe.json`.
+
+
+## v0.7.42 real result / current v0.7.43 source
+
+Real v0.7.42 Golden Deer preflight:
+- WEIGHT PREFLIGHT SUCCESS;
+- static rotation rows=113;
+- direct static anchors=9;
+- anchor top-1=3/9;
+- anchor top-3=9/9;
+- median direct-anchor error=0.0112929 deg;
+- max direct-anchor error=3.0344 deg;
+- static alternates=104/104;
+- rotation-only assigned=104;
+- rotation-only assigned-nearest=10;
+- rotation ambiguity=54 rows;
+- missing static alternate IDs=0;
+- one alternate lacks paired position: 0xF9A0.
+
+The 103 rows shared with the v0.7.37 position report show only 2/103 agreement between the independent Hungarian assignments and only 5/103 agreement between per-row independent nearest candidates. This confirms the two signals are independent rather than redundant.
+
+Current source is **v0.7.43-alpha — combined static transform rank-fusion probe**.
+
+It:
+- calibrates position/rotation fusion weight only on known direct anchors with both modalities;
+- competition-rank normalizes both modalities;
+- solves a 104x104 one-to-one assignment;
+- reports strict diagnostic high-confidence rows;
+- uses rotation-only for 0xF9A0;
+- does not apply hierarchy as a hard cost yet;
+- promotes no mapping;
+- keeps ReadyForRsc7Bake=NO.
+
+ZIP SHA-256:
+`8195cccd358e03ec61830ae5a13c41e25118b918db47ba69befc8361c5dd289d`
+
+Patch SHA-256:
+`645d52704dc6e85b7e84fd909b5de4da8f187bdbdbcbfc41dfa27b33e88e65fe`
+
+Next owner action:
+build/run v0.7.43 once and return:
+- preflight log;
+- `*.rsc8-animation-combined-static-transform-probe.json`.
