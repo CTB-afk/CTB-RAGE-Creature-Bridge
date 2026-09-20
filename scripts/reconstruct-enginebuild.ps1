@@ -82,7 +82,7 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 $part0 = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.45/creaturebridge.full-source.patch.part00")
 $part1 = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.45/creaturebridge.full-source.patch.part01")
 
-Assert-BytesSha256 $part0 "746dc6847ea24b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7" "v0.7.45 canonical part00"
+Assert-BytesSha256 $part0 "746dc6847ea24b7b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7" "v0.7.45 canonical part00"
 Assert-BytesSha256 $part1 "5b2fdd96166e1334007a852b3efe5524c60d3964929ffb9671cd85e9a5fbdaad" "v0.7.45 canonical part01"
 
 $fullPatchBytes = Join-ByteArrays $part0 $part1
