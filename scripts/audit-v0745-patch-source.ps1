@@ -1,0 +1,92 @@
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = "Stop"
+$RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
+$Part0 = Join-Path $RepoRoot "patches\v0.7.45\creaturebridge.full-source.patch.part00"
+$Part1 = Join-Path $RepoRoot "patches\v0.7.45\creaturebridge.full-source.patch.part01"
+$RefRoot = Join-Path $RepoRoot "Ref\CodeX-main"
+$TempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0745-patch-audit-" + [Guid]::NewGuid().ToString("N"))
+$FullPatch = Join-Path $TempRoot "v0.7.45.patch"
+$OutRoot = Join-Path $TempRoot "out"
+
+function Get-SourceFiles([string]$Root) {
+    Get-ChildItem -LiteralPath $Root -File -Recurse -Force | Where-Object {
+        $_.FullName -notmatch "[\\/](bin|obj|\.vs|\.git|TestResults)[\\/]"
+    }
+}
+
+try {
+    New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
+    New-Item -ItemType Directory -Path $OutRoot -Force | Out-Null
+
+    $bytes0 = [System.IO.File]::ReadAllBytes($Part0)
+    $bytes1 = [System.IO.File]::ReadAllBytes($Part1)
+    $joined = New-Object byte[] ($bytes0.Length + $bytes1.Length)
+    [Array]::Copy($bytes0, 0, $joined, 0, $bytes0.Length)
+    [Array]::Copy($bytes1, 0, $joined, $bytes0.Length, $bytes1.Length)
+    [System.IO.File]::WriteAllBytes($FullPatch, $joined)
+
+    Push-Location $OutRoot
+    try {
+        git init -q
+        git apply --check $FullPatch
+        if ($LASTEXITCODE -ne 0) { throw "git apply --check failed" }
+        git apply $FullPatch
+        if ($LASTEXITCODE -ne 0) { throw "git apply failed" }
+    }
+    finally {
+        Pop-Location
+    }
+
+    $targets = Get-SourceFiles $OutRoot | Where-Object {
+        $rel = $_.FullName.Substring($OutRoot.Length).TrimStart("\") -replace "\\", "/"
+        $rel -like "CodeX.Games.CreatureBridge/*" -or $rel -like "CTB-CreatureBridge.EngineHost/*"
+    }
+
+    $mismatches = New-Object System.Collections.Generic.List[object]
+    $missing = New-Object System.Collections.Generic.List[string]
+    $matched = 0
+
+    foreach ($file in $targets) {
+        $rel = $file.FullName.Substring($OutRoot.Length).TrimStart("\") -replace "\\", "/"
+        $refPath = Join-Path $RefRoot ($rel -replace "/", "\")
+        if (-not (Test-Path -LiteralPath $refPath)) {
+            $missing.Add($rel)
+            continue
+        }
+        $a = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        $b = (Get-FileHash -LiteralPath $refPath -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($a -eq $b) {
+            $matched++
+        }
+        else {
+            $mismatches.Add([PSCustomObject]@{ Path=$rel; PatchSHA256=$a; RefSHA256=$b })
+        }
+    }
+
+    Write-Host "[CTB] Patch-derived CodeX/EngineHost files checked: $($targets.Count)"
+    Write-Host "[PASS] Exact matches: $matched"
+
+    if ($missing.Count -gt 0) {
+        Write-Host "[FAIL] Missing from Ref/CodeX-main: $($missing.Count)"
+        $missing | Sort-Object | ForEach-Object { Write-Host "  MISSING  $_" }
+    }
+
+    if ($mismatches.Count -gt 0) {
+        Write-Host "[FAIL] Hash mismatches: $($mismatches.Count)"
+        $mismatches | Sort-Object Path | Format-Table -AutoSize
+    }
+
+    if ($missing.Count -eq 0 -and $mismatches.Count -eq 0) {
+        Write-Host "[PASS] The current v0.7.45 patch reconstructs the same CodeX/EngineHost source bytes as Ref/CodeX-main."
+        exit 0
+    }
+
+    throw "v0.7.45 patch source audit failed."
+}
+finally {
+    if (Test-Path -LiteralPath $TempRoot) {
+        Remove-Item -LiteralPath $TempRoot -Recurse -Force
+    }
+}
