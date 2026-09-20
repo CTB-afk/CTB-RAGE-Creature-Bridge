@@ -1,6 +1,6 @@
 # Current Status
 
-Last updated: 2026-09-19
+Last updated: 2026-09-21
 
 For the full plan see [`PROJECT_MASTER_PLAN.md`](PROJECT_MASTER_PLAN.md). For exact pass/fail history see [`EXECUTION_LOG.md`](EXECUTION_LOG.md). Detailed real-run evidence is under `docs/checkpoints/`.
 
@@ -10,11 +10,27 @@ A feature is **verified** only after it is tested against the owner's real local
 
 ## Current checkpoint summary
 
-- Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
+- Latest real CodeX preflight run: **v0.7.45-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
-- Active area: **CodeX v0.7.46-alpha explicit RSC8 animation-namespace retarget/remap resource census**
+- Active area: **CodeX v0.7.46-alpha explicit RSC8 animation-namespace retarget/remap resource census — SOURCE READY / OWNER BUILD+PREFLIGHT PENDING**
 - Production RSC7 YCD bake: **still blocked intentionally**
+
+## Reproducibility baseline — 2026-09-21
+
+The repository can now reconstruct the verified v0.7.45 EngineBuild source without relying on chat history:
+
+- active branch README reflects v0.7.45 verified / v0.7.46 pending;
+- main README explicitly marks `main` as historical Milestone 01;
+- CodeX source dependency pinned by `CodeX-main.7z` SHA-256 in `upstream/CODEX_REVISION`;
+- .NET SDK pinned to **10.0.401** in `global.json`;
+- complete v0.7.45 source overlay stored as two hashed patch parts under `patches/v0.7.45/`;
+- v0.7.46 stored as a hashed incremental patch under `patches/v0.7.46/`;
+- `scripts/reconstruct-enginebuild.ps1` reconstructs v0.7.45 or v0.7.46;
+- `scripts/verify-repro.ps1` checks SDK / patch / optional CodeX archive hashes;
+- `repro/BUILD_MANIFEST.json` is the machine-readable build-state manifest.
+
+The exact upstream CodeX Git commit is **not recorded in the supplied snapshot**. The project therefore pins the exact archive bytes and explicitly does not invent an upstream commit.
 
 ## Golden Deer — stable proven state
 
