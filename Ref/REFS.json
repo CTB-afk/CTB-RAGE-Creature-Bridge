@@ -13,8 +13,10 @@
         "sizeBytes": 32556246
       },
       "autoUpdate": false,
-      "verification": "pending-byte-for-byte-source-manifest",
-      "note": "Full CodeX source is stored under Ref/CodeX-main. Do not treat it as reproducibility-authoritative until its source manifest matches the owner-local pinned snapshot."
+      "verification": "verified-byte-for-byte-source-manifest",
+      "note": "Full CodeX source is stored under Ref/CodeX-main. Do not treat it as reproducibility-authoritative until its source manifest matches the owner-local pinned snapshot.",
+      "verifiedSourceFileCount": 936,
+      "verificationNote": "Owner-local F:\\Project_and_myfile\\app\\CodeX-main matched Ref/CodeX-main byte-for-byte for all non-generated source files using scripts/verify-codex-ref.ps1."
     },
     {
       "name": "Sollumz_GTA5",
