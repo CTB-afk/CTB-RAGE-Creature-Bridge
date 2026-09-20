@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "checkpoint": "v0.7.45-alpha",
   "status": "VERIFIED",
   "base": {
@@ -18,13 +18,28 @@
     "parts": [
       {
         "path": "patches/v0.7.45/creaturebridge.full-source.patch.part00",
-        "sha256": "746dc6847ea24b7b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7"
+        "sha256": "746dc6847ea24b7b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7",
+        "hashMeaning": "SHA-256 after canonical trailing-LF restoration"
       },
       {
         "path": "patches/v0.7.45/creaturebridge.full-source.patch.part01",
-        "sha256": "5b2fdd96166e1334007a852b3efe5524c60d3964929ffb9671cd85e9a5fbdaad"
+        "sha256": "5b2fdd96166e1334007a852b3efe5524c60d3964929ffb9671cd85e9a5fbdaad",
+        "hashMeaning": "SHA-256 after canonical trailing-LF restoration"
       }
-    ]
+    ],
+    "storage": {
+      "format": "split-text-patch",
+      "verificationSource": "raw Git blobs from HEAD",
+      "canonicalization": "append one LF byte to each part if its Git blob does not already end in LF, then concatenate part00 + part01",
+      "reason": "Windows working-tree checkout with core.autocrlf=true can alter patch bytes; raw Git blobs are authoritative"
+    },
+    "verificationEvidence": {
+      "canonicalCombinedSha256": "254ba75936f7b170f03561e474c644aab43f084fb1ef78debfd774c5d71dd810",
+      "codeXEngineHostFilesCompared": 60,
+      "exactMatches": 60,
+      "reference": "Ref/CodeX-main",
+      "result": "PASS"
+    }
   },
   "verification": {
     "ownerLocalBuild": true,
