@@ -827,3 +827,28 @@ Next owner action:
 build/run v0.7.43 once and return:
 - preflight log;
 - `*.rsc8-animation-combined-static-transform-probe.json`.
+
+
+## v0.7.43 owner build failure / current v0.7.44
+
+Owner's real v0.7.43 build failed before runtime with:
+- CS0128 duplicate local function `PositionDistance`;
+- CS1503 Vector4 could not convert to BoneIR at the pairwise static-position call.
+
+Root cause was a compile-only helper-name collision:
+- existing `PositionDistance(Vector4, BoneIR)`;
+- new `PositionDistance(Vector4, Vector4)`.
+
+Current source is **v0.7.44-alpha compile hotfix**:
+- renames only the Vector4/Vector4 helper to `VectorPositionDistance`;
+- updates its one call site;
+- combined static position+rotation rank-fusion logic is unchanged;
+- production bake remains blocked.
+
+ZIP SHA-256:
+`ba15f7ced6eca2efa7eb6826f2ed8501999a9b02e6196d79c0a8a734c689ac81`
+
+Patch SHA-256:
+`90c64ee491b924a870a05333844d3e5d8e98cc936bcd823e1094753b3d1d3ded`
+
+Next owner action: build v0.7.44. If build succeeds, run the same Golden Deer preflight and return the combined-static-transform JSON.
