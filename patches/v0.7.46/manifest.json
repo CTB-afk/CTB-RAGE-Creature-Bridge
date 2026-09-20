@@ -1,11 +1,15 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "checkpoint": "v0.7.46-alpha",
   "status": "PENDING_LOCAL_BUILD_PREFLIGHT",
   "baseCheckpoint": "v0.7.45-alpha",
   "incrementalPatch": {
     "path": "patches/v0.7.46/creaturebridge.incremental.patch",
-    "sha256": "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244"
+    "sha256": "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244",
+    "rawGitBlobSha256": "338324fe3dc0b6c46580d6c9effccf11c7c695af0caa5dd830736cff8164288a",
+    "hashMeaning": "canonical SHA-256 after restoring one trailing LF byte if missing",
+    "verificationSource": "raw Git blob from HEAD",
+    "canonicalization": "append one LF byte if the Git blob does not already end in LF"
   },
   "engineBuildZipSha256": "a482e6294d6074cbf45ea5fc2a57a503444b355857ab549f5f01ebc863b850f4",
   "purpose": "Explicit RSC8 animation namespace / retarget-remap resource census",
