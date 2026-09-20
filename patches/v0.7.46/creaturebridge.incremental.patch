@@ -1,0 +1,704 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+index afe1496..e429cd9 100644
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.45
++title CTB Creature Bridge - CodeX Engine Builder v0.7.46
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.45
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.46
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+index fe7d5b2..28c62ea 100644
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -474,6 +474,7 @@ internal static class Program
+             ".rsc8-animation-temporal-rotation-fingerprints.json",
+             ".rsc8-animation-static-rotation-bind-probe.json",
+             ".rsc8-animation-combined-static-transform-probe.json",
++            ".rsc8-animation-namespace-resource-census.json",
+             ".rsc7-bake-manifest.json",
+         };
+ 
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+index 8935755..34c0b6c 100644
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -528,6 +528,18 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 seedSourceSkeleton,
+                 log);
+ 
++            // v0.7.46: static transform fusion proved that position/rotation similarity alone
++            // cannot authoritatively resolve the 104 alternate IDs. Their strongly structured
++            // numeric banks also do not behave like the deer seed's native eAnimBoneTag set.
++            // Search the real RDR2 resource namespace for files that contain BOTH the canonical
++            // animation-ID bank and the seed-native tag bank, and score regular ushort pair
++            // layouts that could be an explicit animation-rig retarget/remap table. Evidence only.
++            WriteRsc8AnimationNamespaceResourceCensus(
++                manager,
++                report,
++                seedRuntimeSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -639,6 +651,11 @@ namespace CodeX.Games.CreatureBridge.Geometry
+                 $"combinedBest={report.Rsc8CombinedStaticTransformAssignedBest:N0}, " +
+                 $"combinedAmbiguous={report.Rsc8CombinedStaticTransformAmbiguousRows:N0}, " +
+                 $"combinedHighConfidence={report.Rsc8CombinedStaticTransformHighConfidenceRows:N0}, " +
++                $"namespaceCensus={(report.Rsc8AnimationNamespaceResourceCensusWritten ? "YES" : "NO")}, " +
++                $"namespaceDualFiles={report.Rsc8AnimationNamespaceResourceDualNamespaceFiles:N0}, " +
++                $"namespaceBestAlt={report.Rsc8AnimationNamespaceResourceBestAlternateHits:N0}, " +
++                $"namespaceBestSeedOnly={report.Rsc8AnimationNamespaceResourceBestSeedOnlyHits:N0}, " +
++                $"namespaceBestPairAnchors={report.Rsc8AnimationNamespaceResourceBestPairAnchorIdentity:N0}, " +
+                 $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
+                 $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
+             log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
+@@ -10711,6 +10728,517 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         }
+ 
+ 
++        private static void WriteRsc8AnimationNamespaceResourceCensus(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport report,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Action<string> log)
++        {
++            if (manager == null ||
++                report == null ||
++                seedRuntimeSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten ||
++                report.Rsc8MappingNamespaceRotationIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var probePath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-animation-namespace-resource-census.json"
++                    : outputPath + ".rsc8-animation-namespace-resource-census.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                            .ThenByDescending(x => x.Tracks)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++
++                var rotationIds = (bodyEntry?.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>())
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .OrderBy(x => x)
++                    .ToList();
++
++                var seedIds = (seedRuntimeSkeleton.BonesMap?.Keys ?? Enumerable.Empty<ushort>())
++                    .Distinct()
++                    .OrderBy(x => x)
++                    .ToList();
++
++                var rotationSet = rotationIds.ToHashSet();
++                var seedSet = seedIds.ToHashSet();
++                var directSet = rotationSet.Intersect(seedSet).ToHashSet();
++                var alternateSet = rotationSet.Except(seedSet).ToHashSet();
++                var seedOnlySet = seedSet.Except(rotationSet).ToHashSet();
++
++                if (rotationSet.Count == 0 || alternateSet.Count == 0 || seedOnlySet.Count == 0)
++                    throw new InvalidOperationException("Rotation/seed namespace split is empty.");
++
++                // Raw 16-bit membership alone is far too weak for a large binary resource: random
++                // payloads will naturally contain many values from a 104/150-item namespace. Use
++                // structure-aware prefilters instead. A candidate is expanded only if it contains
++                // at least two known direct-anchor identity pairs at a regular byte delta, or a
++                // three-ID ascending alternate run at a regular record stride. The authoritative
++                // canonical gait YCD is retained as a negative/control source regardless.
++                const int minAnchorIdentityPrefilter = 2;
++                const int structuredAlternateRunLength = 3;
++                var pairDeltas = new[] { 2, 4, 6, 8, 12, 16, 24, 32 };
++
++                ushort ReadU16LE(byte[] data, int offset) =>
++                    (ushort)(data[offset] | (data[offset + 1] << 8));
++
++                List<ushort> HitSet(byte[] data, HashSet<ushort> targets)
++                {
++                    var hits = new HashSet<ushort>();
++                    if (data == null || data.Length < 2 || targets.Count == 0)
++                        return new List<ushort>();
++
++                    for (var i = 0; i + 1 < data.Length; i++)
++                    {
++                        var le = ReadU16LE(data, i);
++                        if (targets.Contains(le)) hits.Add(le);
++
++                        var be = (ushort)((data[i] << 8) | data[i + 1]);
++                        if (targets.Contains(be)) hits.Add(be);
++
++                        if (hits.Count == targets.Count) break;
++                    }
++                    return hits.OrderBy(x => x).ToList();
++                }
++
++                int AnchorIdentityPrefilter(byte[] data)
++                {
++                    if (data == null || data.Length < 4) return 0;
++                    var best = 0;
++                    foreach (var delta in pairDeltas)
++                    {
++                        var identities = new HashSet<ushort>();
++                        var limit = data.Length - delta - 2;
++                        for (var i = 0; i <= limit; i++)
++                        {
++                            var a = ReadU16LE(data, i);
++                            if (!directSet.Contains(a)) continue;
++                            var b = ReadU16LE(data, i + delta);
++                            if (a != b) continue;
++                            identities.Add(a);
++                            if (identities.Count >= minAnchorIdentityPrefilter)
++                                break;
++                        }
++                        if (identities.Count > best) best = identities.Count;
++                        if (best >= minAnchorIdentityPrefilter) break;
++                    }
++                    return best;
++                }
++
++                bool HasStructuredAlternateRun(byte[] data)
++                {
++                    if (data == null || data.Length < 6) return false;
++                    foreach (var stride in pairDeltas)
++                    {
++                        var limit = data.Length - (stride * (structuredAlternateRunLength - 1)) - 2;
++                        for (var i = 0; i <= limit; i++)
++                        {
++                            var first = ReadU16LE(data, i);
++                            if (!alternateSet.Contains(first)) continue;
++
++                            var valid = true;
++                            for (var n = 1; n < structuredAlternateRunLength; n++)
++                            {
++                                var value = ReadU16LE(data, i + (stride * n));
++                                if (value != (ushort)(first + n) || !alternateSet.Contains(value))
++                                {
++                                    valid = false;
++                                    break;
++                                }
++                            }
++                            if (valid) return true;
++                        }
++                    }
++                    return false;
++                }
++
++                List<object> AnalyzePairPatterns(
++                    byte[] data,
++                    out int bestAnchorIdentity,
++                    out int bestAlternatePairs,
++                    out int bestUniqueSeed,
++                    out int bestConflicts)
++                {
++                    bestAnchorIdentity = 0;
++                    bestAlternatePairs = 0;
++                    bestUniqueSeed = 0;
++                    bestConflicts = int.MaxValue;
++                    var results = new List<(string Direction, int Delta, int RotationPaired, int AlternatePaired, int UniqueSeeds, int AnchorIdentity, int Conflicts, List<object> Samples)>();
++                    if (data == null || data.Length < 4) return new List<object>();
++
++                    foreach (var delta in pairDeltas)
++                    {
++                        foreach (var reverse in new[] { false, true })
++                        {
++                            var map = new Dictionary<ushort, HashSet<ushort>>();
++                            var limit = data.Length - delta - 2;
++                            for (var i = 0; i <= limit; i++)
++                            {
++                                var a = ReadU16LE(data, i);
++                                var b = ReadU16LE(data, i + delta);
++                                var rotation = reverse ? b : a;
++                                var seed = reverse ? a : b;
++                                if (!rotationSet.Contains(rotation) || !seedSet.Contains(seed)) continue;
++                                if (!map.TryGetValue(rotation, out var targets))
++                                {
++                                    targets = new HashSet<ushort>();
++                                    map.Add(rotation, targets);
++                                }
++                                targets.Add(seed);
++                            }
++
++                            if (map.Count == 0) continue;
++                            var rotationPaired = map.Count;
++                            var alternatePaired = map.Keys.Count(alternateSet.Contains);
++                            var uniqueSeeds = map.Values.SelectMany(x => x).Distinct().Count();
++                            var anchorIdentity = map.Count(x => directSet.Contains(x.Key) && x.Value.Contains(x.Key));
++                            var conflicts = map.Count(x => x.Value.Count > 1);
++                            if (alternatePaired < 2 && anchorIdentity < 2) continue;
++
++                            var samples = map
++                                .OrderByDescending(x => directSet.Contains(x.Key) && x.Value.Contains(x.Key))
++                                .ThenBy(x => x.Key)
++                                .Take(24)
++                                .Select(x => (object)new
++                                {
++                                    RotationId = $"0x{x.Key:X4}",
++                                    RotationKind = directSet.Contains(x.Key) ? "anchor" : "alternate",
++                                    SeedTags = x.Value.OrderBy(v => v).Take(8).Select(v => $"0x{v:X4}").ToList(),
++                                    IdentityAnchor = directSet.Contains(x.Key) && x.Value.Contains(x.Key),
++                                })
++                                .ToList();
++
++                            results.Add((
++                                reverse ? "seed->rotation" : "rotation->seed",
++                                delta,
++                                rotationPaired,
++                                alternatePaired,
++                                uniqueSeeds,
++                                anchorIdentity,
++                                conflicts,
++                                samples));
++                        }
++                    }
++
++                    var ordered = results
++                        .OrderByDescending(x => x.AnchorIdentity)
++                        .ThenByDescending(x => x.AlternatePaired)
++                        .ThenByDescending(x => x.UniqueSeeds)
++                        .ThenBy(x => x.Conflicts)
++                        .ThenBy(x => x.Delta)
++                        .Take(8)
++                        .ToList();
++
++                    if (ordered.Count > 0)
++                    {
++                        var best = ordered[0];
++                        bestAnchorIdentity = best.AnchorIdentity;
++                        bestAlternatePairs = best.AlternatePaired;
++                        bestUniqueSeed = best.UniqueSeeds;
++                        bestConflicts = best.Conflicts;
++                    }
++
++                    return ordered.Select(x => (object)new
++                    {
++                        x.Direction,
++                        DeltaBytes = x.Delta,
++                        RotationIdsPaired = x.RotationPaired,
++                        AlternateIdsPaired = x.AlternatePaired,
++                        UniqueSeedTagsPaired = x.UniqueSeeds,
++                        AnchorIdentityPairs = x.AnchorIdentity,
++                        ConflictingRotationIds = x.Conflicts,
++                        PairSample = x.Samples,
++                    }).ToList();
++                }
++
++                bool PriorityPath(string path)
++                {
++                    var n = (path ?? string.Empty).ToLowerInvariant();
++                    return n.Contains("deer") || n.Contains("buck") || n.Contains("doe") ||
++                           n.Contains("mammal") || n.Contains("creature") || n.Contains("animal") ||
++                           n.Contains("meta_base") || n.Contains("prong") || n.Contains("elk") ||
++                           n.Contains("moose") || n.Contains("cervid");
++                }
++
++                var alwaysScanExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
++                {
++                    ".ymt", ".yad", ".yed",
++                };
++                var allowedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
++                {
++                    ".ymt", ".yad", ".yed", ".ycd", ".yft", ".ydd", ".ydr", ".yld",
++                };
++                var authoritativePaths = (report.AuthoritativeGaitMegaPaths ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
++
++                var entries = manager.EntryDict.Values
++                    .OfType<GameArchiveFileInfo>()
++                    .Where(x => !string.IsNullOrWhiteSpace(x.Path))
++                    .Select(x => new
++                    {
++                        Entry = x,
++                        Extension = Path.GetExtension(x.Name ?? x.Path) ?? string.Empty,
++                        Priority = PriorityPath(x.Path),
++                        Authoritative = authoritativePaths.Contains(x.Path),
++                    })
++                    .Where(x => allowedExtensions.Contains(x.Extension) &&
++                                (x.Priority || x.Authoritative || alwaysScanExtensions.Contains(x.Extension)))
++                    .GroupBy(x => x.Entry.Path, StringComparer.OrdinalIgnoreCase)
++                    .Select(g => g.First())
++                    .OrderByDescending(x => x.Authoritative)
++                    .ThenByDescending(x => x.Priority)
++                    .ThenBy(x => x.Extension, StringComparer.OrdinalIgnoreCase)
++                    .ThenBy(x => x.Entry.Path, StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                const int entryBudget = 60000;
++                const long byteBudget = 2L * 1024L * 1024L * 1024L;
++                const int maxFileBytes = 64 * 1024 * 1024;
++
++                var candidateRows = new List<(
++                    string Path, string Extension, long Bytes, bool Priority, bool Authoritative,
++                    int RotationHits, int AlternateHits, int DirectHits, int SeedHits, int SeedOnlyHits,
++                    int PairAnchorIdentity, int PairAlternate, int PairUniqueSeed, int PairConflicts,
++                    List<object> PairPatterns, List<string> AltSample, List<string> SeedOnlySample)>();
++
++                var scanned = 0;
++                var bytesScanned = 0L;
++                var rawHitFiles = 0;
++                var dualNamespaceFiles = 0;
++                var errors = 0;
++                var skippedLarge = 0;
++                var truncated = false;
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 namespace resource census: candidates={entries.Count:N0}, rotationIds={rotationSet.Count:N0}, " +
++                    $"alternates={alternateSet.Count:N0}, seedIds={seedSet.Count:N0}, seedOnly={seedOnlySet.Count:N0}, prefilter={prefilter.Length:N0}");
++
++                foreach (var row in entries.Take(entryBudget))
++                {
++                    if (bytesScanned >= byteBudget)
++                    {
++                        truncated = true;
++                        break;
++                    }
++
++                    byte[] data;
++                    try { data = manager.GetFileData(row.Entry.Path); }
++                    catch (Exception ex)
++                    {
++                        errors++;
++                        if (errors <= 12)
++                            log?.Invoke($"[RDR-ANIM] namespace-census-error path={row.Entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                        continue;
++                    }
++
++                    if (data == null || data.Length == 0) continue;
++                    if (data.Length > maxFileBytes)
++                    {
++                        skippedLarge++;
++                        continue;
++                    }
++
++                    scanned++;
++                    bytesScanned += data.LongLength;
++
++                    var anchorIdentityPrefilter = AnchorIdentityPrefilter(data);
++                    var structuredAlternateRun = HasStructuredAlternateRun(data);
++                    if (anchorIdentityPrefilter < minAnchorIdentityPrefilter &&
++                        !structuredAlternateRun &&
++                        !row.Authoritative)
++                        continue;
++
++                    rawHitFiles++;
++
++                    var rotationHits = HitSet(data, rotationSet);
++                    var alternateHits = rotationHits.Where(alternateSet.Contains).ToList();
++                    var directHits = rotationHits.Where(directSet.Contains).ToList();
++                    var seedHits = HitSet(data, seedSet);
++                    var seedOnlyHits = seedHits.Where(seedOnlySet.Contains).ToList();
++                    if (alternateHits.Count > 0 && seedOnlyHits.Count > 0) dualNamespaceFiles++;
++
++                    var pairPatterns = AnalyzePairPatterns(
++                        data,
++                        out var pairAnchorIdentity,
++                        out var pairAlternate,
++                        out var pairUniqueSeed,
++                        out var pairConflicts);
++
++                    candidateRows.Add((
++                        row.Entry.Path,
++                        row.Extension,
++                        data.LongLength,
++                        row.Priority,
++                        row.Authoritative,
++                        rotationHits.Count,
++                        alternateHits.Count,
++                        directHits.Count,
++                        seedHits.Count,
++                        seedOnlyHits.Count,
++                        pairAnchorIdentity,
++                        pairAlternate,
++                        pairUniqueSeed,
++                        pairConflicts,
++                        pairPatterns,
++                        alternateHits.Take(32).Select(x => $"0x{x:X4}").ToList(),
++                        seedOnlyHits.Take(32).Select(x => $"0x{x:X4}").ToList()));
++                }
++
++                var ranked = candidateRows
++                    .OrderByDescending(x => x.PairAnchorIdentity)
++                    .ThenByDescending(x => x.PairAlternate)
++                    .ThenByDescending(x => Math.Min(x.AlternateHits, x.SeedOnlyHits))
++                    .ThenByDescending(x => x.AlternateHits + x.SeedOnlyHits)
++                    .ThenByDescending(x => x.DirectHits)
++                    .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .Take(120)
++                    .ToList();
++
++                var best = ranked.FirstOrDefault();
++                report.Rsc8AnimationNamespaceResourceCensusPath = probePath;
++                report.Rsc8AnimationNamespaceResourceCensusWritten = true;
++                report.Rsc8AnimationNamespaceResourceCandidateEntries = entries.Count;
++                report.Rsc8AnimationNamespaceResourceFilesScanned = scanned;
++                report.Rsc8AnimationNamespaceResourceBytesScanned = bytesScanned;
++                report.Rsc8AnimationNamespaceResourceRawHitFiles = rawHitFiles;
++                report.Rsc8AnimationNamespaceResourceDualNamespaceFiles = dualNamespaceFiles;
++                report.Rsc8AnimationNamespaceResourceBestAlternateHits = best.Path != null ? best.AlternateHits : 0;
++                report.Rsc8AnimationNamespaceResourceBestSeedOnlyHits = best.Path != null ? best.SeedOnlyHits : 0;
++                report.Rsc8AnimationNamespaceResourceBestPairAnchorIdentity = best.Path != null ? best.PairAnchorIdentity : 0;
++                report.Rsc8AnimationNamespaceResourceBestPairAlternateIds = best.Path != null ? best.PairAlternate : 0;
++                report.Rsc8AnimationNamespaceResourceErrors = errors;
++                report.Rsc8AnimationNamespaceResourceScanTruncated = truncated;
++
++                var probe = new
++                {
++                    Format = "CTB-RSC8-ANIMATION-NAMESPACE-RESOURCE-CENSUS-v1",
++                    report.PedName,
++                    BodyAnimation = bodyEntry?.Name,
++                    BodySignature = bodyEntry != null ? $"0x{bodyEntry.Signature:X8}" : null,
++                    Namespace = new
++                    {
++                        RotationIds = rotationSet.Count,
++                        DirectAnchors = directSet.Count,
++                        Alternates = alternateSet.Count,
++                        SeedIds = seedSet.Count,
++                        SeedOnly = seedOnlySet.Count,
++                        RotationOnlyIds = alternateSet.OrderBy(x => x).Select(x => $"0x{x:X4}").ToList(),
++                        SeedOnlyTags = seedOnlySet.OrderBy(x => x).Select(x => $"0x{x:X4}").ToList(),
++                    },
++                    Scan = new
++                    {
++                        CandidateEntries = entries.Count,
++                        FilesScanned = scanned,
++                        BytesScanned = bytesScanned,
++                        RawHitFiles = rawHitFiles,
++                        DualNamespaceFiles = dualNamespaceFiles,
++                        SkippedLargeFiles = skippedLarge,
++                        Errors = errors,
++                        Truncated = truncated,
++                        EntryBudget = entryBudget,
++                        ByteBudget = byteBudget,
++                        MaxFileBytes = maxFileBytes,
++                        },
++                    Prefilter = new
++                    {
++                        MinDirectAnchorIdentityPairs = minAnchorIdentityPrefilter,
++                        StructuredAlternateRunLength = structuredAlternateRunLength,
++                        PairDeltasBytes = pairDeltas,
++                    },
++                    RankedCandidates = ranked.Select(x => new
++                    {
++                        x.Path,
++                        x.Extension,
++                        x.Bytes,
++                        x.Priority,
++                        AuthoritativeGaitSource = x.Authoritative,
++                        x.RotationHits,
++                        x.AlternateHits,
++                        x.DirectHits,
++                        x.SeedHits,
++                        x.SeedOnlyHits,
++                        x.PairAnchorIdentity,
++                        x.PairAlternate,
++                        x.PairUniqueSeed,
++                        x.PairConflicts,
++                        AlternateHitSample = x.AltSample,
++                        SeedOnlyHitSample = x.SeedOnlySample,
++                        PairPatterns = x.PairPatterns,
++                    }).ToList(),
++                    Rules = new[]
++                    {
++                        "Evidence-only. No BoneId mapping is promoted by this resource census.",
++                        "The canonical YCD is expected to contain the animation namespace; a useful retarget/remap candidate should additionally contain many seed-only native tags.",
++                        "Regular pair patterns are scored by known direct-anchor identity pairs before alternate rows are considered.",
++                        "A high raw overlap without a calibrated pair structure is not authoritative because arbitrary binary payloads can contain accidental ushort matches.",
++                        "ReadyForRsc7Bake remains controlled by the existing authoritative track-map gate and stays blocked in this checkpoint.",
++                    },
++                };
++
++                File.WriteAllText(
++                    probePath,
++                    JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 namespace resource census: scanned={scanned:N0}/{entries.Count:N0}, rawHits={rawHitFiles:N0}, " +
++                    $"dualNamespace={dualNamespaceFiles:N0}, bestAlt={report.Rsc8AnimationNamespaceResourceBestAlternateHits:N0}/{alternateSet.Count:N0}, " +
++                    $"bestSeedOnly={report.Rsc8AnimationNamespaceResourceBestSeedOnlyHits:N0}/{seedOnlySet.Count:N0}, " +
++                    $"bestPairAnchors={report.Rsc8AnimationNamespaceResourceBestPairAnchorIdentity:N0}/{directSet.Count:N0}, " +
++                    $"bestPairAlternates={report.Rsc8AnimationNamespaceResourceBestPairAlternateIds:N0}/{alternateSet.Count:N0}, " +
++                    $"truncated={(truncated ? "YES" : "NO")}, errors={errors:N0}");
++
++                foreach (var candidate in ranked.Take(8))
++                {
++                    log?.Invoke(
++                        $"[RDR-ANIM] namespace-resource-candidate alt={candidate.AlternateHits:N0} seedOnly={candidate.SeedOnlyHits:N0} " +
++                        $"pairAnchors={candidate.PairAnchorIdentity:N0} pairAlt={candidate.PairAlternate:N0} ext={candidate.Extension} path={candidate.Path}");
++                }
++
++                log?.Invoke($"[RDR-ANIM] RSC8 NAMESPACE RESOURCE CENSUS REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                report.Rsc8AnimationNamespaceResourceCensusWritten = false;
++                report.Rsc8AnimationNamespaceResourceErrors++;
++                report.Rsc8AnimationNamespaceResourceError = $"{ex.GetType().Name}: {ex.Message}";
++                log?.Invoke($"[RDR-ANIM] RSC8 NAMESPACE RESOURCE CENSUS ERROR: {report.Rsc8AnimationNamespaceResourceError}");
++            }
++        }
++
+         private static void WriteRsc8AnimationTemporalRotationFingerprintProbe(
+             Rdr2AnimationDiscoveryReport report,
+             SkeletonIR seedSourceSkeleton,
+@@ -14717,6 +15245,21 @@ namespace CodeX.Games.CreatureBridge.Geometry
+         public int Rsc8CombinedStaticTransformMissingPositionRows { get; set; }
+         public int Rsc8CombinedStaticTransformErrors { get; set; }
+         public string Rsc8CombinedStaticTransformError { get; set; }
++
++        public string Rsc8AnimationNamespaceResourceCensusPath { get; set; }
++        public bool Rsc8AnimationNamespaceResourceCensusWritten { get; set; }
++        public int Rsc8AnimationNamespaceResourceCandidateEntries { get; set; }
++        public int Rsc8AnimationNamespaceResourceFilesScanned { get; set; }
++        public long Rsc8AnimationNamespaceResourceBytesScanned { get; set; }
++        public int Rsc8AnimationNamespaceResourceRawHitFiles { get; set; }
++        public int Rsc8AnimationNamespaceResourceDualNamespaceFiles { get; set; }
++        public int Rsc8AnimationNamespaceResourceBestAlternateHits { get; set; }
++        public int Rsc8AnimationNamespaceResourceBestSeedOnlyHits { get; set; }
++        public int Rsc8AnimationNamespaceResourceBestPairAnchorIdentity { get; set; }
++        public int Rsc8AnimationNamespaceResourceBestPairAlternateIds { get; set; }
++        public bool Rsc8AnimationNamespaceResourceScanTruncated { get; set; }
++        public int Rsc8AnimationNamespaceResourceErrors { get; set; }
++        public string Rsc8AnimationNamespaceResourceError { get; set; }
+         public bool LocomotionDiscoveryUsed { get; set; }
+         public int LocomotionYcdsScanned { get; set; }
+         public int LocomotionYcdsLoaded { get; set; }
+diff --git a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+index 4ab4713..605f2c9 100644
+--- a/CodeX.Games.CreatureBridge/README.md
++++ b/CodeX.Games.CreatureBridge/README.md
+@@ -1,3 +1,7 @@
++# CTB Creature Bridge — v0.7.46 research checkpoint
++
++v0.7.46 adds an evidence-only RSC8 animation-namespace resource census. The combined static transform experiment did not produce authoritative alternate BoneId mappings, so this checkpoint searches real RDR2 YMT/YAD/YED and relevant creature/animation resources for an explicit retarget/remap layout containing both the 150 animation rotation IDs and the 150 seed-native tags. Regular ushort pair layouts are ranked by known direct-anchor identity pairs before alternate rows. No mapping is promoted and the production RSC7 bake gate remains blocked.
++
+ # CTB Creature Bridge
+ 
+ ## v0.7.24-alpha — global raw-assisted gait clip-entry resolver
+diff --git a/HOTFIX_v0.7.45_COMPACT_RESEARCH_BUNDLE.txt b/HOTFIX_v0.7.45_COMPACT_RESEARCH_BUNDLE.txt
+deleted file mode 100644
+index f55a775..0000000
+--- a/HOTFIX_v0.7.45_COMPACT_RESEARCH_BUNDLE.txt
++++ /dev/null
+@@ -1,35 +0,0 @@
+-CTB Creature Bridge v0.7.45-alpha - Compact Research Bundle
+-
+-PURPOSE
+-The Golden Deer preflight now produces many research diagnostics. The temporal quaternion fingerprint alone is about 17 MB uncompressed, and each new probe adds another loose file. This checkpoint changes artifact management only; solver semantics are unchanged from v0.7.44.
+-
+-DEFAULT BEHAVIOR
+-After the RDR animation probe finishes, diagnostic artifacts are packed into:
+-  <rdrfull-prefix>.research-bundle.zip
+-
+-Then the loose diagnostic copies are deleted. The bundle is overwritten on each run, so file count does not grow.
+-
+-KEPT OUTSIDE THE BUNDLE
+-- the main CTB-deer-weight-preflight.json result
+-- candidate/hybrid/rdrfull YDR files
+-- the RDR-full skeleton manifest next to the YDR
+-
+-BUNDLED
+-- animations report
+-- RSC7 trackmap preflight
+-- semantic/seed/mapping probes
+-- rig/name census
+-- runtime bone-index probe package
+-- position/global-position probes
+-- temporal quaternion fingerprints
+-- static rotation bind probe
+-- combined static transform probe
+-- RSC7 bake manifest
+-
+-OPT OUT
+-Set environment variable:
+-  CTB_KEEP_LOOSE_DIAGNOSTICS=1
+-
+-to keep the loose files in addition to the ZIP.
+-
+-No mapping is promoted. ReadyForRsc7Bake remains governed by the same authoritative track-map gate.
+diff --git a/HOTFIX_v0.7.46_ANIMATION_NAMESPACE_RESOURCE_CENSUS.txt b/HOTFIX_v0.7.46_ANIMATION_NAMESPACE_RESOURCE_CENSUS.txt
+new file mode 100644
+index 0000000..49a2017
+--- /dev/null
++++ b/HOTFIX_v0.7.46_ANIMATION_NAMESPACE_RESOURCE_CENSUS.txt
+@@ -0,0 +1,21 @@
++CTB Creature Bridge v0.7.46-alpha
++
++PURPOSE
++- Preserve v0.7.45 compact research output.
++- Stop tuning ambiguous static-transform weights.
++- Search the real RDR2 resource namespace for an explicit animation-rig BoneId -> seed-native-tag retarget/remap structure.
++
++METHOD
++- Reconstruct the 150 canonical body rotation IDs (46 direct + 104 alternate).
++- Reconstruct the 150 seed-native tags (46 shared + 104 seed-only).
++- Scan YMT/YAD/YED and relevant creature/animation resources.
++- Expand only structure-aware candidates: known direct-anchor identity pairs or a regular three-ID alternate run.
++- Score ushort pair layouts at regular byte deltas using direct-anchor identity calibration first.
++- Report candidates only; do not promote mappings.
++
++OUTPUT
++<rdrfull-prefix>.rsc8-animation-namespace-resource-census.json
++(included automatically in <rdrfull-prefix>.research-bundle.zip)
++
++SAFETY
++ReadyForRsc7Bake remains NO until an authoritative track map is independently proven.
+diff --git a/README.txt b/README.txt
+index f5da35d..71f04ef 100644
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,8 @@
+-CTB Creature Bridge Engine Build Kit v0.7.45-alpha
++CTB Creature Bridge Engine Build Kit v0.7.46-alpha
++
++v0.7.46-alpha ANIMATION NAMESPACE RESOURCE CENSUS: the real v0.7.44/v0.7.45 combined-static solver confirmed that position+rotation similarity is still non-authoritative (4/6 calibration anchors top-1, 68 ambiguous rows, 0 strict high-confidence mappings). The 104 alternate rotation IDs also form structured numeric banks and their static transforms are shared across the complete canter/trot body streams, consistent with a separate animation-rig namespace rather than a simple 104<->104 seed-bone permutation. v0.7.46 therefore stops tuning transform weights and searches real RDR2 resources for an explicit retarget/remap structure that contains both the canonical animation-ID namespace and the seed-native tag namespace. Candidate pair layouts are calibrated by known direct-anchor identity pairs before alternate rows are considered. Evidence-only: no mapping is promoted and ReadyForRsc7Bake remains blocked.
++
++v0.7.45-alpha COMPACT OUTPUT remains active: research diagnostics are compressed into one *.research-bundle.zip and loose copies are removed by default. The new namespace census report is included in that bundle. Set CTB_KEEP_LOOSE_DIAGNOSTICS=1 only when loose files are explicitly needed.
+ 
+ v0.7.45-alpha COMPACT OUTPUT: keeps the v0.7.44 combined-static-transform solver unchanged, but stops the research preflight from leaving a growing pile of loose diagnostic files. After the RDR animation probes finish, diagnostic JSON/TXT/CS artifacts are compressed into one *.research-bundle.zip and the loose copies are removed. The main preflight JSON and actual YDR candidates remain outside the bundle. Set CTB_KEEP_LOOSE_DIAGNOSTICS=1 before running the Engine Host if you explicitly want every loose diagnostic file.
+ 
+diff --git a/VERSION.txt b/VERSION.txt
+index 8da5ea4..d05f4f8 100644
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.45-alpha
++v0.7.46-alpha
