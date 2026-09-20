@@ -45,9 +45,12 @@ try {
     Push-Location $OutRoot
     try {
         git init -q
-        git apply --check $FullPatch
+        git config core.autocrlf false
+        git config core.eol lf
+        git config core.safecrlf false
+        git apply --check --whitespace=nowarn $FullPatch
         if ($LASTEXITCODE -ne 0) { throw "git apply --check failed" }
-        git apply $FullPatch
+        git apply --whitespace=nowarn $FullPatch
         if ($LASTEXITCODE -ne 0) { throw "git apply failed" }
     }
     finally {
