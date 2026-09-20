@@ -106,7 +106,8 @@ $fullPatch = Join-ByteArrays $part0Canonical $part1Canonical
 Assert-BytesSha256 $fullPatch "254ba75936f7b170f03561e474c644aab43f084fb1ef78debfd774c5d71dd810" "v0.7.45 canonical full-source patch"
 
 $incrementalRaw = Get-GitBlobBytes "patches/v0.7.46/creaturebridge.incremental.patch"
-Assert-BytesSha256 $incrementalRaw "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244" "v0.7.46 incremental patch"
+$incrementalCanonical = Ensure-TrailingLf $incrementalRaw
+Assert-BytesSha256 $incrementalCanonical "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244" "v0.7.46 canonical incremental patch"
 
 if (-not [string]::IsNullOrWhiteSpace($CodeXArchive)) {
     Assert-FileSha256 $CodeXArchive "33a5d1428423e31ed24e6b07c301a0d5ffc0ce1dafda7967ec2165409527f34b"
