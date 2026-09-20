@@ -13,7 +13,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
-- Active area: **CodeX v0.7.45-alpha compact research-output packaging; combined solver semantics unchanged**
+- Active area: **CodeX v0.7.46-alpha explicit RSC8 animation-namespace retarget/remap resource census**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -1024,3 +1024,32 @@ v0.7.45 reduces file clutter by bundling research diagnostics into one ZIP and d
 
 ZIP SHA-256: `45db0d3d83726058fcd656c193ff447dcd085eb6a046872d5f98bf646e602d79`
 Patch SHA-256: `76a557d84b6e2d9d4e228bd9f956160c311fdee1f713898e02f10804ee710640`
+
+
+## v0.7.45 accepted / v0.7.46 source
+
+Compact output: PASS (17 diagnostics -> one 1.93 MiB research bundle).
+
+Combined transform remains diagnostic only:
+- 4/6 top-1 anchors;
+- 6/6 top-3;
+- 104 assigned;
+- 68 ambiguous;
+- 0 strict high-confidence.
+
+Research direction changed: stop transform-weight tuning and search for the explicit animation-rig namespace remap.
+
+v0.7.46 adds:
+`*.rsc8-animation-namespace-resource-census.json`
+
+The new report is included in the compact bundle.
+
+No mappings promoted.
+Production bake remains blocked.
+
+ZIP SHA-256: `a482e6294d6074cbf45ea5fc2a57a503444b355857ab549f5f01ebc863b850f4`
+Patch SHA-256: `07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244`
+
+See:
+- `docs/checkpoints/V0.7.45_RESULT_V0.7.46_NAMESPACE_SEARCH.md`
+- `docs/checkpoints/V0.7.46_SOURCE_CHECKPOINT.md`
