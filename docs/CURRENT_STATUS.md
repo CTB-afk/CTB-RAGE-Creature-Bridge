@@ -13,7 +13,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
-- Active area: **CodeX v0.7.42-alpha static rotation bind-pose calibration for the 104 static alternate IDs**
+- Active area: **CodeX v0.7.43-alpha anchor-calibrated static position+rotation rank fusion for the 104 alternate IDs**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -959,3 +959,35 @@ Patch SHA-256: `c06eb572c48d0ed8d0cfbdd8681a8c8a0ec0bb084581ca972d95c366e7e40b67
 See:
 - `docs/checkpoints/V0.7.41_PREFLIGHT_RESULT.md`
 - `docs/checkpoints/V0.7.42_SOURCE_CHECKPOINT.md`
+
+
+## v0.7.42 real result / v0.7.43 source
+
+v0.7.42:
+- static quaternion convention calibrated to seed local rest rotation;
+- 9 static direct anchors: 3 top-1 / 9 top-3;
+- median angle 0.0112929 deg;
+- 104/104 static alternates;
+- rotation-only Hungarian: 104 assigned / 10 assigned-nearest / 54 ambiguous.
+
+Position/rotation independence:
+- 103 rows overlap;
+- position-only vs rotation-only assignment agreement: 2;
+- independent-best agreement: 5.
+
+v0.7.43:
+- rank-normalized position + rotation fusion;
+- fusion weight selected only on direct anchors;
+- 104x104 Hungarian diagnostic;
+- strict high-confidence diagnostic subset;
+- 0xF9A0 rotation-only due missing position;
+- no hierarchy hard cost yet;
+- no mapping promotion;
+- production bake remains blocked.
+
+ZIP SHA-256: `8195cccd358e03ec61830ae5a13c41e25118b918db47ba69befc8361c5dd289d`
+Patch SHA-256: `645d52704dc6e85b7e84fd909b5de4da8f187bdbdbcbfc41dfa27b33e88e65fe`
+
+See:
+- `docs/checkpoints/V0.7.42_PREFLIGHT_RESULT.md`
+- `docs/checkpoints/V0.7.43_SOURCE_CHECKPOINT.md`
