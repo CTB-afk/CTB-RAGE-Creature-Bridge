@@ -1,16 +1,20 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "updatedUtc": "2026-09-21T00:00:00Z",
   "references": [
     {
       "name": "CodeX-main",
-      "kind": "local-pinned-source-archive",
-      "localDefaultPath": "F:\\Project_and_myfile\\app\\CodeX-main",
-      "archive": "CodeX-main.7z",
-      "sha256": "33a5d1428423e31ed24e6b07c301a0d5ffc0ce1dafda7967ec2165409527f34b",
-      "sizeBytes": 32556246,
+      "kind": "vendored-pinned-source-tree",
+      "repositoryPath": "Ref/CodeX-main",
+      "localOriginPath": "F:\\Project_and_myfile\\app\\CodeX-main",
+      "archiveProvenance": {
+        "filename": "CodeX-main.7z",
+        "sha256": "33a5d1428423e31ed24e6b07c301a0d5ffc0ce1dafda7967ec2165409527f34b",
+        "sizeBytes": 32556246
+      },
       "autoUpdate": false,
-      "note": "No authoritative public upstream revision is recorded for this snapshot. Keep it pinned for verified builds."
+      "verification": "pending-byte-for-byte-source-manifest",
+      "note": "Full CodeX source is stored under Ref/CodeX-main. Do not treat it as reproducibility-authoritative until its source manifest matches the owner-local pinned snapshot."
     },
     {
       "name": "Sollumz_GTA5",
