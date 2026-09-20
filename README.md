@@ -1,5 +1,7 @@
 # CTB RAGE Creature Bridge
 
+> **Active development notice:** `main` is the historical Milestone 01 baseline and is **not** the current development state. Active R&D is on [`feature/milestone-02-geometry`](https://github.com/CTB-afk/CTB-RAGE-Creature-Bridge/tree/feature/milestone-02-geometry). Latest owner-verified Golden Deer checkpoint: **v0.7.45-alpha**. Current pending source checkpoint: **v0.7.46-alpha**. Production RSC7 animation bake remains intentionally blocked while the 104 alternate animation BoneIds are unresolved.
+
 Private R&D project for high-fidelity RDR2 ↔ GTA V/FiveM creature conversion.
 
 ## Milestone 01
