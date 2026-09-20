@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "updatedUtc": "2026-09-21T00:00:00Z",
+  "references": [
+    {
+      "name": "CodeX-main",
+      "kind": "local-pinned-source-archive",
+      "localDefaultPath": "F:\\Project_and_myfile\\app\\CodeX-main",
+      "archive": "CodeX-main.7z",
+      "sha256": "33a5d1428423e31ed24e6b07c301a0d5ffc0ce1dafda7967ec2165409527f34b",
+      "sizeBytes": 32556246,
+      "autoUpdate": false,
+      "note": "No authoritative public upstream revision is recorded for this snapshot. Keep it pinned for verified builds."
+    },
+    {
+      "name": "Sollumz_GTA5",
+      "kind": "git-upstream",
+      "repository": "https://github.com/Sollumz/Sollumz",
+      "branch": "main",
+      "pinnedCommit": "419718a299df69ff2da9b427c2d2b6c783d2b711",
+      "trackingMode": "latest-main-reference",
+      "autoUpdate": true
+    },
+    {
+      "name": "Sollumz_RDR",
+      "kind": "git-upstream",
+      "repository": "https://github.com/Sollumz/Sollumz_RDR",
+      "branch": "main",
+      "pinnedCommit": "4f9d10d14467f4e88dda577f997f3c16a8d0a14b",
+      "trackingMode": "latest-main-reference",
+      "autoUpdate": true
+    }
+  ]
+}
