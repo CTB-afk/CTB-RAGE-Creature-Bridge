@@ -13,7 +13,7 @@ A feature is **verified** only after it is tested against the owner's real local
 - Latest real CodeX preflight run: **v0.7.37-alpha VERIFIED**
 - v0.7.23 result: **VERIFIED PREFLIGHT / CLIP-ENTRY HYPOTHESIS REJECTED — 1,314/1,314 creature-mammal YCDs and 4,895 clips produced zero authoritative gait DictHash matches**
 - Current runtime research checkpoint: **RedM Creature Lab capture phase frozen — existing v0.3.9 runtime dataset accepted for temporal diagnostics**
-- Active area: **CodeX v0.7.43-alpha anchor-calibrated static position+rotation rank fusion for the 104 alternate IDs**
+- Active area: **CodeX v0.7.44-alpha compile hotfix for the v0.7.43 combined static transform solver**
 - Production RSC7 YCD bake: **still blocked intentionally**
 
 ## Golden Deer — stable proven state
@@ -991,3 +991,18 @@ Patch SHA-256: `645d52704dc6e85b7e84fd909b5de4da8f187bdbdbcbfc41dfa27b33e88e65fe
 See:
 - `docs/checkpoints/V0.7.42_PREFLIGHT_RESULT.md`
 - `docs/checkpoints/V0.7.43_SOURCE_CHECKPOINT.md`
+
+
+## v0.7.43 build failure / v0.7.44 hotfix
+
+v0.7.43 did not compile:
+- CS0128 duplicate local `PositionDistance`;
+- CS1503 Vector4 -> BoneIR mismatch.
+
+v0.7.44 fixes only the helper collision by renaming the Vector4/Vector4 helper to `VectorPositionDistance`.
+
+No solver semantics changed.
+ReadyForRsc7Bake remains NO.
+
+ZIP SHA-256: `ba15f7ced6eca2efa7eb6826f2ed8501999a9b02e6196d79c0a8a734c689ac81`
+Patch SHA-256: `90c64ee491b924a870a05333844d3e5d8e98cc936bcd823e1094753b3d1d3ded`
