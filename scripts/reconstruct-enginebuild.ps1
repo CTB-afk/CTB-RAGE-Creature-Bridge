@@ -112,8 +112,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw "v0.7.45 git apply failed." }
 
         if ($Checkpoint -eq "v0.7.46") {
-            $incrementalBytes = Get-GitBlobBytes "patches/v0.7.46/creaturebridge.incremental.patch"
-            Assert-BytesSha256 $incrementalBytes "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244" "v0.7.46 incremental patch"
+            $incrementalBytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.46/creaturebridge.incremental.patch")
+            Assert-BytesSha256 $incrementalBytes "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244" "v0.7.46 canonical incremental patch"
 
             $IncrementalPatch = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0746-" + [Guid]::NewGuid().ToString("N") + ".patch")
             [System.IO.File]::WriteAllBytes($IncrementalPatch, $incrementalBytes)
