@@ -852,3 +852,32 @@ Patch SHA-256:
 `90c64ee491b924a870a05333844d3e5d8e98cc936bcd823e1094753b3d1d3ded`
 
 Next owner action: build v0.7.44. If build succeeds, run the same Golden Deer preflight and return the combined-static-transform JSON.
+
+
+## v0.7.44 real result / current v0.7.45 compact output
+
+v0.7.44 real preflight succeeded. Combined static transform:
+- anchors 4/6 top-1, 6/6 top-3;
+- position/rotation weights 0.5/0.5;
+- 104/104 alternates assigned;
+- only 7 assigned to each row's independent best;
+- 68 ambiguous;
+- highConfidence=0.
+
+Therefore no mapping is promoted and production bake remains blocked.
+
+Owner reported research artifact count growing too large.
+
+Current source is **v0.7.45-alpha compact research output**:
+- solver logic unchanged from v0.7.44;
+- diagnostic JSON/TXT/CS files are zipped into one `*.research-bundle.zip`;
+- bundle overwrites on each run;
+- loose diagnostics are deleted by default;
+- main preflight JSON + YDR candidates remain outside;
+- `CTB_KEEP_LOOSE_DIAGNOSTICS=1` keeps loose copies when explicitly needed;
+- downloadable build package omits historical HOTFIX-note clutter.
+
+ZIP SHA-256: `45db0d3d83726058fcd656c193ff447dcd085eb6a046872d5f98bf646e602d79`
+Patch SHA-256: `76a557d84b6e2d9d4e228bd9f956160c311fdee1f713898e02f10804ee710640`
+
+Next owner action: build v0.7.45 and confirm COMPACT OUTPUT appears after the preflight.
