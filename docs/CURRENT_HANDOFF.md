@@ -881,3 +881,40 @@ ZIP SHA-256: `45db0d3d83726058fcd656c193ff447dcd085eb6a046872d5f98bf646e602d79`
 Patch SHA-256: `76a557d84b6e2d9d4e228bd9f956160c311fdee1f713898e02f10804ee710640`
 
 Next owner action: build v0.7.45 and confirm COMPACT OUTPUT appears after the preflight.
+
+
+## v0.7.45 owner run accepted / current v0.7.46 source
+
+v0.7.45 compact-output workflow passed:
+- WEIGHT PREFLIGHT SUCCESS;
+- 17 research diagnostics bundled into one 1.93 MiB research-bundle ZIP;
+- loose diagnostics removed;
+- main preflight JSON + real candidate YDRs retained.
+
+Combined-static evidence remained non-authoritative:
+- anchors 4/6 top-1, 6/6 top-3;
+- assigned 104;
+- assignedBest 7;
+- ambiguous 68;
+- highConfidence 0.
+
+Review of the complete bundle suggests the 104 alternates are a separate animation-rig namespace rather than a direct 104x104 seed-bone permutation: the IDs form structured banks and their static transforms are shared by the complete canter/trot body streams.
+
+Current source: **v0.7.46-alpha animation namespace resource census**.
+
+It scans real RDR2 metadata/animation resources for an explicit relation containing both:
+- the 150 animation rotation IDs (46 direct + 104 alternate);
+- the 150 seed native tags (46 shared + 104 seed-only).
+
+Candidates are admitted by structure-aware evidence (direct-anchor identity pair patterns or structured alternate runs), then scored by anchor identity before alternate pairing.
+
+No mapping is promoted.
+ReadyForRsc7Bake stays NO.
+
+ZIP SHA-256:
+`a482e6294d6074cbf45ea5fc2a57a503444b355857ab549f5f01ebc863b850f4`
+
+Patch SHA-256:
+`07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244`
+
+Next owner action: build/run v0.7.46 once and return the console log + compact research-bundle ZIP + main preflight JSON.
