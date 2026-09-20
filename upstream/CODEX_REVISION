@@ -1,0 +1,16 @@
+# CTB CodeX dependency pin
+
+status: SNAPSHOT-PINNED
+upstream_git_origin: UNRECORDED
+upstream_git_commit: UNAVAILABLE_IN_SUPPLIED_SNAPSHOT
+snapshot_filename: CodeX-main.7z
+snapshot_sha256: 33a5d1428423e31ed24e6b07c301a0d5ffc0ce1dafda7967ec2165409527f34b
+snapshot_size_bytes: 32556246
+local_reference_path: F:\Project_and_myfile\app\CodeX-main
+
+The project currently pins CodeX by the exact source-archive bytes because the supplied CodeX-main snapshot does not contain a recorded upstream Git URL/commit that can be proven from project evidence.
+
+Reproducibility rule:
+- A checkpoint may claim the current CodeX baseline only when the source archive SHA-256 matches this file.
+- If CodeX is intentionally upgraded, update this file in the same checkpoint that records the migration and rerun the verified Golden Deer gates.
+- Do not invent or infer an upstream commit hash.

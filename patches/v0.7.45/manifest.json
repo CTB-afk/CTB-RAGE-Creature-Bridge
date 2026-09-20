@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "checkpoint": "v0.7.45-alpha",
+  "status": "VERIFIED",
+  "base": {
+    "kind": "CodeX source snapshot",
+    "filename": "CodeX-main.7z",
+    "sha256": "33a5d1428423e31ed24e6b07c301a0d5ffc0ce1dafda7967ec2165409527f34b",
+    "sizeBytes": 32556246,
+    "gitCommit": null
+  },
+  "dotnetSdk": "10.0.401",
+  "targetFramework": "net7.0-windows",
+  "engineBuildZipSha256": "45db0d3d83726058fcd656c193ff447dcd085eb6a046872d5f98bf646e602d79",
+  "historicalIncrementalPatchSha256": "76a557d84b6e2d9d4e228bd9f956160c311fdee1f713898e02f10804ee710640",
+  "fullSourcePatch": {
+    "sha256": "254ba75936f7b170f03561e474c644aab43f084fb1ef78debfd774c5d71dd810",
+    "parts": [
+      {
+        "path": "patches/v0.7.45/creaturebridge.full-source.patch.part00",
+        "sha256": "746dc6847ea24b7b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7"
+      },
+      {
+        "path": "patches/v0.7.45/creaturebridge.full-source.patch.part01",
+        "sha256": "5b2fdd96166e1334007a852b3efe5524c60d3964929ffb9671cd85e9a5fbdaad"
+      }
+    ]
+  },
+  "verification": {
+    "ownerLocalBuild": true,
+    "goldenDeerPreflight": true,
+    "weightPreflightSuccess": true,
+    "compactResearchBundle": true,
+    "readyForRsc7Bake": false
+  }
+}

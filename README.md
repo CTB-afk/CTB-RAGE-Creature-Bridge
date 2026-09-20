@@ -4,7 +4,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 
 The goal is not to export one deer model. The goal is to build a reusable bridge that can preserve as much of an RDR2 creature as GTA V/FiveM can host: geometry, LODs, original skeleton structure, skinning, materials/fur, animation, physics, behavior and gameplay interactions.
 
-> **Repository status:** private R&D. Latest verified CodeX preflight is **v0.7.37-alpha**. Active runtime work is **RedM Creature Lab v0.2.2**: Player->Deer and Restore Player are verified; latent-network recording hotfix is pending retest. Production RSC7 bake remains blocked.
+> **Repository status:** private R&D. Active development is on `feature/milestone-02-geometry`. Latest owner-verified Golden Deer CodeX checkpoint is **v0.7.45-alpha**. **v0.7.46-alpha** is the current source checkpoint and is **pending local build/preflight**. RedM capture iteration is frozen; the accepted v0.3.9 runtime dataset remains research evidence. Production RSC7 bake remains intentionally blocked while 104 animation BoneIds are unresolved. Reproducibility files live under `upstream/`, `patches/`, `scripts/`, and `repro/`.
 
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
@@ -81,24 +81,42 @@ Current animation work therefore separates:
 
 ## Current development focus
 
-### v0.7.28-alpha — authoritative animation track-map preflight
+### v0.7.45-alpha — verified reproducible checkpoint
 
-v0.7.27 locally verified the complete normal-deer gait source mapping and wrote the deterministic 5-mapping / 10-reference / 7-animation bake-input manifest.
+The v0.7.45 Golden Deer preflight completed with `WEIGHT PREFLIGHT SUCCESS`.
 
-A deeper manifest review exposed the next real blocker: several canonical body streams contain many non-zero animation BoneIds that do not directly match the preserved 311-bone source tags. The strongest example is the q2/q3 body stream with 151 unique BoneIds, 47 direct source-tag matches and 104 unresolved IDs.
+Verified state:
+- canonical gait source: 7 unique deer animations;
+- body rotation namespace: 150 IDs = 46 direct anchors + 104 alternate IDs;
+- quaternion decoder: 120,138 / 120,138 valid unit-like samples;
+- compact output: 17 research diagnostics -> one 1.93 MiB research bundle;
+- combined static transform probe: 4/6 direct anchors top-1, 6/6 top-3;
+- 104/104 alternates assigned diagnostically, but 68 remain ambiguous and strict high-confidence count is 0;
+- production RSC7 bake remains blocked.
 
-v0.7.28 therefore does **not** write a production YCD. It first:
+### v0.7.46-alpha — pending local validation
 
-- enumerates every track in the seven unique canonical RSC8 animations;
-- records BoneId / TypeId / TrackId;
-- promotes only exact BoneId == source skeleton tag mappings;
-- records numeric source-index coincidences as diagnostics only;
-- writes `rsc7-trackmap-preflight.json`;
-- keeps production `ReadyForRsc7Bake` closed if any non-zero canonical BoneId remains unresolved.
+The next experiment stops tuning transform weights and searches real RDR2 resources for an explicit animation-rig namespace / retarget-remap relation between the 104 alternate animation IDs and the deer seed/native skeleton.
 
-This preserves the project's no-silent-animation-loss rule before the first RSC7 encoder checkpoint.
+New diagnostic:
+`*.rsc8-animation-namespace-resource-census.json`
 
-**Important:** v0.7.28 is pending the owner's local CodeX build/preflight.
+No mapping is promoted by v0.7.46. It remains evidence-only until the owner's real CodeX build/preflight is reviewed.
+
+### Reproducibility checkpoint
+
+The exact CodeX Git commit is not present in the supplied source snapshot, so the dependency is pinned by the byte hash of `CodeX-main.7z` in `upstream/CODEX_REVISION`.
+
+The verified v0.7.45 EngineBuild source can be reconstructed from the full-source patch parts stored in `patches/v0.7.45/`. The pending v0.7.46 source is then reproduced by applying `patches/v0.7.46/creaturebridge.incremental.patch`.
+
+Use:
+
+```powershell
+./scripts/verify-repro.ps1 -CodeXArchive "C:\path\to\CodeX-main.7z"
+./scripts/reconstruct-enginebuild.ps1 -Checkpoint v0.7.45
+# or:
+./scripts/reconstruct-enginebuild.ps1 -Checkpoint v0.7.46
+```
 
 ## Repository layout
 
@@ -456,18 +474,15 @@ Snapshot: `snapshots/v0.7.37-alpha/README.md`.
 
 ## Current RedM research track
 
-The controlled runtime research path has moved to a Vanilla RedM lab.
+The controlled RedM capture phase is **frozen** so CodeX mapping research can proceed without repeatedly asking for new runtime captures.
 
-Verified:
-- Insert NUI menu;
-- Player -> `A_C_Deer_01` persists in RedM;
-- Restore Player.
+Accepted evidence:
+- RedM Creature Lab v0.3.9 dataset;
+- 775 valid frames;
+- 150 bones per frame;
+- world position plus derived orientation diagnostics;
+- sufficient IDLE / TROT / CANTER coverage for temporal diagnostics.
 
-Current:
-- `CTB RedM Creature Lab v0.2.2`;
-- latent 10-frame capture chunks;
-- 150 verified seed bones;
-- 104 alternate animation IDs preserved;
-- real recording retest pending.
+v0.3.10 exposed a transport/backpressure problem on longer sessions; no new RedM capture is currently required.
 
 Start a new session by reading `docs/CURRENT_HANDOFF.md`.

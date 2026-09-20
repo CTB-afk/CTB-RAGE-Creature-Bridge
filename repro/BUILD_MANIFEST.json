@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "project": "CTB RAGE Creature Bridge",
+  "activeBranch": "feature/milestone-02-geometry",
+  "verifiedCheckpoint": "v0.7.45-alpha",
+  "pendingCheckpoint": "v0.7.46-alpha",
+  "codeX": {
+    "pinType": "source-archive-sha256",
+    "filename": "CodeX-main.7z",
+    "sha256": "33a5d1428423e31ed24e6b07c301a0d5ffc0ce1dafda7967ec2165409527f34b",
+    "sizeBytes": 32556246,
+    "gitOrigin": null,
+    "gitCommit": null
+  },
+  "toolchain": {
+    "dotnetSdk": "10.0.401",
+    "targetFramework": "net7.0-windows",
+    "runtime": "win-x64"
+  },
+  "reconstruction": {
+    "script": "scripts/reconstruct-enginebuild.ps1",
+    "verificationScript": "scripts/verify-repro.ps1",
+    "verifiedOverlayManifest": "patches/v0.7.45/manifest.json",
+    "pendingOverlayManifest": "patches/v0.7.46/manifest.json"
+  },
+  "safety": {
+    "productionRsc7Bake": false,
+    "reason": "104 non-zero animation BoneIds are not yet authoritative"
+  }
+}
