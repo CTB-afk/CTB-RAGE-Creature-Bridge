@@ -13,13 +13,65 @@ if ([string]::IsNullOrWhiteSpace($OutputRoot)) {
 }
 $OutputRoot = [System.IO.Path]::GetFullPath($OutputRoot)
 
-function Assert-Sha256([string]$Path, [string]$Expected) {
-    if (-not (Test-Path -LiteralPath $Path)) {
-        throw "Missing file: $Path"
+function Get-GitBlobBytes([string]$GitPath) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = "git"
+    $psi.Arguments = "-C `"$RepoRoot`" cat-file blob HEAD:$GitPath"
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.CreateNoWindow = $true
+
+    $process = New-Object System.Diagnostics.Process
+    $process.StartInfo = $psi
+    [void]$process.Start()
+
+    $memory = New-Object System.IO.MemoryStream
+    $process.StandardOutput.BaseStream.CopyTo($memory)
+    $stderr = $process.StandardError.ReadToEnd()
+    $process.WaitForExit()
+
+    if ($process.ExitCode -ne 0) {
+        throw "git cat-file failed for $GitPath : $stderr"
     }
-    $actual = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+
+    return $memory.ToArray()
+}
+
+function Ensure-TrailingLf([byte[]]$Bytes) {
+    if ($Bytes.Length -gt 0 -and $Bytes[$Bytes.Length - 1] -eq 10) {
+        return $Bytes
+    }
+
+    $result = New-Object byte[] ($Bytes.Length + 1)
+    if ($Bytes.Length -gt 0) {
+        [Array]::Copy($Bytes, 0, $result, 0, $Bytes.Length)
+    }
+    $result[$result.Length - 1] = 10
+    return $result
+}
+
+function Join-ByteArrays([byte[]]$A, [byte[]]$B) {
+    $result = New-Object byte[] ($A.Length + $B.Length)
+    [Array]::Copy($A, 0, $result, 0, $A.Length)
+    [Array]::Copy($B, 0, $result, $A.Length, $B.Length)
+    return $result
+}
+
+function Get-BytesSha256([byte[]]$Bytes) {
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        return ([System.BitConverter]::ToString($sha.ComputeHash($Bytes))).Replace("-", "").ToLowerInvariant()
+    }
+    finally {
+        $sha.Dispose()
+    }
+}
+
+function Assert-BytesSha256([byte[]]$Bytes, [string]$Expected, [string]$Label) {
+    $actual = Get-BytesSha256 $Bytes
     if ($actual -ne $Expected.ToLowerInvariant()) {
-        throw "SHA-256 mismatch for $Path; Expected: $Expected; Actual: $actual"
+        throw "SHA-256 mismatch for $Label; Expected: $Expected; Actual: $actual"
     }
 }
 
@@ -27,27 +79,20 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     throw "git is required to reconstruct the EngineBuild source."
 }
 
-$Part0 = Join-Path $RepoRoot "patches\v0.7.45\creaturebridge.full-source.patch.part00"
-$Part1 = Join-Path $RepoRoot "patches\v0.7.45\creaturebridge.full-source.patch.part01"
+$part0 = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.45/creaturebridge.full-source.patch.part00")
+$part1 = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.45/creaturebridge.full-source.patch.part01")
 
-Assert-Sha256 $Part0 "746dc6847ea24b7b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7"
-Assert-Sha256 $Part1 "5b2fdd96166e1334007a852b3efe5524c60d3964929ffb9671cd85e9a5fbdaad"
+Assert-BytesSha256 $part0 "746dc6847ea24b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7" "v0.7.45 canonical part00"
+Assert-BytesSha256 $part1 "5b2fdd96166e1334007a852b3efe5524c60d3964929ffb9671cd85e9a5fbdaad" "v0.7.45 canonical part01"
+
+$fullPatchBytes = Join-ByteArrays $part0 $part1
+Assert-BytesSha256 $fullPatchBytes "254ba75936f7b170f03561e474c644aab43f084fb1ef78debfd774c5d71dd810" "v0.7.45 canonical full-source patch"
 
 $FullPatch = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0745-" + [Guid]::NewGuid().ToString("N") + ".patch")
-try {
-    $stream = New-Object System.IO.MemoryStream
-    try {
-        foreach ($part in @($Part0, $Part1)) {
-            $bytes = [System.IO.File]::ReadAllBytes($part)
-            $stream.Write($bytes, 0, $bytes.Length)
-        }
-        [System.IO.File]::WriteAllBytes($FullPatch, $stream.ToArray())
-    }
-    finally {
-        $stream.Dispose()
-    }
+$IncrementalPatch = $null
 
-    Assert-Sha256 $FullPatch "254ba75936f7b170f03561e474c644aab43f084fb1ef78debfd774c5d71dd810"
+try {
+    [System.IO.File]::WriteAllBytes($FullPatch, $fullPatchBytes)
 
     if (Test-Path -LiteralPath $OutputRoot) {
         Remove-Item -LiteralPath $OutputRoot -Recurse -Force
@@ -57,14 +102,26 @@ try {
     Push-Location $OutputRoot
     try {
         git init -q
-        git apply --check $FullPatch
-        git apply $FullPatch
+        git config core.autocrlf false
+        git config core.eol lf
+        git config core.safecrlf false
+
+        git apply --check --whitespace=nowarn $FullPatch
+        if ($LASTEXITCODE -ne 0) { throw "v0.7.45 git apply --check failed." }
+        git apply --whitespace=nowarn $FullPatch
+        if ($LASTEXITCODE -ne 0) { throw "v0.7.45 git apply failed." }
 
         if ($Checkpoint -eq "v0.7.46") {
-            $Incremental = Join-Path $RepoRoot "patches\v0.7.46\creaturebridge.incremental.patch"
-            Assert-Sha256 $Incremental "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244"
-            git apply --check $Incremental
-            git apply $Incremental
+            $incrementalBytes = Get-GitBlobBytes "patches/v0.7.46/creaturebridge.incremental.patch"
+            Assert-BytesSha256 $incrementalBytes "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244" "v0.7.46 incremental patch"
+
+            $IncrementalPatch = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0746-" + [Guid]::NewGuid().ToString("N") + ".patch")
+            [System.IO.File]::WriteAllBytes($IncrementalPatch, $incrementalBytes)
+
+            git apply --check --whitespace=nowarn $IncrementalPatch
+            if ($LASTEXITCODE -ne 0) { throw "v0.7.46 git apply --check failed." }
+            git apply --whitespace=nowarn $IncrementalPatch
+            if ($LASTEXITCODE -ne 0) { throw "v0.7.46 git apply failed." }
         }
     }
     finally {
@@ -76,12 +133,15 @@ try {
         Remove-Item -LiteralPath $gitDir -Recurse -Force
     }
 
-    Write-Host "[CTB] Reconstructed $Checkpoint EngineBuild source."
+    Write-Host "[PASS] Reconstructed $Checkpoint EngineBuild source from raw committed Git blobs."
     Write-Host "[CTB] Output: $OutputRoot"
-    Write-Host "[CTB] Next: run BUILD_ENGINE.bat and point it at the pinned CodeX source snapshot."
+    Write-Host "[CTB] Next: compare source manifest, run BUILD_ENGINE.bat, then Golden Deer preflight."
 }
 finally {
     if (Test-Path -LiteralPath $FullPatch) {
         Remove-Item -LiteralPath $FullPatch -Force
+    }
+    if ($IncrementalPatch -and (Test-Path -LiteralPath $IncrementalPatch)) {
+        Remove-Item -LiteralPath $IncrementalPatch -Force
     }
 }
