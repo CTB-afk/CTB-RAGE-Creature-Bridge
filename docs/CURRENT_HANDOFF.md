@@ -1505,3 +1505,23 @@ Do not build yet. Rerun `scripts/verify-v0750-delta.ps1` after pulling the hotfi
 No v0.7.50 scientific classification. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake BLOCKED.
 
 PowerShell operator convention: every owner command remains one physical line.
+
+## v0.7.50 hotfixed pre-build gate — VERIFIED
+
+Owner reran `scripts/verify-v0750-delta.ps1` after pulling hotfix head `087d5f9181e6d60916b98ecfa83637187b1ca3c8`.
+
+Result: **PASS**
+
+Canonical patch:
+`c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503`
+
+The gate verified the updated patch bytes, exact eight-path scope, historical protection through v0.7.49, v0.7.49/v0.7.50 reconstruction, unchanged `ReadyForRsc7Bake`, pair-context sample resolver, deferred point-cloud mapping, compact-bundle wiring, and the explicit `ushort -> uint` FormatHash lambda fix.
+
+Current stage:
+**GATE REVERIFIED / CLEARED FOR BUILD ATTEMPT 2 / GOLDEN DEER PENDING**.
+
+Do not run Golden Deer until build attempt 2 reports `BUILD SUCCESS.`
+
+No scientific result exists yet for v0.7.50. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+PowerShell operator convention remains: one physical line per owner command.
