@@ -1036,3 +1036,15 @@ Owner ran the committed `scripts/verify-v0747-delta.ps1` gate and it passed comp
 v0.7.47 is now **CLEARED FOR OWNER BUILD**.
 
 Do not classify the typed-expression experiment until the real CodeX build and Golden Deer preflight complete.
+
+### v0.7.47 owner build verified
+
+Owner pulled `c42ff796ed750a7512dfef6f91860e498d3b7655`, reconstructed v0.7.47 and completed the real CodeX build successfully.
+
+`BUILD SUCCESS.`
+
+EngineHost verified the `weight-preflight` command. AssetBrowser.cs was restored by the build wrapper. Warnings were non-blocking (NETSDK1138 and two CS8321 unused-local-function warnings).
+
+Current next action: run the Golden Deer v0.7.47 preflight and review the typed-expression report before assigning any scientific classification.
+
+`ReadyForRsc7Bake` remains NO. Mapping promotion remains disabled. Production bake remains blocked.
