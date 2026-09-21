@@ -6,7 +6,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.47/creaturebridge.incremental.patch",
   "patchSha256": "c3b266fd4def4216bbe50574753ed602c5f3fc6e4fffd3e2bfbfeb4a96641213",
-  "status": "BUILD_VERIFIED_AWAITING_GOLDEN_DEER",
+  "status": "GOLDEN_DEER_VERIFIED_CLASSIFICATION_C_TYPED_EXPRESSION_REMAP_REJECTED",
   "purpose": [
     "Parse RDR2 YED resources through CodeX Rsc8ExpressionDictionary instead of widening raw ushort scans.",
     "Evaluate high-bit flagged-track adjacency independently from Rsc8ExpressionOpBone TrackIndex/BoneId.",
@@ -43,7 +43,7 @@
   "readyForRsc7Bake": false,
   "productionRsc7Bake": "BLOCKED",
   "buildVerified": true,
-  "goldenDeerVerified": false,
+  "goldenDeerVerified": true,
   "preBuildGateVerified": true,
   "preBuildGateVerifiedDate": "2026-09-21",
   "preBuildGateResult": "PASS",
@@ -54,5 +54,34 @@
     "NETSDK1138: net7.0-windows is out of support.",
     "CS8321: ReadQuaternionObject declared but never used.",
     "CS8321: EscapeCSharp declared but never used."
-  ]
+  ],
+  "goldenDeerVerifiedDate": "2026-09-21",
+  "classification": "C",
+  "classificationScope": "Typed-expression remap hypothesis only",
+  "typedExpressionRemapHypothesis": "REJECTED",
+  "resultDocument": "docs/checkpoints/V0.7.47_BUILD_AND_TYPED_EXPRESSION_RESULT.md",
+  "result": {
+    "yedFilesLoaded": 797,
+    "yedParseErrors": 0,
+    "yedScanTruncated": false,
+    "flaggedForwardFull46Gate": false,
+    "flaggedForwardComparableAnchors": 40,
+    "flaggedForwardConflicts": 34,
+    "flaggedForwardAlternateRows": 1,
+    "opBoneFull46Gate": false,
+    "opBoneComparableAnchors": 44,
+    "opBoneIdentityOnlyAnchors": 44,
+    "opBoneConflicts": 0,
+    "opBoneAlternateRows": 0,
+    "crossPathComparableUniqueAlternates": 0,
+    "unresolvedAnimationBoneIds": 104
+  },
+  "artifactSha256": {
+    "researchBundle": "cb0454badb197872151405965de62a1c7e4d92e4f7b6606e243e1d03b645c557",
+    "typedExpressionReport": "2874204726f18ed2bcaac7fdeeacf9ed3aa06c0145ec89528a3a181e267230dd",
+    "weightPreflight": "4e038979210c499eb21dd0bc0ac3a2ece226ac87db33fc8e243ac07bd937a7b3",
+    "rdrFullSkeleton": "d8509cc3a735574c4f2ef8bf5e74ca3620100aade97cf79b6aa57089c1fcce9a",
+    "rsc7TrackMap": "997b23d04b4618c3e3f551f0e6b28fc5517cfee7b50764fde692150c36602ec6",
+    "rsc7BakeManifest": "2663992af30408edc1f91c620a386d17611bc79fac9ee7d579b1f984aa893121"
+  }
 }
