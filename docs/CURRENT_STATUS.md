@@ -1177,3 +1177,22 @@ See `docs/checkpoints/V0.7.46_BUILD_AND_NAMESPACE_RESULT.md`.
 - Production RSC7 bake: **BLOCKED**
 
 The v0.7.46 raw namespace census remains historical evidence and is not widened further. v0.7.47 must first pass the committed pre-build delta gate and real owner CodeX build; only then should the Golden Deer typed report be classified.
+
+## v0.7.47 pre-build gate — VERIFIED
+
+Owner executed the committed v0.7.47 delta gate.
+
+Result: **PASS**
+
+- canonical patch SHA verified;
+- exact eight-file EngineBuild delta verified;
+- v0.7.45 protected state unchanged;
+- v0.7.46 checkpoint state unchanged;
+- `ReadyForRsc7Bake` assignment unchanged;
+- typed YED parser + independent alias/OpBone paths present;
+- strict 46-anchor calibration gate present;
+- compact research bundle includes the typed-expression report.
+
+Current stage: **CLEARED FOR BUILD / GOLDEN DEER PENDING**.
+
+Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains blocked.
