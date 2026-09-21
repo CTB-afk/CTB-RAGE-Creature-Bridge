@@ -1660,3 +1660,30 @@ Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
 
 No PointCloud scientific classification yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
+## v0.7.51 Golden Deer — EXECUTED / IMPLEMENTATION-LIMITED
+
+Golden Deer v0.7.51 completed and emitted the PointCloud calibration report.
+
+Observed:
+- samples: 22
+- successful calibration rows: 7
+- distinct successful ClipSets: 5
+- ordered mapping wins controls: 7/7 successful
+- held-out similarity passes: 4/7
+- moving samples where animation beats bind: 4/7
+- aggregate direct calibration gate: **NO**
+
+Classification: **INCONCLUSIVE / IMPLEMENTATION-LIMITED, WITH STRONG POSITIVE DIRECT-TAG EVIDENCE**.
+
+The gate failure is not treated as a hypothesis rejection. Twelve exact sample-linked rows hit an overly narrow CachedQuaternion decoder that assumed the cached component was always omitted W. Pinned CodeX exposes `QuatIndex` and pinned Sollumz_RDR reconstructs the cached component at that index. v0.7.51 also evaluated global animation frame zero instead of preserving the exact clip's own `StartTime`.
+
+Three successful rows produced near-identity direct-tag PointCloud geometry fits (ordered NRMSE approximately 3.5e-5 to 2.1e-4).
+
+Point-flag census: 273 observed rows, all raw `Unknown_0Ch=0`; 14/14 native tags have stable observed raw flag sets. No semantics assigned.
+
+v0.7.51 is frozen as historical evidence.
+
+Next research checkpoint: **v0.7.52 Exact Clip-Time / CachedQuaternion Calibration Correction**.
+
+Safety unchanged: no alternate mapping promoted; 104 animation BoneIds remain unresolved; `ReadyForRsc7Bake=NO`; production RSC7 bake BLOCKED.
+
