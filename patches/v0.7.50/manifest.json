@@ -1,0 +1,50 @@
+{
+  "version": "v0.7.50-alpha",
+  "checkpoint": "PED-linked Pose Matcher Sample Clip Resolver",
+  "baseCheckpoint": "v0.7.49-alpha",
+  "preparedFromRepositoryHead": "c217f94fa40e0443d518a9bb211ab295eb87e7e1",
+  "sourcePatchCommit": "73a98e7f6ade37380f263885b812dafc47385a09",
+  "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+  "patch": "patches/v0.7.50/creaturebridge.incremental.patch",
+  "patchSha256": "20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2",
+  "status": "SOURCE_CHECKPOINT_COMMITTED_AWAITING_PRE_BUILD_GATE_OWNER_BUILD_AND_GOLDEN_DEER",
+  "purpose": [
+    "Resolve only exact PED-linked deer.ypmd ClipSet+Clip samples through CLIP_SETS metadata, dictionary identity, exact YCD, typed clip and animation.",
+    "Inspect BoneId namespaces of exact resolved sample animations before any point-cloud pose matching.",
+    "Preserve pair context because v0.7.49 proved bare Clip hashes are reused across ClipSets/species."
+  ],
+  "multiReferenceBasis": {
+    "codeX_RDR2": "Rsc8PoseMatcherSample has ClipSet+Clip+Offset; CLIP_SETS/YCD typed structures expose dictionary, clip and animation identities.",
+    "codeWalker_RSC7": "Pinned PoseMatcher sample ClipSet is documented as coming from clip_sets and Clip+Offset are sample identity fields; structural control only.",
+    "sollumz_RDR": "No independent Pose Matcher sample resolver or alternate BoneId remap exists in pinned implementation.",
+    "goldenDeerV0749": "Exact linked deer.ypmd has 22 unique ClipSet+Clip pairs; 14/14 tags are native Deer tags; bare Clip reuse makes pair context mandatory."
+  },
+  "expectedDelta": {
+    "files": 8,
+    "functional": [
+      "BUILD_ENGINE.bat",
+      "CTB-CreatureBridge.EngineHost/Program.cs",
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs"
+    ],
+    "packagingDocs": [
+      "CodeX.Games.CreatureBridge/README.md",
+      "HOTFIX_v0.7.49_TYPED_POSE_MATCHER_NAMESPACE.txt",
+      "HOTFIX_v0.7.50_POSE_MATCHER_SAMPLE_CLIP_RESOLVER.txt",
+      "README.txt",
+      "VERSION.txt"
+    ]
+  },
+  "expectedOutput": "<rdrfull-prefix>.rsc8-pose-matcher-sample-clip-resolver.json",
+  "exactLinkedPoseMatcher": "Deer",
+  "expectedLinkedSamples": 22,
+  "bareClipHashAuthoritative": false,
+  "pointCloudMapping": false,
+  "ordinalPairing": false,
+  "numericNearest": false,
+  "promotesMappings": false,
+  "readyForRsc7Bake": false,
+  "productionRsc7Bake": "BLOCKED",
+  "preBuildGateVerified": false,
+  "buildVerified": false,
+  "goldenDeerVerified": false
+}
