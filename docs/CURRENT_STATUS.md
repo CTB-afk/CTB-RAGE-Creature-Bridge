@@ -1485,7 +1485,7 @@ New output:
 `*.rsc8-pose-matcher-sample-clip-resolver.json`
 
 Patch SHA:
-`20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2`
+`c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503`
 
 Safety:
 - bare-Clip authority=false;
@@ -1512,3 +1512,20 @@ The gate verified the canonical patch SHA, exact eight-path delta, historical ch
 Current stage: **PRE-BUILD GATE VERIFIED / OWNER BUILD PENDING / GOLDEN DEER PENDING**.
 
 No v0.7.50 scientific classification yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+## v0.7.50 build attempt 1 — infrastructure compile failure
+
+Real owner build failed with six `CS0123` errors caused by `.Select(FormatHash)` on `ushort` sequences while the helper signature is `FormatHash(uint)`.
+
+This is **not** a scientific hypothesis result.
+
+Source hotfix committed:
+- six occurrences -> `.Select(x => FormatHash(x))`;
+- no resolver semantics changed;
+- canonical patch SHA is now `c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503`;
+- pre-build gate status reset to pending because patch bytes changed;
+- gate now detects the unsafe method-group form.
+
+Current stage: **SOURCE HOTFIX READY / PRE-BUILD GATE REVERIFY PENDING / BUILD RETEST PENDING / GOLDEN DEER PENDING**.
+
+No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
