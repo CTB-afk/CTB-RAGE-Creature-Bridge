@@ -1617,3 +1617,21 @@ Proposed first-order test:
 No source/build/gate action should be sent to the owner until the calibration implementation is reviewed.
 
 No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+## v0.7.51 source checkpoint — READY / PRE-BUILD GATE PENDING
+
+Canonical patch: `patches/v0.7.51/creaturebridge.incremental.patch`
+Patch SHA-256: `cc975f120917fa2029083b2bd78044a7c82e5acec8eae99cb760c6bfe5bee437`
+New report: `*.rsc8-pose-matcher-pointcloud-calibration.json`
+
+Implementation uses only exact typed v0.7.50 sample contexts, preserves original RSC8 feature order, reconstructs frame-zero poses for known native tags, performs pairwise calibration first, bind/fixed-order controls, held-out Horn similarity validation, and Point.Unknown_0Ch census.
+
+No alternate analysis/mapping, no 104x104 assignment, and no mapping promotion.
+
+Current stage: **SOURCE READY / PRE-BUILD GATE PENDING**.
+
+Next owner action only:
+`powershell -ExecutionPolicy Bypass -File .\scripts\verify-v0751-delta.ps1`
+
+Do not build until the gate passes. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+

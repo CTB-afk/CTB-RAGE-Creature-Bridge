@@ -1,0 +1,57 @@
+{
+  "version": "v0.7.51-alpha",
+  "checkpoint": "Calibrated Pose Matcher PointCloud Semantics",
+  "baseCheckpoint": "v0.7.50-alpha",
+  "preparedFromRepositoryHead": "6756a9005914443f56181fa516de8701dc139357",
+  "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+  "patch": "patches/v0.7.51/creaturebridge.incremental.patch",
+  "patchSha256": "cc975f120917fa2029083b2bd78044a7c82e5acec8eae99cb760c6bfe5bee437",
+  "status": "SOURCE_READY_PRE_BUILD",
+  "purpose": [
+    "Preserve the exact v0.7.50 PED-linked Pose Matcher sample-to-animation chain while retaining original RSC8 ordered feature arrays.",
+    "Calibrate PointCloud geometry against already-known native Deer feature tags at frame zero using rigid-invariant pairwise distances before any coordinate fit.",
+    "Compare bind pose and fixed ordering controls, then run deterministic held-out Horn similarity validation on direct native tags only.",
+    "Census RSC8 Point.Unknown_0Ch values without assigning semantics."
+  ],
+  "expectedDelta": {
+    "files": 8,
+    "functional": [
+      "BUILD_ENGINE.bat",
+      "CTB-CreatureBridge.EngineHost/Program.cs",
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs"
+    ],
+    "packagingDocs": [
+      "CodeX.Games.CreatureBridge/README.md",
+      "HOTFIX_v0.7.50_POSE_MATCHER_SAMPLE_CLIP_RESOLVER.txt",
+      "HOTFIX_v0.7.51_POSE_MATCHER_POINTCLOUD_CALIBRATION.txt",
+      "README.txt",
+      "VERSION.txt"
+    ]
+  },
+  "expectedOutput": "<rdrfull-prefix>.rsc8-pose-matcher-pointcloud-calibration.json",
+  "calibrationScope": {
+    "exactV0750SamplesOnly": true,
+    "orderedArraysPreserved": true,
+    "offsetPolicy": "zero-only",
+    "directNativeTagsOnly": true,
+    "pairwiseFirst": true,
+    "bindControl": true,
+    "fixedOrderingControls": true,
+    "heldOutSimilarityValidation": true,
+    "pointFlagCensus": true
+  },
+  "scientificRestrictions": {
+    "alternateAnalysis": false,
+    "alternateMapping": false,
+    "arbitraryPermutationSearch": false,
+    "hungarianAssignment": false,
+    "numericNearest": false,
+    "thresholdTuningOnAlternates": false
+  },
+  "promotesMappings": false,
+  "readyForRsc7Bake": false,
+  "productionRsc7Bake": "BLOCKED",
+  "buildVerified": false,
+  "goldenDeerVerified": false,
+  "nextGate": "scripts/verify-v0751-delta.ps1"
+}
