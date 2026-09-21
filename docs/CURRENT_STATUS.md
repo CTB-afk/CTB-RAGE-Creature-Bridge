@@ -1822,3 +1822,18 @@ Meaning: exact clip-time PointCloud order/geometry semantics are supported on kn
 
 This does **not** map alternate animation BoneIds. The 104 alternates remain unresolved. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
+## v0.7.53 source checkpoint — READY / PRE-BUILD GATE PENDING
+
+v0.7.52 proved exact clip-time direct-tag PointCloud semantics. Existing temporal reports cover canonical gait, not per-track motion in the 19 exact Pose Matcher animations.
+
+v0.7.53 adds **Exact Sample Alternate Motion Census**:
+- 9 deterministic equally-spaced samples across exact StartTime..EndTime;
+- Type0/Track0 position and Type1/Track1 rotation motion;
+- v0.7.52 sequence/CachedQuaternion semantics;
+- direct tags as controls;
+- per-alternate raw maxima and recurrence across ClipSets.
+
+No alternate-to-native assignment is performed. Current stage: **SOURCE READY / PRE-BUILD GATE PENDING**.
+
+No v0.7.53 build or Golden Deer result exists yet. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+

@@ -1,0 +1,307 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.52
++title CTB Creature Bridge - CodeX Engine Builder v0.7.53
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.52
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.53
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -480,6 +480,7 @@
+             ".rsc8-typed-pose-matcher-namespace.json",
+             ".rsc8-pose-matcher-sample-clip-resolver.json",
+             ".rsc8-pose-matcher-cliptime-calibration.json",
++            ".rsc8-pose-matcher-alternate-motion-census.json",
+             ".rsc7-bake-manifest.json",
+         };
+ 
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -12837,6 +12837,8 @@
+                 var resultRows = new List<object>();
+                 var calibrationRows = new List<object>();
+                 var calibrationMetrics = new List<(bool Success, uint ClipSet, bool OrderWins, bool SimilarityGood, bool Moving, bool AnimatedBeatsBind, double OrderedNrmse, double BindNrmse, double HoldoutNrmse)>();
++                var alternateMotionRows = new List<object>();
++                var alternateMotionObservations = new List<PoseMatcherAlternateMotionObservation>();
+                 var pointFlagHistogram = new Dictionary<uint, int>();
+                 var tagFlags = new Dictionary<uint, HashSet<uint>>();
+ 
+@@ -13114,6 +13116,10 @@
+                         var calibrationRow = BuildRsc8PoseMatcherPointCloudCalibrationSample(sample.Item, sample.Sample, animationContexts, seedSourceSkeleton, clipMatches.Count, out var calibrationMetric);
+                         calibrationRows.Add(calibrationRow);
+                         calibrationMetrics.Add(calibrationMetric);
++                        var motionRow = BuildRsc8PoseMatcherAlternateMotionCensusSample(sample.Sample, animationContexts, directSet, alternateSet, clipMatches.Count, out var motionObservations);
++                        alternateMotionRows.Add(motionRow);
++                        if (motionObservations != null) alternateMotionObservations.AddRange(motionObservations);
++
+                         var featureRows = sample.Item.Weights.Items ?? Array.Empty<Rsc8PoseMatcherWeightSet>();
+                         var pointRows = sample.Sample.PointCloud.Item?.Points.Items ?? Array.Empty<Rsc8PoseMatcherPoint>();
+                         var count = Math.Min(featureRows.Length, pointRows.Length);
+@@ -13260,6 +13266,51 @@
+                     log?.Invoke($"[RDR-ANIM] POSE MATCHER CLIP-TIME CALIBRATION REPORT: {calibrationPath}");
+                 }
++
++                if (seedSourceSkeleton != null)
++                {
++                    const string resolverSuffix = ".rsc8-pose-matcher-sample-clip-resolver.json";
++                    var motionPath = resolverPath.EndsWith(resolverSuffix, StringComparison.OrdinalIgnoreCase)
++                        ? resolverPath.Substring(0, resolverPath.Length - resolverSuffix.Length) + ".rsc8-pose-matcher-alternate-motion-census.json"
++                        : resolverPath + ".rsc8-pose-matcher-alternate-motion-census.json";
++                    var directObs = alternateMotionObservations.Where(x => x.IsDirect).ToList();
++                    var alternateObs = alternateMotionObservations.Where(x => x.IsAlternate).ToList();
++                    var directObservedIds = directObs.Select(x => x.BoneId).Distinct().ToHashSet();
++                    var alternateObservedIds = alternateObs.Select(x => x.BoneId).Distinct().ToHashSet();
++                    var directMovingIds = directObs.Where(x => x.PositionMoving || x.RotationMoving).Select(x => x.BoneId).Distinct().ToHashSet();
++                    var alternateMovingIds = alternateObs.Where(x => x.PositionMoving || x.RotationMoving).Select(x => x.BoneId).Distinct().ToHashSet();
++                    var alternateMultiClipMovingIds = alternateObs
++                        .Where(x => x.PositionMoving || x.RotationMoving)
++                        .GroupBy(x => x.BoneId)
++                        .Where(g => g.Select(x => x.ClipSet).Distinct().Count() >= 2)
++                        .Select(g => g.Key)
++                        .ToHashSet();
++                    var motionProbe = new
++                    {
++                        SchemaVersion = 1,
++                        Probe = "v0.7.53-exact-pose-matcher-alternate-motion-census",
++                        Safety = new { EvidenceOnly = true, AlternateAnalysisAllowed = true, AlternateMappingAllowed = false, MappingPromotionAllowed = false, HungarianAssignmentAllowed = false, ArbitraryPermutationSearchAllowed = false, NumericNearestAllowed = false, ScoreDrivenFrameSelectionAllowed = false, ReadyForRsc7BakeChanged = false, ProductionRsc7Bake = "BLOCKED" },
++                        Basis = new { V0752DirectCalibration = "PASS", V0750ExactSampleResolver = resolverPath, SamplePolicy = "9 deterministic equally-spaced times across each exact clip StartTime..EndTime interval; no score-driven frame selection", PositionMotionEpsilon = 0.00001, RotationMotionEpsilonRad = 0.00001, Decoder = "v0.7.52 CodeX QuatIndex + CachedQuaternion1/2 channel-shape decoder semantics" },
++                        Summary = new { Samples = alternateMotionRows.Count, Observations = alternateMotionObservations.Count, DirectIdsObserved = directObservedIds.Count, DirectIdsWithMotion = directMovingIds.Count, AlternateNamespaceIds = alternateSet.Count, AlternateIdsObserved = alternateObservedIds.Count, AlternateIdsWithMotion = alternateMovingIds.Count, AlternateIdsWithMotionAcrossAtLeastTwoClipSets = alternateMultiClipMovingIds.Count },
++                        AlternateIdsWithMotion = alternateMovingIds.OrderBy(x => x).Select(x => $"0x{x:X4}").ToList(),
++                        AlternateIdsWithMotionAcrossAtLeastTwoClipSets = alternateMultiClipMovingIds.OrderBy(x => x).Select(x => $"0x{x:X4}").ToList(),
++                        PerAlternateId = alternateObs.GroupBy(x => x.BoneId).OrderBy(g => g.Key).Select(g => new { BoneId = $"0x{g.Key:X4}", Observations = g.Count(), DistinctClipSets = g.Select(x => x.ClipSet).Distinct().Count(), PositionTrackContexts = g.Count(x => x.PositionPresent), RotationTrackContexts = g.Count(x => x.RotationPresent), PositionMovingContexts = g.Count(x => x.PositionMoving), RotationMovingContexts = g.Count(x => x.RotationMoving), MaxPositionPairDistance = g.Max(x => x.MaxPositionPairDistance), MaxRotationPairAngleRad = g.Max(x => x.MaxRotationPairAngleRad) }).ToList(),
++                        SamplesData = alternateMotionRows,
++                        Rules = new[] { "Census only: no alternate BoneId is assigned to a seed bone.", "Only exact typed Pose Matcher clip contexts are inspected.", "PoseMatcher Offset must be zero; non-zero offsets remain deferred.", "Time samples are fixed before observing motion metrics.", "Direct native tags are controls only.", "No nearest-neighbour, ordinal/index pairing, Hungarian assignment, permutation search, or mapping promotion is performed.", "ReadyForRsc7Bake remains NO regardless of motion census results." },
++                    };
++                    File.WriteAllText(motionPath, JsonSerializer.Serialize(motionProbe, new JsonSerializerOptions { WriteIndented = true }));
++                    log?.Invoke($"[RDR-ANIM] Pose Matcher alternate motion census: samples={alternateMotionRows.Count:N0}, observations={alternateMotionObservations.Count:N0}, directMoving={directMovingIds.Count:N0}/{directObservedIds.Count:N0}, alternateObserved={alternateObservedIds.Count:N0}/{alternateSet.Count:N0}, alternateMoving={alternateMovingIds.Count:N0}, multiClipMoving={alternateMultiClipMovingIds.Count:N0}");
++                    log?.Invoke($"[RDR-ANIM] POSE MATCHER ALTERNATE MOTION CENSUS REPORT: {motionPath}");
++                }
+ 
+                 log?.Invoke(
+                     $"[RDR-ANIM] Pose Matcher sample clip resolver: samples={sampleRows.Count:N0}, " +
+@@ -13272,6 +13323,255 @@
+         }
+ 
++
++        private sealed class PoseMatcherAlternateMotionObservation
++        {
++            public ushort BoneId { get; set; }
++            public uint ClipSet { get; set; }
++            public uint Clip { get; set; }
++            public string Animation { get; set; }
++            public bool IsDirect { get; set; }
++            public bool IsAlternate { get; set; }
++            public bool PositionPresent { get; set; }
++            public bool RotationPresent { get; set; }
++            public bool PositionMoving { get; set; }
++            public bool RotationMoving { get; set; }
++            public double MaxPositionPairDistance { get; set; }
++            public double MaxRotationPairAngleRad { get; set; }
++        }
++
++        private static object BuildRsc8PoseMatcherAlternateMotionCensusSample(
++            Rsc8PoseMatcherSample sample,
++            IReadOnlyList<(Rsc8Anim Anim, string Source, float StartTime, float EndTime, float Speed, string ClipType, int PartIndex, int PartCount)> animationContexts,
++            HashSet<ushort> directSet,
++            HashSet<ushort> alternateSet,
++            int exactTypedClipMatches,
++            out List<PoseMatcherAlternateMotionObservation> observations)
++        {
++            observations = new List<PoseMatcherAlternateMotionObservation>();
++            var errors = new List<string>();
++            if (sample == null) return new { Success = false, Errors = new[] { "Missing typed Pose Matcher sample." } };
++            if (exactTypedClipMatches != 1) errors.Add($"Expected exactly one exact typed clip match, got {exactTypedClipMatches}.");
++            if (Math.Abs(sample.Offset) > 0.000001f) errors.Add($"Non-zero Pose Matcher Offset={sample.Offset:R} is deferred.");
++            if (errors.Count > 0) return new { Success = false, ClipSet = FormatHash(sample.ClipSet.Hash), Clip = FormatHash(sample.Clip.Hash), Errors = errors };
++
++            const int sampleCount = 9;
++            const double positionMotionEpsilon = 0.00001;
++            const double rotationMotionEpsilon = 0.00001;
++            var contextRows = new List<object>();
++            var contexts = (animationContexts ?? Array.Empty<(Rsc8Anim Anim, string Source, float StartTime, float EndTime, float Speed, string ClipType, int PartIndex, int PartCount)>())
++                .Where(x => x.Anim != null && x.PartIndex == 0)
++                .GroupBy(x => $"{x.Anim.Name}|{x.Anim.Signature:X8}|{x.StartTime:R}|{x.EndTime:R}", StringComparer.OrdinalIgnoreCase)
++                .Select(g => g.First())
++                .ToList();
++
++            foreach (var context in contexts)
++            {
++                var anim = context.Anim;
++                var contextErrors = new List<string>();
++                var contextObservations = new List<PoseMatcherAlternateMotionObservation>();
++                try
++                {
++                    if (anim.BoneIds.Items == null || anim.FrameCount <= 0 || anim.Duration <= 0) throw new InvalidDataException("Animation timeline or BoneIds are missing.");
++                    var start = Math.Max(0.0f, Math.Min(context.StartTime, anim.Duration));
++                    var end = Math.Max(start, Math.Min(context.EndTime, anim.Duration));
++                    var times = Enumerable.Range(0, sampleCount).Select(i => start + (end - start) * (i / (float)(sampleCount - 1))).ToArray();
++
++                    bool TryGetTrack(int trackIndex, int globalFrame, out Rsc8AnimTrack track, out int localFrame)
++                    {
++                        track = null; localFrame = -1;
++                        var sequences = anim.Sequences.Items;
++                        if (sequences == null || sequences.Length == 0 || trackIndex < 0) return false;
++                        var sequenceSize = Math.Max(1, (int)anim.SequenceSize);
++                        var sequenceIndex = Math.Max(0, globalFrame) / sequenceSize;
++                        if (sequenceIndex >= sequences.Length) sequenceIndex = sequences.Length - 1;
++                        var seq = sequences[sequenceIndex];
++                        if (seq?.Tracks == null || trackIndex >= seq.Tracks.Length) return false;
++                        track = seq.Tracks[trackIndex]; if (track == null) return false;
++                        localFrame = Math.Max(0, globalFrame - sequenceIndex * sequenceSize);
++                        var sequenceFrameCount = Math.Max(1, (int)seq.FrameCount);
++                        if (localFrame >= sequenceFrameCount) localFrame = sequenceFrameCount - 1;
++                        return true;
++                    }
++
++                    Vector4? EvalVectorFrame(int trackIndex, int globalFrame)
++                    {
++                        if (!TryGetTrack(trackIndex, globalFrame, out var track, out var localFrame)) return null;
++                        var value = track.EvaluateVector(localFrame); return IsFinite(value) ? value : null;
++                    }
++
++                    bool IsScalarQuaternionChannel(Rsc8AnimChannel channel)
++                        => channel != null && (channel.Type == Rsc8AnimChannelType.StaticFloat || channel.Type == Rsc8AnimChannelType.RawFloat || channel.Type == Rsc8AnimChannelType.QuantizeFloat || channel.Type == Rsc8AnimChannelType.IndirectQuantizeFloat || channel.Type == Rsc8AnimChannelType.LinearFloat || channel.Type == Rsc8AnimChannelType.IncrementalFloat);
++
++                    Quaternion EvalRotationFrame(int trackIndex, int globalFrame)
++                    {
++                        if (!TryGetTrack(trackIndex, globalFrame, out var track, out var localFrame)) throw new InvalidDataException($"Rotation track {trackIndex} unavailable at frame {globalFrame}.");
++                        var channels = track.Channels?.Where(x => x != null).ToList() ?? new List<Rsc8AnimChannel>();
++                        var cached = channels.OfType<Rsc8AnimChannelCachedQuaternion>().ToList();
++                        Quaternion q;
++                        if (cached.Count == 0)
++                        {
++                            var raw = track.EvaluateVector(localFrame); if (!IsFinite(raw)) throw new InvalidDataException("Non-finite quaternion payload.");
++                            q = new Quaternion(raw.X, raw.Y, raw.Z, raw.W);
++                        }
++                        else
++                        {
++                            if (cached.Count != 1) throw new InvalidDataException($"Expected one CachedQuaternion marker, got {cached.Count}.");
++                            var marker = cached[0]; if (marker.QuatIndex < 0 || marker.QuatIndex > 3) throw new InvalidDataException($"Invalid QuatIndex={marker.QuatIndex}.");
++                            var scalarChannels = channels.Where(x => !ReferenceEquals(x, marker)).ToList();
++                            if (scalarChannels.Any(x => !IsScalarQuaternionChannel(x))) throw new InvalidDataException("Unsupported CachedQuaternion non-scalar channel layout.");
++                            var values = scalarChannels.Select(x => (double)x.EvaluateFloat(localFrame)).ToList();
++                            if (values.Any(x => !CalibrationFinite(x))) throw new InvalidDataException("Non-finite CachedQuaternion scalar payload.");
++                            if (track.ChannelCount <= 4)
++                            {
++                                if (values.Count != 3) throw new InvalidDataException($"Expected 3 stored cached components, got {values.Count}.");
++                                var normSq = values.Sum(x => x * x); if (normSq > 1.001) throw new InvalidDataException($"Cached stored norm^2={normSq:R} exceeds tolerance.");
++                                if (normSq > 1.0) { var inv = 1.0 / Math.Sqrt(normSq); for (var i = 0; i < values.Count; i++) values[i] *= inv; normSq = 1.0; }
++                                values.Insert(marker.QuatIndex, Math.Sqrt(Math.Max(0.0, 1.0 - normSq)));
++                                q = marker.Type == Rsc8AnimChannelType.CachedQuaternion2
++                                    ? new Quaternion((float)values[1], (float)values[2], (float)values[3], (float)values[0])
++                                    : new Quaternion((float)values[0], (float)values[1], (float)values[2], (float)values[3]);
++                            }
++                            else
++                            {
++                                if (values.Count < 4) throw new InvalidDataException($"Expected >=4 extended cached components, got {values.Count}.");
++                                q = new Quaternion((float)values[0], (float)values[1], (float)values[2], (float)values[3]);
++                            }
++                        }
++                        var norm = q.Length(); if (!CalibrationFinite(norm) || norm <= 1e-9) throw new InvalidDataException("Invalid quaternion norm.");
++                        return Quaternion.Normalize(q);
++                    }
++
++                    Vector3? EvalPosition(int trackIndex, float time)
++                    {
++                        var fp = anim.GetFramePosition(time); var f0 = Math.Max(0, Math.Min(anim.FrameCount - 1, fp.Frame0)); var f1 = fp.Frame1;
++                        if (f1 >= anim.FrameCount) f1 = anim.Looping ? 0 : anim.FrameCount - 1; f1 = Math.Max(0, Math.Min(anim.FrameCount - 1, f1));
++                        var a = Math.Max(0.0f, Math.Min(1.0f, fp.Alpha1)); var v0 = EvalVectorFrame(trackIndex, f0); if (!v0.HasValue) return null;
++                        var p0 = new Vector3(v0.Value.X, v0.Value.Y, v0.Value.Z); if (f0 == f1 || a <= 1e-8f) return p0;
++                        var v1 = EvalVectorFrame(trackIndex, f1); if (!v1.HasValue) return null; return Vector3.Lerp(p0, new Vector3(v1.Value.X, v1.Value.Y, v1.Value.Z), a);
++                    }
++
++                    Quaternion EvalRotation(int trackIndex, float time)
++                    {
++                        var fp = anim.GetFramePosition(time); var f0 = Math.Max(0, Math.Min(anim.FrameCount - 1, fp.Frame0)); var f1 = fp.Frame1;
++                        if (f1 >= anim.FrameCount) f1 = anim.Looping ? 0 : anim.FrameCount - 1; f1 = Math.Max(0, Math.Min(anim.FrameCount - 1, f1)); var a = Math.Max(0.0f, Math.Min(1.0f, fp.Alpha1));
++                        var q0 = EvalRotationFrame(trackIndex, f0); if (f0 == f1 || a <= 1e-8f) return q0; var q1 = EvalRotationFrame(trackIndex, f1);
++                        if (Quaternion.Dot(q0, q1) < 0) q1 = new Quaternion(-q1.X, -q1.Y, -q1.Z, -q1.W); return Quaternion.Normalize(Quaternion.Slerp(q0, q1, a));
++                    }
++
++                    var ids = anim.BoneIds.Items;
++                    var grouped = ids.Select((id, index) => (id, index)).Where(x => x.id.BoneId != 0 && (directSet.Contains(x.id.BoneId) || alternateSet.Contains(x.id.BoneId))).GroupBy(x => x.id.BoneId);
++                    foreach (var group in grouped)
++                    {
++                        var boneId = group.Key; var pt = group.FirstOrDefault(x => x.id.TypeId == 0 && x.id.TrackId == 0).index; var rt = group.FirstOrDefault(x => x.id.TypeId == 1 && x.id.TrackId == 1).index;
++                        var positionPresent = group.Any(x => x.id.TypeId == 0 && x.id.TrackId == 0); var rotationPresent = group.Any(x => x.id.TypeId == 1 && x.id.TrackId == 1);
++                        var positions = new List<Vector3>(); var rotations = new List<Quaternion>();
++                        if (positionPresent) foreach (var t in times) { var p = EvalPosition(pt, t); if (p.HasValue) positions.Add(p.Value); }
++                        if (rotationPresent) foreach (var t in times) rotations.Add(EvalRotation(rt, t));
++                        double maxPos = 0, maxRot = 0;
++                        for (var i = 0; i < positions.Count; i++) for (var j = i + 1; j < positions.Count; j++) maxPos = Math.Max(maxPos, Vector3.Distance(positions[i], positions[j]));
++                        for (var i = 0; i < rotations.Count; i++) for (var j = i + 1; j < rotations.Count; j++) { var dot = Math.Min(1.0, Math.Abs((double)Quaternion.Dot(rotations[i], rotations[j]))); maxRot = Math.Max(maxRot, 2.0 * Math.Acos(dot)); }
++                        var obs = new PoseMatcherAlternateMotionObservation { BoneId = boneId, ClipSet = sample.ClipSet.Hash, Clip = sample.Clip.Hash, Animation = anim.Name, IsDirect = directSet.Contains(boneId), IsAlternate = alternateSet.Contains(boneId), PositionPresent = positionPresent, RotationPresent = rotationPresent, PositionMoving = maxPos > positionMotionEpsilon, RotationMoving = maxRot > rotationMotionEpsilon, MaxPositionPairDistance = maxPos, MaxRotationPairAngleRad = maxRot };
++                        observations.Add(obs); contextObservations.Add(obs);
++                    }
++                }
++                catch (Exception ex) { contextErrors.Add($"{ex.GetType().Name}: {ex.Message}"); }
++
++                contextRows.Add(new { Animation = anim.Name, Signature = $"0x{anim.Signature:X8}", context.Source, context.StartTime, context.EndTime, context.Speed, context.ClipType, context.PartIndex, context.PartCount, SampleCount = sampleCount, Observations = contextObservations.Count, DirectObservations = contextObservations.Count(x => x.IsDirect), AlternateObservations = contextObservations.Count(x => x.IsAlternate), AlternateIdsWithMotion = contextObservations.Where(x => x.IsAlternate && (x.PositionMoving || x.RotationMoving)).Select(x => $"0x{x.BoneId:X4}").Distinct().OrderBy(x => x).ToList(), Errors = contextErrors });
++            }
++
++            return new { Success = contexts.Count > 0 && errors.Count == 0, ClipSet = FormatHash(sample.ClipSet.Hash), Clip = FormatHash(sample.Clip.Hash), sample.Offset, Contexts = contextRows, ObservationCount = observations.Count, AlternateObservationCount = observations.Count(x => x.IsAlternate), AlternateIdsWithMotion = observations.Where(x => x.IsAlternate && (x.PositionMoving || x.RotationMoving)).Select(x => $"0x{x.BoneId:X4}").Distinct().OrderBy(x => x).ToList(), Errors = errors };
++        }
++
+ 
+         private static object BuildRsc8PoseMatcherPointCloudCalibrationSample(
+             Rsc8PoseMatcherItem item,
+diff --git a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+--- a/CodeX.Games.CreatureBridge/README.md
++++ b/CodeX.Games.CreatureBridge/README.md
+@@ -1,3 +1,7 @@
++# CTB Creature Bridge - v0.7.53 research checkpoint
++
++v0.7.53 adds an evidence-only exact Pose Matcher alternate-motion census on top of the verified v0.7.52 direct-tag calibration. It samples nine deterministic times across each exact clip interval and measures local position/quaternion motion for direct and alternate animation BoneIds. It never assigns an alternate ID to a skeleton bone and never changes ReadyForRsc7Bake.
++
+ # CTB Creature Bridge - v0.7.52 research checkpoint
+ 
+ v0.7.52 corrects the v0.7.51 direct-tag PointCloud calibration without changing its frozen thresholds. Exact typed clip StartTime is preserved with each animation context and converted through CodeX Animation.GetFramePosition; non-zero PoseMatcher offsets remain deferred. CachedQuaternion reconstruction now honors CodeX QuatIndex and the distinct CachedQuaternion1/2 channel layouts, with pinned Sollumz_RDR as an independent semantics control. No frame search, alternate BoneId assignment, mapping promotion, or ReadyForRsc7Bake change is allowed.
+diff --git a/HOTFIX_v0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_CENSUS.txt b/HOTFIX_v0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_CENSUS.txt
+new file mode 100644
+--- /dev/null
++++ b/HOTFIX_v0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_CENSUS.txt
+@@ -0,0 +1,18 @@
++v0.7.53 — Exact Sample Alternate Motion Census
++
++Purpose:
++- determine whether the 104 unresolved alternate animation BoneIds become dynamically observable in the exact Pose Matcher interaction clips;
++- use v0.7.52 exact clip timing and CachedQuaternion semantics;
++- retain direct native tags only as motion controls.
++
++Policy:
++- nine deterministic equally-spaced times across StartTime..EndTime;
++- local Type0/Track0 position and Type1/Track1 rotation motion only;
++- raw motion metrics and cross-ClipSet recurrence census;
++- no alternate-to-native assignment;
++- no nearest-neighbour, ordinal/index pairing, Hungarian assignment, permutation search, or score-driven frame selection;
++- no mapping promotion;
++- ReadyForRsc7Bake remains NO;
++- production RSC7 bake remains BLOCKED.
++
++Output: *.rsc8-pose-matcher-alternate-motion-census.json
+diff --git a/README.txt b/README.txt
+--- a/README.txt
++++ b/README.txt
+@@ -1,3 +1,7 @@
++v0.7.53-alpha adds an exact Pose Matcher alternate-motion census after the verified v0.7.52 direct-tag PointCloud calibration. It measures deterministic clip-interval motion only and does not map alternate BoneIds or authorize RSC7 bake.
++
++
+ v0.7.52-alpha corrects the direct-tag PointCloud calibration by honoring exact clip StartTime and CodeX CachedQuaternion QuatIndex/channel layout. The v0.7.51 thresholds remain frozen; no frame search, alternate mapping, or ReadyForRsc7Bake change is allowed.
+ 
+ 
+diff --git a/VERSION.txt b/VERSION.txt
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1 +1 @@
+-v0.7.52-alpha
++v0.7.53-alpha
