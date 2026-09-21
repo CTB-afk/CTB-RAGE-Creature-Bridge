@@ -1426,3 +1426,21 @@ Confirmed:
 Stage: **BUILD PENDING / GOLDEN DEER PENDING**.
 
 No scientific Pose Matcher result exists yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+## v0.7.49 real owner build — VERIFIED
+
+Owner build on pulled head `6d493995021b205446b538d79f2069f14a2429fd`: **PASS**.
+
+- CodeX.Core: succeeded
+- CodeX.Games.RDR2: succeeded
+- CodeX.Games.GTA5: succeeded
+- CodeX.Games.CreatureBridge: succeeded
+- CTB-CreatureBridge.EngineHost win-x64: succeeded
+- `weight-preflight`: verified present
+- build time: 11.0 s
+- warnings: 5, non-blocking
+- AssetBrowser customization restored
+
+Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
+
+The Pose Matcher hypothesis is still unclassified until the real Golden Deer artifact is reviewed. No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
