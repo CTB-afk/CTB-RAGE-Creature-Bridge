@@ -1287,7 +1287,7 @@ Canonical patch:
 `patches/v0.7.49/creaturebridge.incremental.patch`
 
 SHA-256:
-`1f2c15bf8854bde0600a215b583294c46518b1e65a931b9da30703475e8f6a60`
+`703961d9b32023468eb2d7976c1f8dcacf4da6ee7cbc21348a1abbb407dcc0e9`
 
 Approved EngineBuild delta: exactly 8 paths / 3 functional files.
 
