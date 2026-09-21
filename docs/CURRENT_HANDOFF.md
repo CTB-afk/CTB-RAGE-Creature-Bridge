@@ -1855,4 +1855,7 @@ v0.7.53 adds **Exact Sample Alternate Motion Census**:
 No alternate-to-native assignment is performed. Current stage: **SOURCE READY / PRE-BUILD GATE PENDING**.
 
 No v0.7.53 build or Golden Deer result exists yet. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+### v0.7.53 patch-integrity correction
+
+The first owner pre-build gate correctly rejected the initial v0.7.53 incremental patch as syntactically corrupt before any build occurred. The cause was incorrect unified-diff hunk line counts only; the intended EngineBuild code content was unchanged. The canonical v0.7.53 patch headers were corrected and its SHA-256 was re-pinned to `55412ef7f1c566011e12cc1fc758b718115873797bcf78582af4686f6087ceb2`. v0.7.53 remains **SOURCE READY / PRE-BUILD GATE PENDING** until the owner reruns the gate.
 
