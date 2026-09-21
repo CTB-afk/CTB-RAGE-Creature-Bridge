@@ -1318,3 +1318,30 @@ Result: **BUILD SUCCESS**
 Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
 
 No scientific result has been assigned to the typed frame-filter hypothesis yet. Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+## v0.7.48 Golden Deer typed frame-filter result — VERIFIED / C
+
+Golden Deer v0.7.48 completed successfully.
+
+Typed frame-filter scan:
+- files: 20/20 loaded
+- parse errors: 0
+- filters: 360
+- entries: 22,377
+- target-namespace entries: 7,610
+- non-empty labels: 4
+- exact seed-name labels: 0
+
+Calibration:
+- all-tracks exact-label path: 0/46 comparable anchors, Full46 FAIL, 0/104 alternate rows
+- Track==1 control: 0/46 comparable anchors, Full46 FAIL, 0/104 alternate rows
+
+Classification: **C — exact-label typed YFD frame-filter bridge rejected**.
+
+The deer mammal frame filters contain all 46 shared direct IDs but no alternate animation IDs, so they do not expose the missing 104-ID bridge tested here.
+
+Track map remains non-authoritative with 104 unresolved non-zero BoneIds. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+Next research action: run the generated Story Mode `PED.GET_PED_BONE_INDEX` runtime probe and require 46/46 anchor exact calibration before evaluating alternates.
+
+See `docs/checkpoints/V0.7.48_BUILD_AND_FRAME_FILTER_RESULT.md`.
