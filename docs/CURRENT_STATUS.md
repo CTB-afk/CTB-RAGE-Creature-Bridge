@@ -1539,3 +1539,20 @@ The post-hotfix gate confirms the compile-regression guard and all prior scienti
 Current stage: **PRE-BUILD GATE REVERIFIED / BUILD ATTEMPT 2 PENDING / GOLDEN DEER PENDING**.
 
 No v0.7.50 scientific classification yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+## v0.7.50 build attempt 2 — VERIFIED
+
+The hotfixed v0.7.50 owner build completed successfully on repository head `10d4d3f79a0e1f78ef523fd70797e386a0428bd2`.
+
+- build: PASS
+- errors: 0
+- warnings: 5, non-blocking
+- `weight-preflight`: verified
+- EngineHost: generated
+- build duration: 6.3 seconds
+
+The earlier CS0123 compile failure is closed as infrastructure-only.
+
+Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
+
+No scientific result yet for the exact Pose Matcher sample clip resolver. No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
