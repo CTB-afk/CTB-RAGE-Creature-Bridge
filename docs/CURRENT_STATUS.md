@@ -1196,3 +1196,26 @@ Result: **PASS**
 Current stage: **CLEARED FOR BUILD / GOLDEN DEER PENDING**.
 
 Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains blocked.
+
+## v0.7.47 real owner build — VERIFIED
+
+Owner pulled repository head `c42ff796ed750a7512dfef6f91860e498d3b7655`, reconstructed v0.7.47 and ran `BUILD_ENGINE.bat`.
+
+Result: **BUILD SUCCESS**
+
+Verified:
+
+- CodeX.Core built
+- CodeX.Games.GTA5 built
+- CodeX.Games.RDR2 built
+- CodeX.Games.CreatureBridge built
+- EngineHost win-x64 published
+- `weight-preflight` command present
+- temporary AssetBrowser customization restored after build
+
+Warnings are non-blocking:
+NETSDK1138 for net7.0-windows EOL and CS8321 for two unused local helper functions.
+
+Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
+
+No scientific result is assigned yet. Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains blocked.
