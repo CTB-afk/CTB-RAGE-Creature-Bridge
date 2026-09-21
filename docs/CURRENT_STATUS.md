@@ -1444,3 +1444,25 @@ Owner build on pulled head `6d493995021b205446b538d79f2069f14a2429fd`: **PASS**.
 Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
 
 The Pose Matcher hypothesis is still unclassified until the real Golden Deer artifact is reviewed. No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+## v0.7.49 Golden Deer typed Pose Matcher result — VERIFIED / B
+
+Golden Deer v0.7.49 produced a valid typed Pose Matcher report.
+
+Key result:
+- PED metadata resolves `PoseMatcherName=Deer`;
+- exact linked `deer.ypmd` resolves and parses;
+- linked file has 14 unique tags and all 14 exactly match real native Deer skeleton OriginalTags;
+- 22/22 samples have exact point/tag cardinality;
+- 0 alternate IDs and 0 seed-only tags occur in the linked resource;
+- across all 155 YPMDs: 0/104 alternate hits and 0/104 seed-only hits.
+
+Classification: **B — positive native-tag structural calibration, no direct 104-ID bridge.**
+
+Bare Clip hashes are reused across ClipSets/species and must not be used alone as authoritative Deer sample evidence.
+
+Current next research direction: exact `ClipSet + Clip` sample resolution for the linked Deer YPMD, followed by animation BoneId namespace inspection. Point-cloud matching is deferred until exact sample animation linkage is proven.
+
+No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+See `docs/checkpoints/V0.7.49_BUILD_AND_POSE_MATCHER_RESULT.md`.
