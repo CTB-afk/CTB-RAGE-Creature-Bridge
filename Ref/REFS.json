@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedUtc": "2026-09-21T01:43:00Z",
+  "updatedUtc": "2026-09-21T01:47:00Z",
   "references": [
     {
       "name": "CodeX-main",
@@ -45,7 +45,14 @@
       "trackingMode": "latest-master-reference",
       "autoUpdate": true,
       "focus": "GTA V / RSC7 resource structures, YCD/Clip animation dictionaries, drawable/skeleton/resource serialization",
-      "localSyncPath": "Ref/_sources/CodeWalker"
+      "localSyncPath": "Ref/_sources/CodeWalker",
+      "localSyncVerification": {
+        "status": "PASS",
+        "ownerRepositoryHead": "cc8fb2d1b19b42532f610012f26df713a464a244",
+        "localPath": "Ref/_sources/CodeWalker",
+        "resolvedCommit": "485d56bec00262ed7fa472261cce7bbc6202b96e",
+        "note": "Owner ran Ref/sync-ref.ps1 successfully; local clone resolved exactly to the pinned research commit."
+      }
     }
   ]
 }
