@@ -6,7 +6,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.52/creaturebridge.incremental.patch",
   "patchSha256": "69ea0979abf44a000a7fea62e183a16fc1c93130faa7d010ddda7939a7c0ee11",
-  "status": "BUILD_VERIFIED_GOLDEN_DEER_PENDING",
+  "status": "GOLDEN_DEER_VERIFIED_DIRECT_TAG_CALIBRATION_PASS",
   "purpose": [
     "Preserve exact typed clip StartTime/EndTime/Speed with each v0.7.50-resolved animation context.",
     "Evaluate zero-offset Pose Matcher samples at exact clip StartTime through CodeX Animation.GetFramePosition rather than global frame zero.",
@@ -53,7 +53,7 @@
   "readyForRsc7Bake": false,
   "productionRsc7Bake": "BLOCKED",
   "buildVerified": true,
-  "goldenDeerVerified": false,
+  "goldenDeerVerified": true,
   "nextGate": "scripts/verify-v0752-delta.ps1",
   "preBuildGateVerified": true,
   "preBuildGateResult": {
@@ -72,5 +72,39 @@
     "engineHostWeightPreflightCommandPresent": true,
     "assetBrowserRestored": true,
     "enginePath": "F:\\Project_and_myfile\\Project\\Github\\CTB-CreatureBridge-EngineBuild-v0.7.52-alpha\\Engine\\CTB-CreatureBridge.EngineHost.exe"
+  },
+  "goldenDeerResult": {
+    "status": "PASS",
+    "verifiedOn": "2026-09-22",
+    "scientificClassification": "DIRECT_TAG_POINTCLOUD_CALIBRATION_PASS",
+    "samples": 22,
+    "successfulSamples": 19,
+    "distinctSuccessfulClipSets": 12,
+    "orderedMappingWinsControls": 19,
+    "similarityCrossValidationPasses": 16,
+    "movingSamples": 19,
+    "movingSamplesWhereAnimationBeatsBind": 15,
+    "directCalibrationGatePass": true,
+    "unresolvedHistoricalResolverGaps": 3,
+    "quaternionDecoderFailures": 0,
+    "decoderPaths": {
+      "StaticQuaternion": 178,
+      "CachedQuaternion1QuatIndexReconstructedXYZW": 842,
+      "CachedQuaternion2ExtendedFourComponentXYZW": 48
+    },
+    "quatIndexHistogram": {
+      "0": 50,
+      "1": 14,
+      "2": 1,
+      "3": 825
+    },
+    "cachedQuaternionQuantizationClamps": 0,
+    "maxCachedStoredNormSq": 0.9890774044741606,
+    "pointRowsObserved": 273,
+    "pointFlagsAllZero": true,
+    "observedNativeTags": 14,
+    "unresolvedAnimationBoneIds": 104,
+    "readyForRsc7Bake": false,
+    "productionRsc7Bake": "BLOCKED"
   }
 }

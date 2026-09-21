@@ -1813,3 +1813,31 @@ Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
 
 No v0.7.52 scientific classification yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
+## v0.7.52 Golden Deer — DIRECT-TAG CALIBRATION PASS
+
+Golden Deer v0.7.52 completed.
+
+Frozen aggregate gate:
+- samples=22
+- successful=19
+- distinct successful ClipSets=12
+- ordered mapping wins controls=19/19
+- held-out similarity passes=16/19
+- moving animation beats bind=15/19
+- DirectCalibrationGatePass=YES
+
+The v0.7.51 quaternion coverage limitation is closed for all 19 exact-resolved samples. The only three unsuccessful samples are the same historical exact-clip resolver gaps.
+
+Observed decoder coverage across successful samples:
+- StaticQuaternion=178
+- CachedQuaternion1/QuatIndex/reconstructed-XYZW=842
+- CachedQuaternion2/extended-four-component-XYZW=48
+- QuatIndex histogram: 0=50, 1=14, 2=1, 3=825
+- decoder failures=0
+
+Classification: **DIRECT-TAG POINTCLOUD CALIBRATION PASS**.
+
+Meaning: exact clip-time PointCloud order/geometry semantics are supported on known native direct tags under the frozen v0.7.51 gate.
+
+This does **not** map alternate animation BoneIds. The 104 alternates remain unresolved. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
