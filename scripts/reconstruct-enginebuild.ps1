@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("v0.7.45", "v0.7.46")]
+    [ValidateSet("v0.7.45", "v0.7.46", "v0.7.47")]
     [string]$Checkpoint = "v0.7.45",
     [string]$OutputRoot
 )
@@ -90,6 +90,7 @@ Assert-BytesSha256 $fullPatchBytes "254ba75936f7b170f03561e474c644aab43f084fb1ef
 
 $FullPatch = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0745-" + [Guid]::NewGuid().ToString("N") + ".patch")
 $IncrementalPatch = $null
+$IncrementalPatch47 = $null
 
 try {
     [System.IO.File]::WriteAllBytes($FullPatch, $fullPatchBytes)
@@ -111,7 +112,7 @@ try {
         git apply --whitespace=nowarn $FullPatch
         if ($LASTEXITCODE -ne 0) { throw "v0.7.45 git apply failed." }
 
-        if ($Checkpoint -eq "v0.7.46") {
+        if ($Checkpoint -in @("v0.7.46", "v0.7.47")) {
             $incrementalBytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.46/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incrementalBytes "57287261999c8db0be5eccf3d94e496e955ffb01bae0af54db44006becd2bc95" "v0.7.46 canonical incremental patch"
 
@@ -122,6 +123,19 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "v0.7.46 git apply --check failed." }
             git apply --whitespace=nowarn $IncrementalPatch
             if ($LASTEXITCODE -ne 0) { throw "v0.7.46 git apply failed." }
+        }
+
+        if ($Checkpoint -eq "v0.7.47") {
+            $incremental47Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.47/creaturebridge.incremental.patch")
+            Assert-BytesSha256 $incremental47Bytes "c3b266fd4def4216bbe50574753ed602c5f3fc6e4fffd3e2bfbfeb4a96641213" "v0.7.47 canonical incremental patch"
+
+            $IncrementalPatch47 = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0747-" + [Guid]::NewGuid().ToString("N") + ".patch")
+            [System.IO.File]::WriteAllBytes($IncrementalPatch47, $incremental47Bytes)
+
+            git apply --check --whitespace=nowarn $IncrementalPatch47
+            if ($LASTEXITCODE -ne 0) { throw "v0.7.47 git apply --check failed." }
+            git apply --whitespace=nowarn $IncrementalPatch47
+            if ($LASTEXITCODE -ne 0) { throw "v0.7.47 git apply failed." }
         }
     }
     finally {
@@ -145,3 +159,6 @@ finally {
         Remove-Item -LiteralPath $IncrementalPatch -Force
     }
 }
+    if ($IncrementalPatch47 -and (Test-Path -LiteralPath $IncrementalPatch47)) {
+        Remove-Item -LiteralPath $IncrementalPatch47 -Force
+    }
