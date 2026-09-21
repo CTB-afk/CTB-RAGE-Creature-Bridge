@@ -1549,3 +1549,35 @@ Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
 Next action: run Golden Deer v0.7.50 and inspect `*.rsc8-pose-matcher-sample-clip-resolver.json` before assigning any scientific classification.
 
 No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+## v0.7.50 Golden Deer result — VERIFIED / Classification A
+
+Golden Deer v0.7.50 completed successfully.
+
+Exact PED-linked Pose Matcher sample resolver:
+
+- 22 samples total;
+- 20 exact ClipSet rows;
+- 19 exact YCD / typed clip / animation resolutions;
+- 0 ambiguous exact clip matches;
+- 0 resolver errors;
+- all successful YCD resolutions are exact-stream-hash;
+- 19/19 resolved samples contain direct anchors and alternate IDs;
+- **8 exact sample rows contain all 104/104 alternate BoneIds**;
+- 11 exact sample rows contain a 2-ID alternate subset.
+
+This is the first strong typed structural bridge where the same exact Pose Matcher sample context gives both calibrated native-tag point-cloud features and an exact animation object carrying the alternate namespace.
+
+Classification: **A — exact sample -> animation bridge confirmed.**
+
+Important limit: no alternate -> native mapping has been proven. Point-cloud mapping has not yet been performed.
+
+Three samples remain unresolved only at the metadata/YCD reference-chain level and are not negative BoneId evidence.
+
+Result document:
+`docs/checkpoints/V0.7.50_BUILD_AND_SAMPLE_CLIP_RESULT.md`
+
+Next research direction:
+**v0.7.51 calibrated Pose Matcher point-cloud / animation-pose bridge**, with strict direct-tag calibration before any alternate inference.
+
+No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
