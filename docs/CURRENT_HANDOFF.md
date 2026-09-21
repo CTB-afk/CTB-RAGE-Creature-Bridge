@@ -1150,3 +1150,26 @@ Do not run Golden Deer until the real CodeX build reports `BUILD SUCCESS.`
 Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
 
 Operator convention remains: every PowerShell command sent to the owner must be one physical line.
+
+### v0.7.48 owner build — VERIFIED
+
+Owner pulled `d83de0cc3eda217ab5d042b5f2afb088348196ed`, reconstructed v0.7.48, and completed the real CodeX build.
+
+Result: **BUILD SUCCESS**
+
+Verified:
+- CodeX.Core built;
+- CodeX.Games.GTA5 built;
+- CodeX.Games.RDR2 built;
+- CodeX.Games.CreatureBridge built;
+- EngineHost win-x64 published;
+- `weight-preflight` command present;
+- AssetBrowser customization restored after build.
+
+Warnings are non-blocking and match the known build environment: NETSDK1138 plus two CS8321 unused-local-function warnings.
+
+Current next action: run **Golden Deer v0.7.48** and review `*.rsc8-typed-frame-filter-binding.json` before assigning a scientific classification.
+
+Do not promote any mapping before reviewing the real artifact. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+Operator convention remains: every PowerShell command sent to the owner must be one physical line.
