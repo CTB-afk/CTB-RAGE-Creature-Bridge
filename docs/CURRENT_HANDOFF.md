@@ -1341,3 +1341,31 @@ Current stage: **CLEARED FOR OWNER BUILD / GOLDEN DEER PENDING**.
 Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
 Next action: reconstruct v0.7.49 and run the real CodeX owner build. Stop after the build and review the full output before Golden Deer.
+
+## v0.7.49 real owner build — VERIFIED
+
+Owner pulled repository head `6d493995021b205446b538d79f2069f14a2429fd`, reconstructed v0.7.49 from committed Git blobs, and ran the real CodeX build.
+
+Result: **BUILD SUCCESS**
+
+Verified:
+- CodeX.Core: PASS
+- CodeX.Games.RDR2: PASS
+- CodeX.Games.GTA5: PASS
+- CodeX.Games.CreatureBridge: PASS
+- EngineHost win-x64: PASS
+- `weight-preflight` command present
+- temporary CodeX.Core AssetBrowser customization restored after build
+- build duration: 11.0 s
+- warnings: 5, non-blocking
+
+Warnings:
+- NETSDK1138 for `net7.0-windows` end-of-support;
+- CS8321 for unused `ReadQuaternionObject`;
+- CS8321 for unused `EscapeCSharp`.
+
+Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
+
+No Pose Matcher scientific classification exists yet. No mapping is promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+Next action: run Golden Deer v0.7.49 and inspect `*.rsc8-typed-pose-matcher-namespace.json` before assigning any result.
