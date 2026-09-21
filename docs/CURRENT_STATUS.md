@@ -1136,3 +1136,25 @@ Result:
 - ReadyForRsc7Bake remains NO.
 
 v0.7.46 is now CLEARED FOR BUILD. Golden Deer has not yet been run.
+
+
+## v0.7.46 build + namespace result — B
+
+Owner reconstructed from GitHub and completed a real CodeX build successfully at `cfaa71e`.
+
+The Golden Deer namespace census completed with 0 census errors:
+- 111,030 candidate entries;
+- 11,865 files / 2.1475 GB scanned;
+- 5,868 raw-hit files;
+- 5,867 dual-namespace files;
+- scan truncated at the 2 GiB budget.
+
+Best ranked deer-specific file: `a_c_deer.yed` with 30/46 anchor identity but only 5 paired alternates and 31 conflicts.
+
+Full-namespace YCDs exist, but their pair structures remain conflict-heavy. No authoritative 104-ID remap was found.
+
+Classification: **B — strong but incomplete/ambiguous evidence-only**.
+
+No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains blocked.
+
+See `docs/checkpoints/V0.7.46_BUILD_AND_NAMESPACE_RESULT.md`.
