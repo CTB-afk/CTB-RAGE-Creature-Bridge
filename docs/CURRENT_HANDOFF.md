@@ -1024,3 +1024,15 @@ The 46 direct anchors are the strict calibration gate. The 104 alternates are ev
 - v0.7.47 Golden Deer verification = **PENDING OWNER**
 
 Next action: run `scripts/verify-v0747-delta.ps1`, reconstruct/build v0.7.47, then run the same Golden Deer preflight. Do not label v0.7.47 verified until those owner-side results are reviewed.
+
+### Operator convention
+
+For this project, any PowerShell command sent to the owner in chat must be provided as **one physical line only**, even if it chains multiple operations.
+
+### v0.7.47 pre-build gate result
+
+Owner ran the committed `scripts/verify-v0747-delta.ps1` gate and it passed completely.
+
+v0.7.47 is now **CLEARED FOR OWNER BUILD**.
+
+Do not classify the typed-expression experiment until the real CodeX build and Golden Deer preflight complete.
