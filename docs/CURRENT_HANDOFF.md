@@ -1213,3 +1213,29 @@ Next action: do not widen YFD scans. Run the generated Story Mode `CTB_RDR2_Runt
 Production bake remains BLOCKED.
 
 Operator convention remains: every PowerShell command sent to the owner must be one physical line.
+
+### v0.7.48 post-result correction — do not rerun legacy runtime BoneId probe
+
+Owner attempted to compile the regenerated `CTB_RDR2_RuntimeBoneIndexProbe.cs` under the current Community Script Hook RDR2 .NET V2 API. The script failed to compile at the two `Screen.PrintSubtitle(..., 10000)` calls because the installed API exposes `PrintSubtitle(params string[])`.
+
+This is an infrastructure compatibility bug in the old generated helper, not a scientific result.
+
+More importantly, the exact `PED.GET_PED_BONE_INDEX` experiment was already completed and verified in **v0.7.35-alpha**:
+- anchors: **46/46 exact**;
+- alternates resolved: **0/104**;
+- all 104 alternate IDs returned `-1`;
+- sentinels returned `-1`;
+- direct CPed bone-tag lookup hypothesis rejected.
+
+Therefore **do not spend owner runtime time rerunning v0.7.35 as if it were a new solver**.
+
+Correct next direction after v0.7.48 Classification C:
+- no wider YFD exact-label scan;
+- no direct `GET_PED_BONE_INDEX` retry;
+- inspect a different RSC8 animation-binding / retarget path above CPed bone tags;
+- retain 46 direct anchors as mandatory calibration;
+- no mapping promotion;
+- `ReadyForRsc7Bake=NO`;
+- production bake BLOCKED.
+
+Operator convention remains: every PowerShell command sent to the owner must be one physical line.
