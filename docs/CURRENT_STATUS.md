@@ -1121,3 +1121,18 @@ State:
 - build: still blocked until gate rerun passes;
 - Golden Deer: not run;
 - ReadyForRsc7Bake: NO.
+
+
+## v0.7.46 corrected pre-build gate — VERIFIED
+
+Owner reran the mandatory delta gate after the method-scoped false-positive fix.
+
+Result:
+- corrected patch SHA-256 `57287261999c8db0be5eccf3d94e496e955ffb01bae0af54db44006becd2bc95`;
+- exact approved eight-file delta;
+- v0.7.45 protected state unchanged;
+- CS0103 regression removed from the namespace census method;
+- mapping promotion disabled;
+- ReadyForRsc7Bake remains NO.
+
+v0.7.46 is now CLEARED FOR BUILD. Golden Deer has not yet been run.
