@@ -1556,3 +1556,25 @@ The earlier CS0123 compile failure is closed as infrastructure-only.
 Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
 
 No scientific result yet for the exact Pose Matcher sample clip resolver. No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+## v0.7.50 Golden Deer — VERIFIED / A
+
+The exact PED-linked Pose Matcher sample resolver succeeded.
+
+- 22 sample rows;
+- 20 exact ClipSet rows;
+- 19 exact typed sample->YCD->clip->animation resolutions;
+- 19 resolved samples with direct anchors;
+- 19 resolved samples with alternate IDs;
+- 8 samples with the complete 104/104 alternate namespace;
+- 11 samples with a 2-ID alternate subset;
+- 0 ambiguous exact clip matches;
+- 0 resolver errors.
+
+Classification: **A — exact Pose Matcher sample -> animation structural bridge confirmed.**
+
+This does not yet supply the 104 alternate->native mapping. The next narrow experiment is a direct-tag-calibrated point-cloud / animation-pose bridge on the exact resolved samples.
+
+Track map remains non-authoritative with 104 unresolved non-zero BoneIds. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+See `docs/checkpoints/V0.7.50_BUILD_AND_SAMPLE_CLIP_RESULT.md`.
