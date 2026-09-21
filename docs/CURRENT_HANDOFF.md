@@ -1525,3 +1525,27 @@ Do not run Golden Deer until build attempt 2 reports `BUILD SUCCESS.`
 No scientific result exists yet for v0.7.50. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
 PowerShell operator convention remains: one physical line per owner command.
+
+## v0.7.50 owner build attempt 2 — VERIFIED
+
+Owner pulled repository head `10d4d3f79a0e1f78ef523fd70797e386a0428bd2`, reconstructed the hotfixed v0.7.50 source and completed the real CodeX build.
+
+Result: **BUILD SUCCESS**
+
+- CodeX.Core: succeeded
+- CodeX.Games.RDR2: succeeded
+- CodeX.Games.GTA5: succeeded
+- CodeX.Games.CreatureBridge: succeeded
+- EngineHost win-x64: succeeded
+- `weight-preflight`: verified present
+- build time: 6.3 s
+- warnings: 5, non-blocking
+- AssetBrowser customization restored
+
+The prior CS0123 failure is resolved by the explicit `Select(x => FormatHash(x))` hotfix.
+
+Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
+
+Next action: run Golden Deer v0.7.50 and inspect `*.rsc8-pose-matcher-sample-clip-resolver.json` before assigning any scientific classification.
+
+No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
