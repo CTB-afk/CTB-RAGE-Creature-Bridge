@@ -1,0 +1,591 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.48
++title CTB Creature Bridge - CodeX Engine Builder v0.7.49
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.48
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.49
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -477,6 +477,7 @@
+             ".rsc8-animation-namespace-resource-census.json",
+             ".rsc8-typed-expression-track-bridge.json",
+             ".rsc8-typed-frame-filter-binding.json",
++            ".rsc8-typed-pose-matcher-namespace.json",
+             ".rsc7-bake-manifest.json",
+         };
+ 
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -5,6 +5,7 @@
+ using CodeX.Games.RDR2.Files;
+ using CodeX.Games.RDR2.RPF8;
+ using CodeX.Games.RDR2.RSC8;
++using CodeX.Games.RDR2.Prefabs;
+ using System;
+ using System.Collections;
+ using System.Collections.Generic;
+@@ -556,6 +557,16 @@
+                 seedRuntimeSkeleton,
+                 log);
+ 
++            // v0.7.49: multi-reference typed Pose Matcher namespace calibration.
++            // Preserve raw 32-bit YPMD tags; do not truncate, pair by ordinal, or promote mappings.
++            WriteRsc8TypedPoseMatcherNamespaceProbe(
++                manager,
++                report,
++                pedName,
++                seedRuntimeSkeleton,
++                runtimeSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -12043,6 +12054,449 @@
+             }
+         }
+ 
++
++        private static void WriteRsc8TypedPoseMatcherNamespaceProbe(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport report,
++            string pedName,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Rsc8Skeleton runtimeSkeleton,
++            Action<string> log)
++        {
++            if (manager == null ||
++                report == null ||
++                seedRuntimeSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten ||
++                report.Rsc8MappingNamespaceRotationIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var probePath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-typed-pose-matcher-namespace.json"
++                    : outputPath + ".rsc8-typed-pose-matcher-namespace.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                            .ThenByDescending(x => x.Tracks)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++
++                var rotationSet = (bodyEntry?.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>())
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .ToHashSet();
++
++                var seedSet = (seedRuntimeSkeleton.BonesMap?.Keys ?? Enumerable.Empty<ushort>())
++                    .Distinct()
++                    .ToHashSet();
++                var compositeSet = (runtimeSkeleton?.BonesMap?.Keys ?? Enumerable.Empty<ushort>())
++                    .Distinct()
++                    .ToHashSet();
++                var directSet = rotationSet.Intersect(seedSet).ToHashSet();
++                var alternateSet = rotationSet.Except(seedSet).ToHashSet();
++                var seedOnlySet = seedSet.Except(rotationSet).ToHashSet();
++
++                if (rotationSet.Count == 0 || directSet.Count == 0 || alternateSet.Count == 0 || seedOnlySet.Count == 0)
++                    throw new InvalidOperationException("Rotation/seed namespace split is empty.");
++
++                string poseMatcherName = null;
++                string pedMetadataError = null;
++                try
++                {
++                    var peds = new RDR2Peds();
++                    peds.Init(manager);
++                    if (!string.IsNullOrWhiteSpace(pedName) &&
++                        peds.InitDatas.TryGetValue(pedName.ToLowerInvariant(), out var init))
++                    {
++                        poseMatcherName = init?.PoseMatcherName?.Trim();
++                    }
++                }
++                catch (Exception ex)
++                {
++                    pedMetadataError = ex.GetType().Name + ": " + ex.Message;
++                }
++
++                var requestedPoseMatcherHash = string.IsNullOrWhiteSpace(poseMatcherName)
++                    ? 0u
++                    : new JenkHash(poseMatcherName).Hash;
++
++                var allEntries = manager.EntryDict.Values
++                    .OfType<Rpf8FileEntry>()
++                    .Where(x => x.FileExtId == Rpf8FileExt.ypmd && !string.IsNullOrWhiteSpace(x.Path))
++                    .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .Select(g => g.First())
++                    .OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                Rpf8FileEntry linkedEntry = null;
++                if (requestedPoseMatcherHash != 0)
++                {
++                    linkedEntry = manager.DataFileMgr?.TryGetStreamEntry(new JenkHash(poseMatcherName), Rpf8FileExt.ypmd);
++                    if (linkedEntry == null)
++                    {
++                        linkedEntry = allEntries.FirstOrDefault(x =>
++                            x.FileHash.Hash == requestedPoseMatcherHash ||
++                            string.Equals(Path.GetFileNameWithoutExtension(x.Name ?? x.Path), poseMatcherName, StringComparison.OrdinalIgnoreCase));
++                    }
++                }
++
++                var canonicalClipHashes = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null && x.ClipNameHash != 0)
++                    .Select(x => x.ClipNameHash)
++                    .Distinct()
++                    .ToHashSet();
++
++                const int typedYpmdBudget = 2048;
++                const int maxYpmdBytes = 64 * 1024 * 1024;
++
++                var scanEntries = allEntries
++                    .OrderByDescending(x => linkedEntry != null && string.Equals(x.Path, linkedEntry.Path, StringComparison.OrdinalIgnoreCase))
++                    .ThenByDescending(x =>
++                        (x.Path ?? string.Empty).IndexOf("deer", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                        (x.Path ?? string.Empty).IndexOf("mammal", StringComparison.OrdinalIgnoreCase) >= 0)
++                    .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .Take(typedYpmdBudget)
++                    .ToList();
++
++                var filesLoaded = 0;
++                var errors = 0;
++                var skippedLarge = 0;
++                var matcherItemsVisited = 0;
++                var samplesVisited = 0;
++                var rawTagsVisited = 0;
++                var rawTagsOutsideU16 = 0;
++                var directHitsGlobal = new HashSet<ushort>();
++                var alternateHitsGlobal = new HashSet<ushort>();
++                var seedOnlyHitsGlobal = new HashSet<ushort>();
++                var compositeHitsGlobal = new HashSet<ushort>();
++                var canonicalClipHitsGlobal = new HashSet<uint>();
++                var allRawTags = new HashSet<uint>();
++                var fileRows = new List<object>();
++
++                foreach (var entry in scanEntries)
++                {
++                    byte[] data;
++                    try { data = manager.GetFileData(entry.Path); }
++                    catch (Exception ex)
++                    {
++                        errors++;
++                        if (errors <= 12)
++                            log?.Invoke($"[RDR-ANIM] typed-ypmd-data-error path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                        continue;
++                    }
++
++                    if (data == null || data.Length == 0) continue;
++                    if (data.Length > maxYpmdBytes)
++                    {
++                        skippedLarge++;
++                        continue;
++                    }
++
++                    Rsc8PoseMatcherDictionary dictionary;
++                    try
++                    {
++                        var ypmd = new YpmdFile(entry);
++                        ypmd.Load(data);
++                        dictionary = ypmd.PoseMatchers;
++                    }
++                    catch (Exception ex)
++                    {
++                        errors++;
++                        if (errors <= 12)
++                            log?.Invoke($"[RDR-ANIM] typed-ypmd-parse-error path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                        continue;
++                    }
++
++                    if (dictionary == null) continue;
++                    filesLoaded++;
++
++                    var fileRawTags = new HashSet<uint>();
++                    var fileDirect = new HashSet<ushort>();
++                    var fileAlternates = new HashSet<ushort>();
++                    var fileSeedOnly = new HashSet<ushort>();
++                    var fileComposite = new HashSet<ushort>();
++                    var fileCanonicalClips = new HashSet<uint>();
++                    var fileSamples = 0;
++                    var fileMatcherItems = 0;
++                    var filePointCardinalityMatches = 0;
++                    var filePointCardinalityComparable = 0;
++                    var itemRows = new List<object>();
++                    var seenEntries = new HashSet<Rsc8PoseMatcherEntry>();
++
++                    foreach (var head in dictionary.PoseMatcherMap.Items ?? Array.Empty<Rsc8PoseMatcherEntry>())
++                    {
++                        var mapEntry = head;
++                        while (mapEntry != null && seenEntries.Add(mapEntry))
++                        {
++                            var item = mapEntry.Item.Item;
++                            if (item != null)
++                            {
++                                matcherItemsVisited++;
++                                fileMatcherItems++;
++                                var weights = item.Weights.Items ?? Array.Empty<Rsc8PoseMatcherWeightSet>();
++                                var itemRawTags = new HashSet<uint>();
++                                var itemDirect = new HashSet<ushort>();
++                                var itemAlternates = new HashSet<ushort>();
++                                var itemSeedOnly = new HashSet<ushort>();
++                                var itemComposite = new HashSet<ushort>();
++
++                                foreach (var weight in weights)
++                                {
++                                    var rawTag = weight.Tag;
++                                    rawTagsVisited++;
++                                    allRawTags.Add(rawTag);
++                                    fileRawTags.Add(rawTag);
++                                    itemRawTags.Add(rawTag);
++
++                                    if (rawTag > ushort.MaxValue)
++                                    {
++                                        rawTagsOutsideU16++;
++                                        continue;
++                                    }
++
++                                    var tag = (ushort)rawTag;
++                                    if (directSet.Contains(tag)) { directHitsGlobal.Add(tag); fileDirect.Add(tag); itemDirect.Add(tag); }
++                                    if (alternateSet.Contains(tag)) { alternateHitsGlobal.Add(tag); fileAlternates.Add(tag); itemAlternates.Add(tag); }
++                                    if (seedOnlySet.Contains(tag)) { seedOnlyHitsGlobal.Add(tag); fileSeedOnly.Add(tag); itemSeedOnly.Add(tag); }
++                                    if (compositeSet.Contains(tag)) { compositeHitsGlobal.Add(tag); fileComposite.Add(tag); itemComposite.Add(tag); }
++                                }
++
++                                var itemSamples = 0;
++                                var itemCanonicalClipHits = new HashSet<uint>();
++                                var itemCardinalityComparable = 0;
++                                var itemCardinalityMatches = 0;
++
++                                foreach (var sample in item.Samples.Items ?? Array.Empty<Rsc8PoseMatcherSample>())
++                                {
++                                    if (sample == null) continue;
++                                    samplesVisited++;
++                                    fileSamples++;
++                                    itemSamples++;
++                                    var clipHash = sample.Clip.Hash;
++                                    if (clipHash != 0 && canonicalClipHashes.Contains(clipHash))
++                                    {
++                                        canonicalClipHitsGlobal.Add(clipHash);
++                                        fileCanonicalClips.Add(clipHash);
++                                        itemCanonicalClipHits.Add(clipHash);
++                                    }
++
++                                    var pointCloud = sample.PointCloud.Item;
++                                    if (pointCloud != null)
++                                    {
++                                        var pointCount = pointCloud.Points.Items?.Length ?? 0;
++                                        if (pointCount > 0 || weights.Length > 0)
++                                        {
++                                            itemCardinalityComparable++;
++                                            filePointCardinalityComparable++;
++                                            if (pointCount == weights.Length)
++                                            {
++                                                itemCardinalityMatches++;
++                                                filePointCardinalityMatches++;
++                                            }
++                                        }
++                                    }
++                                }
++
++                                if (itemRows.Count < 64)
++                                {
++                                    itemRows.Add(new
++                                    {
++                                        EntryHash = $"0x{mapEntry.Hash.Hash:X8}",
++                                        Name = item.Name.Value,
++                                        Signature = $"0x{item.Signature:X8}",
++                                        WeightCount = weights.Length,
++                                        UniqueRawTags = itemRawTags.Count,
++                                        RawTags = itemRawTags.OrderBy(x => x).Select(x => $"0x{x:X8}").ToList(),
++                                        DirectAnchorHits = itemDirect.Count,
++                                        AlternateHits = itemAlternates.Count,
++                                        SeedOnlyHits = itemSeedOnly.Count,
++                                        CompositeTagHits = itemComposite.Count,
++                                        Samples = itemSamples,
++                                        CanonicalGaitClipHits = itemCanonicalClipHits.OrderBy(x => x).Select(x => $"0x{x:X8}").ToList(),
++                                        PointVsTagCardinalityComparable = itemCardinalityComparable,
++                                        PointVsTagCardinalityMatches = itemCardinalityMatches,
++                                    });
++                                }
++                            }
++                            mapEntry = mapEntry.Next.Item;
++                        }
++                    }
++
++                    var linked = linkedEntry != null &&
++                        string.Equals(entry.Path, linkedEntry.Path, StringComparison.OrdinalIgnoreCase);
++                    var pathAnimalHint =
++                        (entry.Path ?? string.Empty).IndexOf("deer", StringComparison.OrdinalIgnoreCase) >= 0 ||
++                        (entry.Path ?? string.Empty).IndexOf("mammal", StringComparison.OrdinalIgnoreCase) >= 0;
++                    var rankScore =
++                        (linked ? 100000 : 0) +
++                        (pathAnimalHint ? 1000 : 0) +
++                        fileCanonicalClips.Count * 500 +
++                        fileDirect.Count * 20 +
++                        fileAlternates.Count * 30 +
++                        fileSeedOnly.Count * 10 +
++                        fileComposite.Count;
++
++                    fileRows.Add(new
++                    {
++                        Path = entry.Path,
++                        FileHash = $"0x{entry.FileHash.Hash:X8}",
++                        Bytes = data.LongLength,
++                        LinkedByPedMetadata = linked,
++                        PathAnimalHint = pathAnimalHint,
++                        DictionaryName = dictionary.Name.Value,
++                        DictionaryNameHash = $"0x{dictionary.NameHash.Hash:X8}",
++                        MatcherItems = fileMatcherItems,
++                        Samples = fileSamples,
++                        UniqueRawTags = fileRawTags.Count,
++                        DirectAnchorHits = fileDirect.Count,
++                        AlternateHits = fileAlternates.Count,
++                        SeedOnlyHits = fileSeedOnly.Count,
++                        CompositeTagHits = fileComposite.Count,
++                        CanonicalGaitClipHits = fileCanonicalClips.Count,
++                        PointVsTagCardinalityComparable = filePointCardinalityComparable,
++                        PointVsTagCardinalityMatches = filePointCardinalityMatches,
++                        RankScore = rankScore,
++                        Items = itemRows,
++                    });
++                }
++
++                var highWordHistogram = allRawTags
++                    .GroupBy(x => x >> 16)
++                    .OrderBy(x => x.Key)
++                    .Select(g => new { HighWord = $"0x{g.Key:X4}", UniqueRawTags = g.Count() })
++                    .ToList();
++
++                int Rank(object x) => (int)x.GetType().GetProperty("RankScore").GetValue(x);
++                string RowPath(object x) => x.GetType().GetProperty("Path").GetValue(x) as string;
++
++                var rankedFiles = fileRows.OrderByDescending(Rank).Take(512).ToList();
++                var linkedPath = linkedEntry?.Path;
++                var linkedParsed = linkedPath != null &&
++                    fileRows.Any(x => string.Equals(RowPath(x), linkedPath, StringComparison.OrdinalIgnoreCase));
++
++                var probe = new
++                {
++                    SchemaVersion = 1,
++                    Probe = "v0.7.49-typed-pose-matcher-namespace",
++                    Safety = new
++                    {
++                        EvidenceOnly = true,
++                        PromotionAllowed = false,
++                        ReadyForRsc7BakeChanged = false,
++                        OrdinalPairingAllowed = false,
++                        NumericNearestAllowed = false,
++                        Low16TruncationAsEvidenceAllowed = false,
++                        ProductionRsc7Bake = "BLOCKED",
++                    },
++                    MultiReferenceBasis = new
++                    {
++                        CodeXRsc8 = "RDR2 YPMD exposes PoseMatcher samples plus uint Tag + Weight records; Tag semantics are not assumed.",
++                        CodeWalkerRsc7 = "Pinned GTA5 YPDB exposes explicit BoneTags + weights plus ClipSet/Clip/Offset point-cloud samples; used as a control only.",
++                        SollumzRdr = "Pinned Sollumz_RDR preserves YCD BoneId+Track and retargets against armature bone tags; it provides no independent RDR2 BoneId resolver/YPMD bridge.",
++                        HistoricalRuntime = "v0.7.35 GET_PED_BONE_INDEX calibrated 46/46 direct anchors and returned -1 for all 104 alternates, rejecting direct CPed tag lookup.",
++                    },
++                    PedMetadata = new
++                    {
++                        PedName = pedName,
++                        PoseMatcherName = poseMatcherName,
++                        PoseMatcherHash = $"0x{requestedPoseMatcherHash:X8}",
++                        LinkedYpmdPath = linkedEntry?.Path,
++                        LinkedYpmdResolved = linkedEntry != null,
++                        LinkedYpmdParsed = linkedParsed,
++                        Error = pedMetadataError,
++                    },
++                    Namespace = new
++                    {
++                        RotationIds = rotationSet.Count,
++                        DirectAnchors = directSet.Count,
++                        Alternates = alternateSet.Count,
++                        SeedIds = seedSet.Count,
++                        SeedOnly = seedOnlySet.Count,
++                        CompositeIds = compositeSet.Count,
++                        ExpectedDirectAnchors = 46,
++                        ExpectedAlternates = 104,
++                    },
++                    TypedScan = new
++                    {
++                        CandidateYpmdFiles = allEntries.Count,
++                        ScanBudget = typedYpmdBudget,
++                        FilesScanned = scanEntries.Count,
++                        FilesLoaded = filesLoaded,
++                        ParseOrReadErrors = errors,
++                        SkippedLarge = skippedLarge,
++                        MatcherItems = matcherItemsVisited,
++                        Samples = samplesVisited,
++                        RawTagRecords = rawTagsVisited,
++                        UniqueRawTags = allRawTags.Count,
++                        RawTagsOutsideUInt16 = rawTagsOutsideU16,
++                        DirectAnchorTagHits = directHitsGlobal.Count,
++                        AlternateTagHits = alternateHitsGlobal.Count,
++                        SeedOnlyTagHits = seedOnlyHitsGlobal.Count,
++                        CompositeTagHits = compositeHitsGlobal.Count,
++                        CanonicalGaitClipHits = canonicalClipHitsGlobal.Count,
++                        HighWordHistogram = highWordHistogram,
++                    },
++                    CanonicalGaitClipHashes = canonicalClipHashes.OrderBy(x => x).Select(x => $"0x{x:X8}").ToList(),
++                    Files = rankedFiles,
++                    Rules = new[]
++                    {
++                        "RDR2 YPMD WeightSet.Tag is preserved as uint; no low-16 truncation is used as evidence.",
++                        "The RSC7 CodeWalker Pose Matcher structure is a cross-version control, not an assumed RSC8 semantic identity.",
++                        "No YCD BoneId is paired to YPMD tags by ordinal/index.",
++                        "Exact typed namespace overlap and authoritative gait clip overlap are structural evidence only.",
++                        "No alternate mapping is promoted in v0.7.49.",
++                        "ReadyForRsc7Bake remains NO and production RSC7 bake remains blocked.",
++                    },
++                };
++
++                File.WriteAllText(probePath, JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 typed pose-matcher namespace: ped={pedName ?? "-"}, " +
++                    $"poseMatcher={poseMatcherName ?? "-"}, linked={(linkedEntry != null ? "YES" : "NO")}, " +
++                    $"loaded={filesLoaded:N0}/{scanEntries.Count:N0}, items={matcherItemsVisited:N0}, " +
++                    $"samples={samplesVisited:N0}, rawTags={allRawTags.Count:N0}, " +
++                    $"direct={directHitsGlobal.Count:N0}/{directSet.Count:N0}, alternates={alternateHitsGlobal.Count:N0}/{alternateSet.Count:N0}, " +
++                    $"seedOnly={seedOnlyHitsGlobal.Count:N0}/{seedOnlySet.Count:N0}, gaitClipHits={canonicalClipHitsGlobal.Count:N0}, errors={errors:N0}");
++                log?.Invoke($"[RDR-ANIM] RSC8 TYPED POSE-MATCHER NAMESPACE REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                log?.Invoke($"[RDR-ANIM] RSC8 TYPED POSE-MATCHER NAMESPACE ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
++
+         private static void WriteRsc8AnimationTemporalRotationFingerprintProbe(
+             Rdr2AnimationDiscoveryReport report,
+             SkeletonIR seedSourceSkeleton,
+diff --git a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+--- a/CodeX.Games.CreatureBridge/README.md
++++ b/CodeX.Games.CreatureBridge/README.md
+@@ -1,3 +1,7 @@
++# CTB Creature Bridge — v0.7.49 research checkpoint
++
++v0.7.49 adds an evidence-only multi-reference typed RSC8 Pose Matcher namespace calibration. It reads the selected PED PoseMatcherName directly, parses YPMD through CodeX, preserves Rsc8PoseMatcherWeightSet.Tag as the full 32-bit value, measures exact overlap with the 46 direct anchors / 104 alternates / seed-only and composite tags, and compares Pose Matcher ClipSet/Clip samples to the authoritative Deer gait clip hashes. CodeWalker RSC7 Pose Matcher BoneTags are used only as a cross-version structural control; Sollumz_RDR is used as an independent negative control for ordinary YCD retarget behavior. No ordinal pairing, low-16 truncation, mapping promotion, or ReadyForRsc7Bake change is allowed.
++
+ # CTB Creature Bridge — v0.7.48 research checkpoint
+ 
+ v0.7.48 adds an evidence-only typed RSC8 frame-filter binding probe. It parses YFD resources through CodeX Rsc8FrameFilterDictionary and tests whether Rsc8FrameFilterTrackIdIndex labels provide an exact BoneId-to-seed-bone-name identity bridge. The 46 known direct anchors are mandatory calibration; fuzzy matching and ordinal pairing are forbidden. No mapping is promoted and ReadyForRsc7Bake remains blocked.
+diff --git a/HOTFIX_v0.7.48_TYPED_FRAME_FILTER_BINDING.txt b/HOTFIX_v0.7.48_TYPED_FRAME_FILTER_BINDING.txt
+deleted file mode 100644
+--- a/HOTFIX_v0.7.48_TYPED_FRAME_FILTER_BINDING.txt
++++ /dev/null
+@@ -1,23 +1,0 @@
+-CTB Creature Bridge v0.7.48-alpha
+-TYPED FRAME-FILTER BINDING PROBE
+-
+-PURPOSE
+-- Parse RDR2 YFD through CodeX Rsc8FrameFilterDictionary.
+-- Inspect typed Rsc8FrameFilterTrackIdIndex Track + BoneId + label records.
+-- Test exact label -> seed bone Name identity only.
+-- Use the 46 direct anchors as the mandatory calibration gate.
+-- Report the 104 alternates without mapping promotion.
+-
+-REFERENCE LIMIT
+-CodeX Rsc8Anim assigns BoneIds to sequence tracks by array index and Evaluate returns track values, but CodeX does not provide an RDR2 animator that resolves those IDs to Rsc8Skeleton.BonesMap. YFD frame filters are therefore tested as typed binding evidence, not assumed to be the runtime resolver.
+-
+-STRICT RULES
+-No fuzzy names, substring/token matching, ordinal pairing, or numeric-nearest mapping.
+-
+-OUTPUT
+-*.rsc8-typed-frame-filter-binding.json
+-The Engine Host includes this report in the compact research bundle.
+-
+-SAFETY
+-ReadyForRsc7Bake remains NO.
+-Production RSC7 bake remains BLOCKED.
+diff --git a/HOTFIX_v0.7.49_TYPED_POSE_MATCHER_NAMESPACE.txt b/HOTFIX_v0.7.49_TYPED_POSE_MATCHER_NAMESPACE.txt
+new file mode 100644
+--- /dev/null
++++ b/HOTFIX_v0.7.49_TYPED_POSE_MATCHER_NAMESPACE.txt
+@@ -1,0 +1,26 @@
++CTB Creature Bridge v0.7.49-alpha
++TYPED POSE-MATCHER NAMESPACE CALIBRATION
++
++PURPOSE
++- Read the selected Deer PED PoseMatcherName directly from CPedModelInfo metadata.
++- Resolve/scan typed RDR2 YPMD through CodeX Rsc8PoseMatcherDictionary.
++- Preserve Rsc8PoseMatcherWeightSet.Tag as uint; never truncate to 16-bit as evidence.
++- Measure exact typed overlap with 46 direct anchors, 104 alternates, seed-only tags, and composite tags.
++- Measure ClipSet/Clip/Offset + point-cloud cardinality and exact authoritative Deer gait clip overlap.
++
++MULTI-REFERENCE BASIS
++- CodeX RDR2: YPMD has Tag+Weight plus ClipSet/Clip/Offset PointCloud samples.
++- Pinned CodeWalker GTA5: Pose Matcher carries explicit BoneTags+weights with the same sample family; structural control only.
++- Sollumz_RDR: YCD BoneId+Track is preserved and retargeted only through armature bone tags; no hidden RDR2 BoneId resolver/YPMD bridge.
++- Historical v0.7.35: GET_PED_BONE_INDEX passed 46/46 direct anchors but all 104 alternates returned -1.
++
++STRICT RULES
++No ordinal pairing, fuzzy names, numeric-nearest mapping, low-16 truncation as evidence, or automatic mapping promotion.
++
++OUTPUT
++*.rsc8-typed-pose-matcher-namespace.json
++The Engine Host includes this report in the compact research bundle.
++
++SAFETY
++ReadyForRsc7Bake remains NO.
++Production RSC7 bake remains BLOCKED.
+diff --git a/README.txt b/README.txt
+--- a/README.txt
++++ b/README.txt
+@@ -1,3 +1,7 @@
++CTB Creature Bridge Engine Build Kit v0.7.49-alpha
++
++v0.7.49-alpha TYPED POSE-MATCHER NAMESPACE CALIBRATION: cross-references CodeX RDR2 YPMD, pinned CodeWalker GTA5 Pose Matcher structure, Sollumz_RDR YCD retarget behavior, historical Story Mode runtime evidence, and the authoritative Golden Deer gait set. The probe reads PED PoseMatcherName directly, preserves each RDR2 YPMD WeightSet.Tag as the full 32-bit value, measures exact namespace overlap and Pose Matcher clip/point cardinality, and compares sample clip hashes with authoritative Deer gait clips. No ordinal pairing, low-16 truncation, mapping promotion, or ReadyForRsc7Bake change is allowed.
++
+ CTB Creature Bridge Engine Build Kit v0.7.48-alpha
+ 
+ v0.7.48-alpha TYPED FRAME-FILTER BINDING: parses YFD with CodeX Rsc8FrameFilterDictionary and tests exact Rsc8FrameFilterTrackIdIndex label-to-seed-bone-name identity. The 46 direct anchors are mandatory calibration; fuzzy matching and ordinal pairing are forbidden. No mapping is promoted; ReadyForRsc7Bake remains blocked.
+diff --git a/VERSION.txt b/VERSION.txt
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1,1 +1,1 @@
+-v0.7.48-alpha
++v0.7.49-alpha
