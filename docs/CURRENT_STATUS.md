@@ -1345,3 +1345,19 @@ Track map remains non-authoritative with 104 unresolved non-zero BoneIds. No map
 Next research action: run the generated Story Mode `PED.GET_PED_BONE_INDEX` runtime probe and require 46/46 anchor exact calibration before evaluating alternates.
 
 See `docs/checkpoints/V0.7.48_BUILD_AND_FRAME_FILTER_RESULT.md`.
+
+## v0.7.48 post-result correction — legacy runtime probe not a new path
+
+The regenerated v0.7.35 Story Mode helper currently fails to compile under the owner's ScriptHookRDR2DotNet-V2 because it emits `Screen.PrintSubtitle(string, int)` while the installed API exposes `PrintSubtitle(params string[])`.
+
+This does **not** invalidate any v0.7.48 evidence.
+
+The exact runtime lookup experiment was already verified in v0.7.35:
+- 46/46 direct anchors matched expected composite indexes;
+- 0/104 alternate IDs resolved;
+- all 104 alternates returned `-1`;
+- direct CPed bone-tag lookup hypothesis rejected.
+
+So the v0.7.48 next-action note to rerun that helper was corrected as redundant.
+
+Current next research direction: inspect a different RSC8 animation-binding/retarget mechanism; do not widen YFD label scans or retry direct CPed BoneId lookup. No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
