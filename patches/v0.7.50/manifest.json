@@ -7,7 +7,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.50/creaturebridge.incremental.patch",
   "patchSha256": "c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503",
-  "status": "PRE_BUILD_GATE_REVERIFIED_AFTER_COMPILE_HOTFIX_CLEARED_FOR_BUILD_ATTEMPT_2",
+  "status": "OWNER_BUILD_VERIFIED_ATTEMPT_2_AWAITING_GOLDEN_DEER",
   "purpose": [
     "Resolve only exact PED-linked deer.ypmd ClipSet+Clip samples through CLIP_SETS metadata, dictionary identity, exact YCD, typed clip and animation.",
     "Inspect BoneId namespaces of exact resolved sample animations before any point-cloud pose matching.",
@@ -45,7 +45,7 @@
   "readyForRsc7Bake": false,
   "productionRsc7Bake": "BLOCKED",
   "preBuildGateVerified": true,
-  "buildVerified": false,
+  "buildVerified": true,
   "goldenDeerVerified": false,
   "preBuildGateVerifiedDate": "2026-09-21",
   "preBuildGateResult": "PASS_AFTER_COMPILE_HOTFIX",
@@ -62,6 +62,16 @@
       "cause": "Six CS0123 errors: Select(FormatHash) over IEnumerable<ushort> cannot bind to FormatHash(uint).",
       "fix": "Replace all six method-group uses with Select(x => FormatHash(x)).",
       "scientificClassification": "NONE"
+    },
+    {
+      "attempt": 2,
+      "repositoryHead": "10d4d3f79a0e1f78ef523fd70797e386a0428bd2",
+      "result": "PASS",
+      "errors": 0,
+      "warnings": 5,
+      "elapsedSeconds": 6.3,
+      "weightPreflightCommandVerified": true,
+      "scientificClassification": "NONE_PENDING_GOLDEN_DEER"
     }
   ],
   "compileHotfix": {
@@ -73,5 +83,17 @@
     "gateReverified": true,
     "gateReverifiedHead": "087d5f9181e6d60916b98ecfa83637187b1ca3c8",
     "gateReverifiedResult": "PASS"
-  }
+  },
+  "buildVerifiedAttempt": 2,
+  "buildRepositoryHead": "10d4d3f79a0e1f78ef523fd70797e386a0428bd2",
+  "buildResult": "PASS",
+  "buildElapsedSeconds": 6.3,
+  "buildWarnings": 5,
+  "buildWarningSummary": [
+    "NETSDK1138: net7.0-windows is out of support.",
+    "CS8321: ReadQuaternionObject declared but never used.",
+    "CS8321: EscapeCSharp declared but never used."
+  ],
+  "engineHost": ".repro/v0.7.50/Engine/CTB-CreatureBridge.EngineHost.exe",
+  "weightPreflightCommandVerified": true
 }
