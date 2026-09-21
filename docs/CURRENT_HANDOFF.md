@@ -1115,7 +1115,7 @@ Strict rules:
 - production bake remains BLOCKED.
 
 Canonical v0.7.48 patch SHA-256:
-`fa9a4c8de2bf499f13907e4a6cbc3cbbe66c437d84794875beae7bae5a71fc46`
+`1feb4d369fc6799ebffe08136b0cace0cb6a294335f772417a41e7501e0b7b20`
 
 New output:
 `<rdrfull-prefix>.rsc8-typed-frame-filter-binding.json`
