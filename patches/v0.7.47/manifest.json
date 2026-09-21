@@ -1,0 +1,47 @@
+{
+  "version": "v0.7.47-alpha",
+  "checkpoint": "Typed Expression Track Bridge",
+  "baseCheckpoint": "v0.7.46-alpha",
+  "preparedFromRepositoryHead": "b28fe0d21eea7b15f9a03abe6353e01ff94761b0",
+  "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+  "patch": "patches/v0.7.47/creaturebridge.incremental.patch",
+  "patchSha256": "c3b266fd4def4216bbe50574753ed602c5f3fc6e4fffd3e2bfbfeb4a96641213",
+  "status": "SOURCE_CHECKPOINT_COMMITTED_AWAITING_OWNER_BUILD_AND_GOLDEN_DEER",
+  "purpose": [
+    "Parse RDR2 YED resources through CodeX Rsc8ExpressionDictionary instead of widening raw ushort scans.",
+    "Evaluate high-bit flagged-track adjacency independently from Rsc8ExpressionOpBone TrackIndex/BoneId.",
+    "Calibrate each relation against the 46 known direct anchors before reporting the 104 alternates."
+  ],
+  "referenceFindings": {
+    "codeX_RSC8": "Rsc8ExpressionTrack stores BoneId + Track + TypeAndFlag; the high bit is exposed as Flag, but no RSC8 BuildBoneTracksDict alias implementation was found in CodeX.",
+    "codeWalker_RSC7": "BuildBoneTracksDict maps a high-bit ExpressionTrack to the most recent preceding non-high-bit track after clearing the flag.",
+    "codeWalker_runtime": "Renderable consumes BoneTracksDict only for animation track numbers 24/25/26 before skeleton lookup.",
+    "expressionOpBone": "Rsc8ExpressionOpBone stores TrackIndex + BoneId + Track + Format + ComponentIndex + UseDefaults; TrackIndex is documented as the expression BoneTracks-array index."
+  },
+  "expectedDelta": {
+    "files": 8,
+    "functional": [
+      "BUILD_ENGINE.bat",
+      "CTB-CreatureBridge.EngineHost/Program.cs",
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs"
+    ],
+    "packagingDocs": [
+      "CodeX.Games.CreatureBridge/README.md",
+      "HOTFIX_v0.7.46_ANIMATION_NAMESPACE_RESOURCE_CENSUS.txt",
+      "HOTFIX_v0.7.47_TYPED_EXPRESSION_TRACK_BRIDGE.txt",
+      "README.txt",
+      "VERSION.txt"
+    ]
+  },
+  "expectedOutput": "<rdrfull-prefix>.rsc8-typed-expression-track-bridge.json",
+  "expectedCalibration": {
+    "directAnchors": 46,
+    "alternateIds": 104,
+    "strictGate": "46/46 comparable + identity-only + zero conflicts"
+  },
+  "promotesMappings": false,
+  "readyForRsc7Bake": false,
+  "productionRsc7Bake": "BLOCKED",
+  "buildVerified": false,
+  "goldenDeerVerified": false
+}
