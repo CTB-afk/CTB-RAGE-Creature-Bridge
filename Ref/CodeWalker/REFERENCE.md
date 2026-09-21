@@ -63,3 +63,29 @@ CodeWalker is currently **research-only**. Its presence or update does not alter
 - `ReadyForRsc7Bake=NO`.
 
 If CodeWalker is later used as a build dependency or as authoritative conversion output, that use must be pinned and verified separately.
+
+
+## Owner local sync verification
+
+Owner ran:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\Ref\sync-ref.ps1
+```
+
+from CTB repository head:
+
+`cc8fb2d1b19b42532f610012f26df713a464a244`
+
+Result:
+
+```text
+Sollumz_GTA5 -> 419718a299df69ff2da9b427c2d2b6c783d2b711
+Sollumz_RDR  -> 4f9d10d14467f4e88dda577f997f3c16a8d0a14b
+CodeWalker   -> 485d56bec00262ed7fa472261cce7bbc6202b96e
+Reference sync complete.
+```
+
+Status: **PASS**.
+
+This verifies that the owner-local research clone for CodeWalker resolved to the pinned commit. It does not promote CodeWalker into the reproducibility-authoritative build baseline.
