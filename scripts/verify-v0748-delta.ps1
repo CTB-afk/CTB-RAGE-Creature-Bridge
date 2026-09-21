@@ -7,7 +7,7 @@ $RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $Baseline = "3cf856cd4d7a05546824dd577705bdd77504aa24"
 $V46CheckpointHead = "b28fe0d21eea7b15f9a03abe6353e01ff94761b0"
 $V47CheckpointHead = "26739cc021ce018bc71dc3b9d7e6a13e4e5d0872"
-$ExpectedPatchSha = "fa9a4c8de2bf499f13907e4a6cbc3cbbe66c437d84794875beae7bae5a71fc46"
+$ExpectedPatchSha = "1feb4d369fc6799ebffe08136b0cace0cb6a294335f772417a41e7501e0b7b20"
 
 $ExpectedDelta = [ordered]@{
     "BUILD_ENGINE.bat" = "Modified"
