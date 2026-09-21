@@ -933,3 +933,18 @@ Patch SHA-256:
 `07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244`
 
 Next owner action: build/run v0.7.46 once and return the console log + compact research-bundle ZIP + main preflight JSON.
+
+
+## v0.7.46 build failure override — 2026-09-21
+
+The first owner build of v0.7.46 on `e065ad726ac21401bfdcb19ee0e1c3a3a3bc477b` failed before Golden Deer with CS0103 because the namespace-census startup log referenced out-of-scope local `prefilter`.
+
+Corrected source keeps the same eight-file scope and only changes that logging expression to report:
+- minAnchorIdentityPrefilter;
+- structuredAlternateRunLength;
+- pairDeltas.Length.
+
+Previous gate PASS is superseded for the corrected patch. Rerun `scripts/verify-v0746-delta.ps1` after pulling the hotfix; do not build until it passes.
+
+Corrected patch SHA-256: `57287261999c8db0be5eccf3d94e496e955ffb01bae0af54db44006becd2bc95`
+ReadyForRsc7Bake remains NO.

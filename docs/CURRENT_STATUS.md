@@ -1083,3 +1083,25 @@ Verified:
 - namespace census output wired into producer + compact bundle.
 
 v0.7.46 is now **CLEARED FOR BUILD**. Build and Golden Deer preflight have not yet been run.
+
+
+## v0.7.46 first build failure / CS0103 hotfix
+
+Owner reconstructed v0.7.46 successfully from GitHub, then the real CodeX build failed before Golden Deer on commit `e065ad726ac21401bfdcb19ee0e1c3a3a3bc477b`:
+
+```text
+Rdr2AnimationDiscoveryProbe.cs(11048,131): CS0103 prefilter does not exist in the current context
+```
+
+v0.7.45 protected source remained unchanged and AssetBrowser was restored.
+
+Root cause is confined to the new namespace-census startup log. The corrected patch replaces the invalid out-of-scope `prefilter.Length` reference with in-scope prefilter configuration values. Solver semantics and the bake gate are unchanged.
+
+Corrected patch SHA-256: `57287261999c8db0be5eccf3d94e496e955ffb01bae0af54db44006becd2bc95`
+
+State:
+- corrected v0.7.46 source: READY;
+- pre-build delta gate: MUST BE RERUN;
+- build: NOT CLEARED until gate passes again;
+- Golden Deer: NOT RUN;
+- ReadyForRsc7Bake: NO.

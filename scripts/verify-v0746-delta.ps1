@@ -5,8 +5,10 @@ $ErrorActionPreference = "Stop"
 
 $RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $Baseline = "3cf856cd4d7a05546824dd577705bdd77504aa24"
-$ExpectedPatchSha = "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244"
-$ExpectedRawPatchSha = "338324fe3dc0b6c46580d6c9effccf11c7c695af0caa5dd830736cff8164288a"
+$ExpectedPatchSha = "57287261999c8db0be5eccf3d94e496e955ffb01bae0af54db44006becd2bc95"
+$ExpectedRawPatchSha = "57287261999c8db0be5eccf3d94e496e955ffb01bae0af54db44006becd2bc95"
+$HistoricalPatchSha = "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244"
+$HistoricalRawPatchSha = "338324fe3dc0b6c46580d6c9effccf11c7c695af0caa5dd830736cff8164288a"
 
 $ExpectedDelta = [ordered]@{
     "BUILD_ENGINE.bat" = "Modified"
@@ -132,19 +134,26 @@ $rawBaseline = Get-GitBlobBytes $Baseline $patchPath
 
 $rawHeadSha = Get-BytesSha256 $rawHead
 $rawBaselineSha = Get-BytesSha256 $rawBaseline
-if ($rawHeadSha -ne $ExpectedRawPatchSha -or $rawBaselineSha -ne $ExpectedRawPatchSha) {
-    throw "v0.7.46 raw patch blob drifted. HEAD=$rawHeadSha baseline=$rawBaselineSha expected=$ExpectedRawPatchSha"
+if ($rawBaselineSha -ne $HistoricalRawPatchSha) {
+    throw "Historical baseline v0.7.46 raw patch drifted. baseline=$rawBaselineSha expected=$HistoricalRawPatchSha"
+}
+if ($rawHeadSha -ne $ExpectedRawPatchSha) {
+    throw "Current v0.7.46 raw patch blob drifted. HEAD=$rawHeadSha expected=$ExpectedRawPatchSha"
 }
 
 $canonicalHead = Ensure-TrailingLf $rawHead
 $canonicalBaseline = Ensure-TrailingLf $rawBaseline
 $canonicalHeadSha = Get-BytesSha256 $canonicalHead
 $canonicalBaselineSha = Get-BytesSha256 $canonicalBaseline
-if ($canonicalHeadSha -ne $ExpectedPatchSha -or $canonicalBaselineSha -ne $ExpectedPatchSha) {
-    throw "v0.7.46 canonical patch drifted. HEAD=$canonicalHeadSha baseline=$canonicalBaselineSha expected=$ExpectedPatchSha"
+if ($canonicalBaselineSha -ne $HistoricalPatchSha) {
+    throw "Historical baseline v0.7.46 canonical patch drifted. baseline=$canonicalBaselineSha expected=$HistoricalPatchSha"
 }
-Write-Host "[PASS] v0.7.46 incremental patch is byte-identical to the reviewed baseline patch."
-Write-Host "[PASS] Canonical patch SHA-256 = $canonicalHeadSha"
+if ($canonicalHeadSha -ne $ExpectedPatchSha) {
+    throw "Current corrected v0.7.46 canonical patch drifted. HEAD=$canonicalHeadSha expected=$ExpectedPatchSha"
+}
+Write-Host "[PASS] Historical pre-hotfix v0.7.46 patch remains preserved at the immutable baseline."
+Write-Host "[PASS] Current corrected v0.7.46 patch matches the reviewed CS0103 hotfix revision."
+Write-Host "[PASS] Corrected canonical patch SHA-256 = $canonicalHeadSha"
 
 $patchText = [System.Text.Encoding]::UTF8.GetString($canonicalHead)
 $patchPaths = [regex]::Matches($patchText, '(?m)^diff --git a/(.+?) b/(.+?)$') |
@@ -234,6 +243,16 @@ try {
         throw "Required namespace census output token is missing from reconstructed v0.7.46."
     }
     Write-Host "[PASS] Namespace/resource census output is wired into producer + research bundle."
+
+    if ($deltaProbeText.Contains("prefilter={prefilter.Length:N0}")) {
+        throw "CS0103 regression token is still present in reconstructed v0.7.46."
+    }
+    foreach ($token in @("anchorIdentityPrefilter={minAnchorIdentityPrefilter:N0}", "structuredAltRun={structuredAlternateRunLength:N0}", "pairDeltas={pairDeltas.Length:N0}")) {
+        if (-not $deltaProbeText.Contains($token)) {
+            throw "Expected CS0103 hotfix token is missing: $token"
+        }
+    }
+    Write-Host "[PASS] CS0103 prefilter-scope regression is removed from reconstructed source."
 
     Write-Host ""
     Write-Host "[PASS] v0.7.46 PRE-BUILD DELTA GATE PASSED."

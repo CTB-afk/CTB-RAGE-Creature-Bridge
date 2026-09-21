@@ -27,7 +27,7 @@ index fe7d5b2..28c62ea 100644
          };
  
 diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
-index 8935755..34c0b6c 100644
+index 8935755..9fb51a8 100644
 --- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
 +++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
 @@ -528,6 +528,18 @@ namespace CodeX.Games.CreatureBridge.Geometry
@@ -61,7 +61,7 @@ index 8935755..34c0b6c 100644
                  $"readyForRsc7Bake={(report.ReadyForRsc7Bake ? "YES" : "NO")}, " +
                  $"bakeManifest={(report.Rsc7BakeManifestWritten ? "YES" : "NO")}");
              log?.Invoke($"[RDR-ANIM] Report: {report.OutputPath}");
-@@ -10711,6 +10728,517 @@ namespace CodeX.Games.CreatureBridge.Geometry
+@@ -10711,6 +10728,518 @@ namespace CodeX.Games.CreatureBridge.Geometry
          }
  
  
@@ -382,7 +382,8 @@ index 8935755..34c0b6c 100644
 +
 +                log?.Invoke(
 +                    $"[RDR-ANIM] RSC8 namespace resource census: candidates={entries.Count:N0}, rotationIds={rotationSet.Count:N0}, " +
-+                    $"alternates={alternateSet.Count:N0}, seedIds={seedSet.Count:N0}, seedOnly={seedOnlySet.Count:N0}, prefilter={prefilter.Length:N0}");
++                    $"alternates={alternateSet.Count:N0}, seedIds={seedSet.Count:N0}, seedOnly={seedOnlySet.Count:N0}, " +
++                    $"anchorIdentityPrefilter={minAnchorIdentityPrefilter:N0}, structuredAltRun={structuredAlternateRunLength:N0}, pairDeltas={pairDeltas.Length:N0}");
 +
 +                foreach (var row in entries.Take(entryBudget))
 +                {
@@ -579,7 +580,7 @@ index 8935755..34c0b6c 100644
          private static void WriteRsc8AnimationTemporalRotationFingerprintProbe(
              Rdr2AnimationDiscoveryReport report,
              SkeletonIR seedSourceSkeleton,
-@@ -14717,6 +15245,21 @@ namespace CodeX.Games.CreatureBridge.Geometry
+@@ -14717,6 +15246,21 @@ namespace CodeX.Games.CreatureBridge.Geometry
          public int Rsc8CombinedStaticTransformMissingPositionRows { get; set; }
          public int Rsc8CombinedStaticTransformErrors { get; set; }
          public string Rsc8CombinedStaticTransformError { get; set; }
