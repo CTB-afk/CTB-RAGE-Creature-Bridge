@@ -1785,3 +1785,31 @@ Current stage: **PRE-BUILD GATE VERIFIED / OWNER BUILD PENDING**.
 
 No v0.7.52 Golden Deer result exists yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
+## v0.7.52 owner build — VERIFIED
+
+Owner reconstructed canonical v0.7.52 and completed the real CodeX build.
+
+Result: **BUILD SUCCESS**
+
+- CodeX.Core: PASS
+- CodeX.Games.RDR2: PASS
+- CodeX.Games.GTA5: PASS
+- CodeX.Games.CreatureBridge: PASS
+- CTB-CreatureBridge.EngineHost win-x64: PASS
+- `weight-preflight` command present
+- AssetBrowser customization restored
+- build duration: 11.9 s
+- warnings: 5, non-blocking
+
+Warnings:
+- NETSDK1138 for `net7.0-windows` end-of-support;
+- CS8321 for unused `ReadQuaternionObject`;
+- CS8321 for unused `EscapeCSharp`.
+
+EngineHost:
+`F:\Project_and_myfile\Project\Github\CTB-CreatureBridge-EngineBuild-v0.7.52-alpha\Engine\CTB-CreatureBridge.EngineHost.exe`
+
+Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
+
+No v0.7.52 scientific classification yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
