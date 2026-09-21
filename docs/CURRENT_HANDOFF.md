@@ -1421,7 +1421,7 @@ Canonical patch:
 `patches/v0.7.50/creaturebridge.incremental.patch`
 
 SHA-256:
-`20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2`
+`c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503`
 
 The new resolver follows only the exact PED-linked Deer sample chain:
 
@@ -1460,7 +1460,7 @@ Result: **PASS**
 Confirmed:
 - immutable baseline ancestry;
 - protected checkpoints through v0.7.49 unchanged;
-- canonical patch SHA `20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2`;
+- canonical patch SHA `c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503`;
 - exact approved eight-path EngineBuild delta;
 - manifest safety contract;
 - successful v0.7.49 and v0.7.50 reconstruction;
@@ -1478,3 +1478,30 @@ Do not run Golden Deer until the real CodeX build reports `BUILD SUCCESS.`
 No scientific result exists yet for v0.7.50. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
 PowerShell operator convention remains: every command sent to the owner must be one physical line.
+
+## v0.7.50 owner build attempt 1 — COMPILE FAILURE / HOTFIX READY
+
+The real owner build reached CodeX.Games.CreatureBridge and failed with **6 CS0123 errors**. This is an infrastructure/source bug, not scientific evidence.
+
+Exact cause:
+- six `ushort` collections used `.Select(FormatHash)`;
+- existing helper is `FormatHash(uint)`;
+- method-group binding cannot satisfy `Func<ushort,string>`.
+
+Fix committed:
+- six sites now use `.Select(x => FormatHash(x))`;
+- scientific resolver semantics are unchanged.
+
+New canonical patch SHA:
+`c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503`
+
+The previous pre-build gate PASS covered the old patch bytes and is therefore invalidated.
+
+Current stage:
+**COMPILE HOTFIX COMMITTED / GATE REVERIFY PENDING / BUILD RETEST PENDING / GOLDEN DEER PENDING**.
+
+Do not build yet. Rerun `scripts/verify-v0750-delta.ps1` after pulling the hotfix. The gate now explicitly protects against this delegate-binding regression.
+
+No v0.7.50 scientific classification. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake BLOCKED.
+
+PowerShell operator convention: every owner command remains one physical line.
