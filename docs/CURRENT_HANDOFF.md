@@ -957,3 +957,19 @@ After reconstructing the corrected v0.7.46 source, the gate falsely flagged the 
 The gate now scopes the CS0103 regression check specifically to `WriteRsc8AnimationNamespaceResourceCensus`.
 
 No EngineBuild source or patch changed in this gate-only correction. Rerun the gate; do not build until it passes.
+
+
+## v0.7.46 result override — classification B
+
+Real CodeX build: PASS.
+
+Namespace census result:
+- 104 alternate + 104 seed-only namespaces do co-occur completely in multiple real YCD resources;
+- strongest ranked deer-specific evidence is `a_c_deer.yed` with 30/46 identity anchors but only 5 paired alternates and 31 conflicts;
+- full-namespace controls can pair up to ~62/104 alternates but with poor anchor calibration and dozens of conflicts;
+- no clean authoritative remap was found;
+- scan reached the 2 GiB budget and is not globally exhaustive.
+
+Classification is B (evidence-only). Do not promote mappings or open the RSC7 bake gate.
+
+Next research should parse typed YED/YCD structure around these candidates instead of widening raw ushort overlap scans.
