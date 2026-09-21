@@ -1,0 +1,572 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.46
+-
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.46
++title CTB Creature Bridge - CodeX Engine Builder v0.7.47
++
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.47
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -474,7 +474,8 @@
+             ".rsc8-animation-temporal-rotation-fingerprints.json",
+             ".rsc8-animation-static-rotation-bind-probe.json",
+             ".rsc8-animation-combined-static-transform-probe.json",
+-            ".rsc8-animation-namespace-resource-census.json",
++            ".rsc8-animation-namespace-resource-census.json",
++            ".rsc8-typed-expression-track-bridge.json",
+             ".rsc7-bake-manifest.json",
+         };
+ 
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -534,13 +534,21 @@
+             // Search the real RDR2 resource namespace for files that contain BOTH the canonical
+             // animation-ID bank and the seed-native tag bank, and score regular ushort pair
+             // layouts that could be an explicit animation-rig retarget/remap table. Evidence only.
+-            WriteRsc8AnimationNamespaceResourceCensus(
+-                manager,
+-                report,
+-                seedRuntimeSkeleton,
+-                log);
+-
+-            var legacyAuthoritative =
++            WriteRsc8AnimationNamespaceResourceCensus(
++                manager,
++                report,
++                seedRuntimeSkeleton,
++                log);
++
++            // v0.7.47: typed YED evidence only. Keep the RSC7 flag hypothesis and
++            // the native RSC8 ExpressionOpBone TrackIndex relation independent.
++            WriteRsc8TypedExpressionTrackBridge(
++                manager,
++                report,
++                seedRuntimeSkeleton,
++                log);
++
++            var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+                 (clipDictionaryAuthoritative || movementClipSetAuthoritative || taskLocoAuthoritative);
+@@ -11240,7 +11248,426 @@
+             }
+         }
+ 
+-        private static void WriteRsc8AnimationTemporalRotationFingerprintProbe(
++
++        private static void WriteRsc8TypedExpressionTrackBridge(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport report,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Action<string> log)
++        {
++            if (manager == null ||
++                report == null ||
++                seedRuntimeSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten ||
++                report.Rsc8MappingNamespaceRotationIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var probePath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-typed-expression-track-bridge.json"
++                    : outputPath + ".rsc8-typed-expression-track-bridge.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                            .ThenByDescending(x => x.Tracks)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++
++                var rotationSet = (bodyEntry?.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>())
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .ToHashSet();
++
++                var seedSet = (seedRuntimeSkeleton.BonesMap?.Keys ?? Enumerable.Empty<ushort>())
++                    .Distinct()
++                    .ToHashSet();
++
++                var directSet = rotationSet.Intersect(seedSet).ToHashSet();
++                var alternateSet = rotationSet.Except(seedSet).ToHashSet();
++                var seedOnlySet = seedSet.Except(rotationSet).ToHashSet();
++
++                if (rotationSet.Count == 0 || alternateSet.Count == 0 || seedOnlySet.Count == 0)
++                    throw new InvalidOperationException("Rotation/seed namespace split is empty.");
++
++                var aliasForward = new Dictionary<ushort, Dictionary<ushort, int>>();
++                var aliasReverse = new Dictionary<ushort, Dictionary<ushort, int>>();
++                var opForward = new Dictionary<ushort, Dictionary<ushort, int>>();
++                var opReverse = new Dictionary<ushort, Dictionary<ushort, int>>();
++
++                void Add(Dictionary<ushort, Dictionary<ushort, int>> map, ushort source, ushort target)
++                {
++                    if (!rotationSet.Contains(source) || !seedSet.Contains(target))
++                        return;
++                    if (!map.TryGetValue(source, out var targets))
++                    {
++                        targets = new Dictionary<ushort, int>();
++                        map.Add(source, targets);
++                    }
++                    targets.TryGetValue(target, out var support);
++                    targets[target] = support + 1;
++                }
++
++                object Summarize(string name, Dictionary<ushort, Dictionary<ushort, int>> map)
++                {
++                    var comparable = directSet.Count(map.ContainsKey);
++                    var identity = directSet.Count(id =>
++                        map.TryGetValue(id, out var targets) && targets.ContainsKey(id));
++                    var identityOnly = directSet.Count(id =>
++                        map.TryGetValue(id, out var targets) &&
++                        targets.Count == 1 && targets.ContainsKey(id));
++                    var conflicts = directSet.Count(id =>
++                        map.TryGetValue(id, out var targets) &&
++                        targets.Keys.Any(target => target != id));
++                    var fullGate =
++                        directSet.Count == 46 &&
++                        comparable == 46 &&
++                        identityOnly == 46 &&
++                        conflicts == 0;
++
++                    var candidates = alternateSet
++                        .Where(map.ContainsKey)
++                        .OrderBy(id => id)
++                        .Select(id => (object)new
++                        {
++                            AnimationId = $"0x{id:X4}",
++                            CandidateCount = map[id].Count,
++                            Targets = map[id]
++                                .OrderByDescending(x => x.Value)
++                                .ThenBy(x => x.Key)
++                                .Take(8)
++                                .Select(x => new
++                                {
++                                    SeedTag = $"0x{x.Key:X4}",
++                                    Support = x.Value,
++                                    SeedOnly = seedOnlySet.Contains(x.Key),
++                                })
++                                .ToList(),
++                        })
++                        .ToList();
++
++                    return new
++                    {
++                        Name = name,
++                        DirectAnchorUniverse = directSet.Count,
++                        ComparableDirectAnchors = comparable,
++                        IdentityDirectAnchors = identity,
++                        IdentityOnlyDirectAnchors = identityOnly,
++                        ConflictingDirectAnchors = conflicts,
++                        Full46CalibrationGate = fullGate,
++                        AlternateUniverse = alternateSet.Count,
++                        AlternateRows = candidates.Count,
++                        PromotionAllowed = false,
++                        Candidates = candidates,
++                    };
++                }
++
++                object Compare(
++                    string name,
++                    Dictionary<ushort, Dictionary<ushort, int>> left,
++                    Dictionary<ushort, Dictionary<ushort, int>> right)
++                {
++                    var comparable = 0;
++                    var agreements = 0;
++                    var disagreements = 0;
++                    foreach (var id in alternateSet)
++                    {
++                        if (!left.TryGetValue(id, out var a) ||
++                            !right.TryGetValue(id, out var b) ||
++                            a.Count != 1 || b.Count != 1)
++                            continue;
++                        comparable++;
++                        if (a.Keys.First() == b.Keys.First()) agreements++;
++                        else disagreements++;
++                    }
++                    return new
++                    {
++                        Name = name,
++                        ComparableUniqueAlternates = comparable,
++                        Agreements = agreements,
++                        Disagreements = disagreements,
++                        PromotionAllowed = false,
++                    };
++                }
++
++                const int typedYedBudget = 4096;
++                const int maxYedBytes = 32 * 1024 * 1024;
++
++                var entries = manager.EntryDict.Values
++                    .OfType<GameArchiveFileInfo>()
++                    .Where(x =>
++                        !string.IsNullOrWhiteSpace(x.Path) &&
++                        string.Equals(Path.GetExtension(x.Name ?? x.Path), ".yed", StringComparison.OrdinalIgnoreCase))
++                    .Select(x => new
++                    {
++                        Entry = x,
++                        ExactDeer = (x.Name ?? x.Path).EndsWith("a_c_deer.yed", StringComparison.OrdinalIgnoreCase),
++                        DeerRelated = (x.Path ?? string.Empty).IndexOf("deer", StringComparison.OrdinalIgnoreCase) >= 0,
++                    })
++                    .GroupBy(x => x.Entry.Path, StringComparer.OrdinalIgnoreCase)
++                    .Select(g => g.First())
++                    .OrderByDescending(x => x.ExactDeer)
++                    .ThenByDescending(x => x.DeerRelated)
++                    .ThenBy(x => x.Entry.Path, StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var fileRows = new List<object>();
++                var filesLoaded = 0;
++                var errors = 0;
++                var skippedLarge = 0;
++                var expressionsVisited = 0;
++                var tracksVisited = 0;
++                var flaggedTracks = 0;
++                var flaggedTracks2426 = 0;
++                var opBoneVisited = 0;
++                var opBoneValidTrackIndex = 0;
++                var opBoneIdentity = 0;
++                var opTrackMatch = 0;
++                var opFormatMatch = 0;
++
++                foreach (var row in entries.Take(typedYedBudget))
++                {
++                    byte[] data;
++                    try { data = manager.GetFileData(row.Entry.Path); }
++                    catch (Exception ex)
++                    {
++                        errors++;
++                        if (errors <= 12)
++                            log?.Invoke($"[RDR-ANIM] typed-yed-data-error path={row.Entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                        continue;
++                    }
++
++                    if (data == null || data.Length == 0) continue;
++                    if (data.Length > maxYedBytes)
++                    {
++                        skippedLarge++;
++                        continue;
++                    }
++                    if (!(row.Entry is Rpf8ResourceFileEntry resourceEntry)) continue;
++
++                    Rsc8Expression[] expressions;
++                    try
++                    {
++                        var yed = new YedFile(resourceEntry);
++                        yed.Load(data);
++                        expressions = yed.ExpressionDictionary?.Expressions ?? Array.Empty<Rsc8Expression>();
++                    }
++                    catch (Exception ex)
++                    {
++                        errors++;
++                        if (errors <= 12)
++                            log?.Invoke($"[RDR-ANIM] typed-yed-parse-error path={row.Entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                        continue;
++                    }
++
++                    filesLoaded++;
++                    var fileFlagged = 0;
++                    var fileOps = 0;
++                    var fileRelevant = false;
++
++                    foreach (var expression in expressions)
++                    {
++                        if (expression == null) continue;
++                        expressionsVisited++;
++
++                        var tracks = expression.Tracks.Items ?? Array.Empty<Rsc8ExpressionTrack>();
++                        tracksVisited += tracks.Length;
++                        Rsc8ExpressionTrack? previousUnflagged = null;
++
++                        foreach (var track in tracks)
++                        {
++                            if (!track.Flag)
++                            {
++                                previousUnflagged = track;
++                                continue;
++                            }
++
++                            flaggedTracks++;
++                            fileFlagged++;
++                            if (track.Track == 24 || track.Track == 25 || track.Track == 26)
++                                flaggedTracks2426++;
++
++                            if (!previousUnflagged.HasValue || track.BoneId == 0) continue;
++                            var previous = previousUnflagged.Value;
++
++                            if (rotationSet.Contains(track.BoneId) && seedSet.Contains(previous.BoneId))
++                            {
++                                Add(aliasForward, track.BoneId, previous.BoneId);
++                                fileRelevant = true;
++                            }
++                            if (rotationSet.Contains(previous.BoneId) && seedSet.Contains(track.BoneId))
++                            {
++                                Add(aliasReverse, previous.BoneId, track.BoneId);
++                                fileRelevant = true;
++                            }
++                        }
++
++                        foreach (var stream in expression.Streams.Items ?? Array.Empty<Rsc8ExpressionStream>())
++                        {
++                            if (stream?.Instructions == null) continue;
++                            foreach (var instruction in stream.Instructions)
++                            {
++                                if (!(instruction is Rsc8ExpressionOpBone op)) continue;
++                                opBoneVisited++;
++                                fileOps++;
++                                if (op.TrackIndex >= tracks.Length) continue;
++
++                                opBoneValidTrackIndex++;
++                                var indexed = tracks[op.TrackIndex];
++                                if (op.BoneId == indexed.BoneId) opBoneIdentity++;
++                                if (op.Track == indexed.Track) opTrackMatch++;
++                                if (op.Format == indexed.Type) opFormatMatch++;
++
++                                if (rotationSet.Contains(op.BoneId) && seedSet.Contains(indexed.BoneId))
++                                {
++                                    Add(opForward, op.BoneId, indexed.BoneId);
++                                    fileRelevant = true;
++                                }
++                                if (rotationSet.Contains(indexed.BoneId) && seedSet.Contains(op.BoneId))
++                                {
++                                    Add(opReverse, indexed.BoneId, op.BoneId);
++                                    fileRelevant = true;
++                                }
++                            }
++                        }
++                    }
++
++                    if (fileRelevant || row.ExactDeer || row.DeerRelated)
++                    {
++                        fileRows.Add(new
++                        {
++                            Path = row.Entry.Path,
++                            Bytes = data.LongLength,
++                            row.ExactDeer,
++                            row.DeerRelated,
++                            ExpressionCount = expressions.Length,
++                            FlaggedTracks = fileFlagged,
++                            ExpressionOpBone = fileOps,
++                            RelevantToTargetNamespaces = fileRelevant,
++                        });
++                    }
++                }
++
++                var probe = new
++                {
++                    SchemaVersion = 1,
++                    Probe = "v0.7.47-typed-expression-track-bridge",
++                    Safety = new
++                    {
++                        EvidenceOnly = true,
++                        PromotionAllowed = false,
++                        ReadyForRsc7BakeChanged = false,
++                        Rsc7AliasSemanticsAssumedForRsc8 = false,
++                        ProductionRsc7Bake = "BLOCKED",
++                    },
++                    Namespace = new
++                    {
++                        RotationIds = rotationSet.Count,
++                        DirectAnchors = directSet.Count,
++                        Alternates = alternateSet.Count,
++                        SeedIds = seedSet.Count,
++                        SeedOnly = seedOnlySet.Count,
++                        ExpectedDirectAnchors = 46,
++                        ExpectedAlternates = 104,
++                    },
++                    ReferenceSemantics = new
++                    {
++                        Rsc8ExpressionTrack = "BoneId + Track + TypeAndFlag; CodeX exposes Flag but has no RSC8 BuildBoneTracksDict.",
++                        CodeWalkerRsc7 = "High-bit record aliases to the latest preceding unflagged track; renderer consumes that dictionary only for animation tracks 24/25/26.",
++                        Rsc8ExpressionOpBone = "TrackIndex indexes Expression.Tracks and is stored beside BoneId/Track/Format.",
++                    },
++                    Scan = new
++                    {
++                        CandidateYedFiles = entries.Count,
++                        FileBudget = typedYedBudget,
++                        FilesLoaded = filesLoaded,
++                        ParseErrors = errors,
++                        SkippedLarge = skippedLarge,
++                        Truncated = entries.Count > typedYedBudget,
++                        ExpressionsVisited = expressionsVisited,
++                        TracksVisited = tracksVisited,
++                        FlaggedTracks = flaggedTracks,
++                        FlaggedTracksInRsc7RuntimeBand2426 = flaggedTracks2426,
++                        ExpressionOpBoneVisited = opBoneVisited,
++                        ExpressionOpBoneValidTrackIndex = opBoneValidTrackIndex,
++                        ExpressionOpBoneIdentity = opBoneIdentity,
++                        ExpressionOpBoneTrackMatch = opTrackMatch,
++                        ExpressionOpBoneFormatMatch = opFormatMatch,
++                    },
++                    TrackAliasPath = new
++                    {
++                        Rsc7StyleFlaggedToPrevious = Summarize("flagged->previous-unflagged", aliasForward),
++                        ReverseControl = Summarize("previous-unflagged->flagged", aliasReverse),
++                    },
++                    ExpressionOpBonePath = new
++                    {
++                        OpToIndexedTrack = Summarize("op.BoneId->Tracks[TrackIndex].BoneId", opForward),
++                        ReverseControl = Summarize("Tracks[TrackIndex].BoneId->op.BoneId", opReverse),
++                    },
++                    CrossPath = new[]
++                    {
++                        Compare("alias-forward vs op-forward", aliasForward, opForward),
++                        Compare("alias-forward vs op-reverse", aliasForward, opReverse),
++                        Compare("alias-reverse vs op-forward", aliasReverse, opForward),
++                        Compare("alias-reverse vs op-reverse", aliasReverse, opReverse),
++                    },
++                    Files = fileRows,
++                    Rules = new[]
++                    {
++                        "The 46 direct anchors are the calibration gate.",
++                        "RSC7 high-bit semantics are a reference hypothesis only and are not assumed for RSC8.",
++                        "The flag path and ExpressionOpBone TrackIndex path remain independent.",
++                        "The 104 alternates are evidence-only; no mapping is promoted.",
++                        "ReadyForRsc7Bake remains NO and production RSC7 bake remains blocked.",
++                    },
++                };
++
++                File.WriteAllText(
++                    probePath,
++                    JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 typed expression bridge: loaded={filesLoaded:N0}/{entries.Count:N0}, " +
++                    $"flagged={flaggedTracks:N0}, flagged24-26={flaggedTracks2426:N0}, opBone={opBoneVisited:N0}, " +
++                    $"validTrackIndex={opBoneValidTrackIndex:N0}, errors={errors:N0}");
++                log?.Invoke($"[RDR-ANIM] RSC8 TYPED EXPRESSION TRACK BRIDGE REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                log?.Invoke($"[RDR-ANIM] RSC8 TYPED EXPRESSION TRACK BRIDGE ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
++        private static void WriteRsc8AnimationTemporalRotationFingerprintProbe(
+             Rdr2AnimationDiscoveryReport report,
+             SkeletonIR seedSourceSkeleton,
+             Action<string> log)
+diff --git a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+--- a/CodeX.Games.CreatureBridge/README.md
++++ b/CodeX.Games.CreatureBridge/README.md
+@@ -1,4 +1,8 @@
+-# CTB Creature Bridge — v0.7.46 research checkpoint
++# CTB Creature Bridge — v0.7.47 research checkpoint
++
++v0.7.47 adds an evidence-only typed RSC8 expression-track bridge. It parses YED resources through CodeX Rsc8ExpressionDictionary, evaluates the RSC7-style high-bit adjacency hypothesis independently from Rsc8ExpressionOpBone TrackIndex/BoneId, and calibrates both against the 46 known direct anchors before reporting the 104 alternates. CodeWalker's RSC7 runtime use is limited to animation tracks 24/25/26, so that semantic is not assumed for RSC8. No mapping is promoted and ReadyForRsc7Bake remains blocked.
++
++# CTB Creature Bridge — v0.7.46 research checkpoint
+ 
+ v0.7.46 adds an evidence-only RSC8 animation-namespace resource census. The combined static transform experiment did not produce authoritative alternate BoneId mappings, so this checkpoint searches real RDR2 YMT/YAD/YED and relevant creature/animation resources for an explicit retarget/remap layout containing both the 150 animation rotation IDs and the 150 seed-native tags. Regular ushort pair layouts are ranked by known direct-anchor identity pairs before alternate rows. No mapping is promoted and the production RSC7 bake gate remains blocked.
+ 
+diff --git a/HOTFIX_v0.7.46_ANIMATION_NAMESPACE_RESOURCE_CENSUS.txt b/HOTFIX_v0.7.46_ANIMATION_NAMESPACE_RESOURCE_CENSUS.txt
+deleted file mode 100644
+--- a/HOTFIX_v0.7.46_ANIMATION_NAMESPACE_RESOURCE_CENSUS.txt
++++ /dev/null
+@@ -1,21 +0,0 @@
+-CTB Creature Bridge v0.7.46-alpha
+-
+-PURPOSE
+-- Preserve v0.7.45 compact research output.
+-- Stop tuning ambiguous static-transform weights.
+-- Search the real RDR2 resource namespace for an explicit animation-rig BoneId -> seed-native-tag retarget/remap structure.
+-
+-METHOD
+-- Reconstruct the 150 canonical body rotation IDs (46 direct + 104 alternate).
+-- Reconstruct the 150 seed-native tags (46 shared + 104 seed-only).
+-- Scan YMT/YAD/YED and relevant creature/animation resources.
+-- Expand only structure-aware candidates: known direct-anchor identity pairs or a regular three-ID alternate run.
+-- Score ushort pair layouts at regular byte deltas using direct-anchor identity calibration first.
+-- Report candidates only; do not promote mappings.
+-
+-OUTPUT
+-<rdrfull-prefix>.rsc8-animation-namespace-resource-census.json
+-(included automatically in <rdrfull-prefix>.research-bundle.zip)
+-
+-SAFETY
+-ReadyForRsc7Bake remains NO until an authoritative track map is independently proven.
+diff --git a/HOTFIX_v0.7.47_TYPED_EXPRESSION_TRACK_BRIDGE.txt b/HOTFIX_v0.7.47_TYPED_EXPRESSION_TRACK_BRIDGE.txt
+new file mode 100644
+--- /dev/null
++++ b/HOTFIX_v0.7.47_TYPED_EXPRESSION_TRACK_BRIDGE.txt
+@@ -0,0 +1,20 @@
++CTB Creature Bridge v0.7.47-alpha
++TYPED EXPRESSION TRACK BRIDGE
++
++PURPOSE
++- Parse RDR2 YED through CodeX Rsc8ExpressionDictionary.
++- Test high-bit flagged-track adjacency only as an RSC7 reference hypothesis.
++- Test Rsc8ExpressionOpBone TrackIndex/BoneId independently.
++- Use the 46 direct anchors as the calibration gate.
++- Report the 104 alternates without mapping promotion.
++
++REFERENCE LIMIT
++CodeWalker RSC7 BuildBoneTracksDict maps a flagged ExpressionTrack to the most recent preceding unflagged track, but CodeWalker rendering consumes that dictionary only for animation tracks 24/25/26. v0.7.47 therefore does not assume the same meaning for RSC8 rotation tracks.
++
++OUTPUT
++*.rsc8-typed-expression-track-bridge.json
++The Engine Host includes this report in the compact research bundle.
++
++SAFETY
++ReadyForRsc7Bake remains NO.
++Production RSC7 bake remains BLOCKED.
+diff --git a/README.txt b/README.txt
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,8 @@
+-CTB Creature Bridge Engine Build Kit v0.7.46-alpha
++CTB Creature Bridge Engine Build Kit v0.7.47-alpha
++
++v0.7.47-alpha TYPED EXPRESSION TRACK BRIDGE: parses YED with CodeX Rsc8ExpressionDictionary and tests two independent structural paths: high-bit flagged-track adjacency and Rsc8ExpressionOpBone TrackIndex/BoneId. Each direction is calibrated by the 46 direct anchors before the 104 alternates are reported. No mapping is promoted; ReadyForRsc7Bake remains blocked.
++
++CTB Creature Bridge Engine Build Kit v0.7.46-alpha
+ 
+ v0.7.46-alpha ANIMATION NAMESPACE RESOURCE CENSUS: the real v0.7.44/v0.7.45 combined-static solver confirmed that position+rotation similarity is still non-authoritative (4/6 calibration anchors top-1, 68 ambiguous rows, 0 strict high-confidence mappings). The 104 alternate rotation IDs also form structured numeric banks and their static transforms are shared across the complete canter/trot body streams, consistent with a separate animation-rig namespace rather than a simple 104<->104 seed-bone permutation. v0.7.46 therefore stops tuning transform weights and searches real RDR2 resources for an explicit retarget/remap structure that contains both the canonical animation-ID namespace and the seed-native tag namespace. Candidate pair layouts are calibrated by known direct-anchor identity pairs before alternate rows are considered. Evidence-only: no mapping is promoted and ReadyForRsc7Bake remains blocked.
+ 
+diff --git a/VERSION.txt b/VERSION.txt
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1,1 +1,1 @@
+-v0.7.46-alpha
++v0.7.47-alpha
