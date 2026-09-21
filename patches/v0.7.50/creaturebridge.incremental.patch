@@ -1,0 +1,781 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.49
++title CTB Creature Bridge - CodeX Engine Builder v0.7.50
+ 
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.49
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.50
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -478,6 +478,7 @@
+             ".rsc8-typed-expression-track-bridge.json",
+             ".rsc8-typed-frame-filter-binding.json",
+             ".rsc8-typed-pose-matcher-namespace.json",
++            ".rsc8-pose-matcher-sample-clip-resolver.json",
+             ".rsc7-bake-manifest.json",
+         };
+ 
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -567,6 +567,16 @@
+                 runtimeSkeleton,
+                 log);
+ 
++            // v0.7.50: resolve exact PED-linked Pose Matcher ClipSet+Clip samples
++            // through CLIP_SETS -> dictionary -> YCD -> typed clip -> animation.
++            // Do not perform point-cloud mapping in this checkpoint.
++            WriteRsc8PoseMatcherSampleClipResolver(
++                manager,
++                report,
++                pedName,
++                seedRuntimeSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -12519,6 +12529,641 @@
+         }
+ 
+ 
++
++        private static void WriteRsc8PoseMatcherSampleClipResolver(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport report,
++            string pedName,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Action<string> log)
++        {
++            if (manager == null ||
++                report == null ||
++                seedRuntimeSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var resolverPath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-pose-matcher-sample-clip-resolver.json"
++                    : outputPath + ".rsc8-pose-matcher-sample-clip-resolver.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                            .ThenByDescending(x => x.Tracks)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++
++                var rotationSet = (bodyEntry?.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>())
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .ToHashSet();
++
++                var seedSet = (seedRuntimeSkeleton.BonesMap?.Keys ?? Enumerable.Empty<ushort>())
++                    .Distinct()
++                    .ToHashSet();
++                var directSet = rotationSet.Intersect(seedSet).ToHashSet();
++                var alternateSet = rotationSet.Except(seedSet).ToHashSet();
++                var seedOnlySet = seedSet.Except(rotationSet).ToHashSet();
++
++                if (directSet.Count == 0 || alternateSet.Count == 0)
++                    throw new InvalidOperationException("Canonical direct/alternate namespace split is empty.");
++
++                var dfm = manager.DataFileMgr;
++                if (dfm?.EnabledDataFiles == null)
++                    throw new InvalidOperationException("RDR2 DataFileMgr is not initialized.");
++
++                // Resolve the exact PED-linked Pose Matcher again rather than consuming the
++                // v0.7.49 JSON artifact. This keeps the evidence chain typed and reproducible.
++                string poseMatcherName = null;
++                var peds = new RDR2Peds();
++                peds.Init(manager);
++                if (!string.IsNullOrWhiteSpace(pedName) &&
++                    peds.InitDatas.TryGetValue(pedName.ToLowerInvariant(), out var init))
++                {
++                    poseMatcherName = init?.PoseMatcherName?.Trim();
++                }
++
++                if (string.IsNullOrWhiteSpace(poseMatcherName))
++                    throw new InvalidOperationException("PED PoseMatcherName is empty.");
++
++                var poseMatcherHash = new JenkHash(poseMatcherName).Hash;
++                var ypmdEntry = dfm.TryGetStreamEntry(new JenkHash(poseMatcherHash), Rpf8FileExt.ypmd);
++                if (ypmdEntry == null)
++                {
++                    ypmdEntry = manager.EntryDict.Values
++                        .OfType<Rpf8FileEntry>()
++                        .FirstOrDefault(x =>
++                            x.FileExtId == Rpf8FileExt.ypmd &&
++                            (x.FileHash.Hash == poseMatcherHash ||
++                             string.Equals(Path.GetFileNameWithoutExtension(x.Name ?? x.Path), poseMatcherName, StringComparison.OrdinalIgnoreCase)));
++                }
++                if (ypmdEntry == null)
++                    throw new InvalidOperationException($"Exact PED-linked YPMD not found for {poseMatcherName} ({FormatHash(poseMatcherHash)}).");
++
++                var ypmdData = manager.GetFileData(ypmdEntry.Path);
++                var ypmd = new YpmdFile(ypmdEntry);
++                ypmd.Load(ypmdData);
++                var poseDictionary = ypmd.PoseMatchers;
++                if (poseDictionary == null)
++                    throw new InvalidOperationException("Linked YPMD did not contain a PoseMatcher dictionary.");
++
++                var sampleRows = new List<(string MatcherName, uint MatcherHash, uint[] Tags, uint ClipSet, uint Clip, float Offset)>();
++                var seenPoseEntries = new HashSet<Rsc8PoseMatcherEntry>();
++                foreach (var head in poseDictionary.PoseMatcherMap.Items ?? Array.Empty<Rsc8PoseMatcherEntry>())
++                {
++                    var mapEntry = head;
++                    while (mapEntry != null && seenPoseEntries.Add(mapEntry))
++                    {
++                        var item = mapEntry.Item.Item;
++                        if (item != null)
++                        {
++                            var tags = (item.Weights.Items ?? Array.Empty<Rsc8PoseMatcherWeightSet>())
++                                .Select(x => x.Tag)
++                                .Distinct()
++                                .OrderBy(x => x)
++                                .ToArray();
++
++                            foreach (var sample in item.Samples.Items ?? Array.Empty<Rsc8PoseMatcherSample>())
++                            {
++                                if (sample == null) continue;
++                                sampleRows.Add((
++                                    item.Name.Value,
++                                    mapEntry.Hash.Hash,
++                                    tags,
++                                    sample.ClipSet.Hash,
++                                    sample.Clip.Hash,
++                                    sample.Offset));
++                            }
++                        }
++                        mapEntry = mapEntry.Next.Item;
++                    }
++                }
++
++                var targetClipSets = sampleRows.Select(x => x.ClipSet).Where(x => x != 0).Distinct().ToHashSet();
++                var clipSetIndex = new Dictionary<uint, List<(string Path, int Index, string KeyText, object Entry)>>();
++                var clipSetFiles = 0;
++                var clipSetEntries = 0;
++                var clipSetErrors = 0;
++
++                if (dfm.EnabledDataFiles.TryGetValue("CLIP_SETS_FILE", out var clipSetContainer) &&
++                    clipSetContainer is IEnumerable clipSetEnumerable)
++                {
++                    foreach (var raw in clipSetEnumerable)
++                    {
++                        if (raw is not Rpf8FileEntry fileEntry || string.IsNullOrWhiteSpace(fileEntry.Path)) continue;
++                        object bag = null;
++                        try { bag = manager.GetFileDataBag(fileEntry.Path); }
++                        catch (Exception ex)
++                        {
++                            clipSetErrors++;
++                            if (clipSetErrors <= 12)
++                                log?.Invoke($"[RDR-ANIM] pose-sample-clipset-error path={fileEntry.Path} error={ex.GetType().Name}: {ex.Message}");
++                        }
++                        if (bag == null) continue;
++                        clipSetFiles++;
++
++                        foreach (var indexed in EnumerateDataBagIndexedEntries(bag, 50000))
++                        {
++                            clipSetEntries++;
++                            if (!TryGetDataBagEntryKeyHash(indexed.Entry, out var keyHash, out var keyText) || keyHash == 0)
++                                continue;
++                            if (!clipSetIndex.TryGetValue(keyHash, out var list))
++                            {
++                                list = new List<(string Path, int Index, string KeyText, object Entry)>();
++                                clipSetIndex[keyHash] = list;
++                            }
++                            list.Add((fileEntry.Path, indexed.Index, keyText, indexed.Entry));
++                        }
++                    }
++                }
++
++                var dictionaryResolutionCache = new Dictionary<uint, (Rpf8FileEntry Entry, string Kind, string Name)>();
++                var ycdCache = new Dictionary<string, YcdFile>(StringComparer.OrdinalIgnoreCase);
++                var animationMapCache = new Dictionary<string, Dictionary<uint, List<(Rsc8Anim Anim, string Source)>>>(StringComparer.OrdinalIgnoreCase);
++
++                uint DictionaryHash(string text)
++                {
++                    if (string.IsNullOrWhiteSpace(text)) return 0;
++                    return TryParseCollisionHash(text.Trim(), out var collision)
++                        ? collision
++                        : new JenkHash(text.Trim().ToLowerInvariant()).Hash;
++                }
++
++                (Rpf8FileEntry Entry, string Kind, string Name) ResolveDictionary(string name, uint hash)
++                {
++                    if (hash == 0) hash = DictionaryHash(name);
++                    if (hash == 0) return (null, "none", name);
++                    if (dictionaryResolutionCache.TryGetValue(hash, out var cached)) return cached;
++
++                    Rpf8FileEntry entry = null;
++                    string kind = "none";
++
++                    try { entry = dfm.TryGetStreamEntry(new JenkHash(hash), Rpf8FileExt.ycd); } catch { }
++                    if (entry != null) kind = "exact-stream-hash";
++
++                    if (entry == null)
++                    {
++                        var local = hash;
++                        entry = manager.EntryDict.Values
++                            .OfType<Rpf8FileEntry>()
++                            .FirstOrDefault(x => x.FileExtId == Rpf8FileExt.ycd && x.FileHash.Hash == local);
++                        if (entry != null) kind = "exact-file-hash";
++                    }
++
++                    if (entry == null && !string.IsNullOrWhiteSpace(name) && !TryParseCollisionHash(name, out _))
++                    {
++                        entry = manager.EntryDict.Values
++                            .OfType<Rpf8FileEntry>()
++                            .FirstOrDefault(x =>
++                                x.FileExtId == Rpf8FileExt.ycd &&
++                                string.Equals(Path.GetFileNameWithoutExtension(x.Name), name.Trim(), StringComparison.OrdinalIgnoreCase));
++                        if (entry != null) kind = "exact-name";
++                    }
++
++                    if (entry == null)
++                    {
++                        entry = ResolveYcdByLogicalClipDictionaryHash(
++                            manager,
++                            hash,
++                            name ?? FormatHash(hash),
++                            report,
++                            log,
++                            out var logicalKind);
++                        if (entry != null || !string.Equals(logicalKind, "none", StringComparison.OrdinalIgnoreCase))
++                            kind = logicalKind;
++                    }
++
++                    var result = (entry, kind, name);
++                    dictionaryResolutionCache[hash] = result;
++                    return result;
++                }
++
++                YcdFile LoadYcd(Rpf8FileEntry entry)
++                {
++                    if (entry == null || string.IsNullOrWhiteSpace(entry.Path)) return null;
++                    if (ycdCache.TryGetValue(entry.Path, out var cached)) return cached;
++                    var loaded = manager.LoadFilePack<YcdFile>(entry);
++                    ycdCache[entry.Path] = loaded;
++                    return loaded;
++                }
++
++                Dictionary<uint, List<(Rsc8Anim Anim, string Source)>> BuildAnimationMap(Rpf8FileEntry ycdEntry, YcdFile ycd)
++                {
++                    if (ycdEntry == null || ycd?.Clips == null)
++                        return new Dictionary<uint, List<(Rsc8Anim Anim, string Source)>>();
++                    if (animationMapCache.TryGetValue(ycdEntry.Path, out var cached)) return cached;
++
++                    var result = new Dictionary<uint, List<(Rsc8Anim Anim, string Source)>>();
++
++                    void AddDictionaryAnimations(Rsc8AnimDictionary dict, string source)
++                    {
++                        if (dict?.Dict == null) return;
++                        foreach (var kvp in dict.Dict)
++                        {
++                            if (kvp.Key == 0 || kvp.Value == null) continue;
++                            if (!result.TryGetValue(kvp.Key, out var list))
++                            {
++                                list = new List<(Rsc8Anim Anim, string Source)>();
++                                result[kvp.Key] = list;
++                            }
++                            if (!list.Any(x => ReferenceEquals(x.Anim, kvp.Value)))
++                                list.Add((kvp.Value, source));
++                        }
++                    }
++
++                    if (ycd.Clips.AnimDicts.Items != null)
++                    {
++                        for (var i = 0; i < ycd.Clips.AnimDicts.Items.Length; i++)
++                            AddDictionaryAnimations(ycd.Clips.AnimDicts.Items[i], $"embedded:{i}");
++                    }
++
++                    if (ycd.Clips.AnimDictImports.Items != null)
++                    {
++                        foreach (var import in ycd.Clips.AnimDictImports.Items)
++                        {
++                            var yadEntry = dfm.TryGetStreamEntry(import.Hash, Rpf8FileExt.yad);
++                            if (yadEntry == null) continue;
++                            var yad = manager.LoadFilePack<YadFile>(yadEntry);
++                            AddDictionaryAnimations(yad?.Anims, "import:" + yadEntry.Path);
++                        }
++                    }
++
++                    animationMapCache[ycdEntry.Path] = result;
++                    return result;
++                }
++
++                var exactClipSetSamples = 0;
++                var samplesWithDictionary = 0;
++                var samplesWithYcd = 0;
++                var samplesWithExactClip = 0;
++                var samplesWithAnimationObject = 0;
++                var samplesWithAlternates = 0;
++                var samplesWithDirectAnchors = 0;
++                var ambiguousClipSamples = 0;
++                var resolverErrors = 0;
++                var resultRows = new List<object>();
++
++                foreach (var sample in sampleRows)
++                {
++                    var chainRows = new List<object>();
++                    var dictionaryRefs = new List<(string Name, uint Hash, string Evidence)>();
++                    var visitedClipSets = new HashSet<uint>();
++
++                    void FollowClipSet(uint clipSetHash, int depth, string evidence)
++                    {
++                        if (clipSetHash == 0 || depth > 4 || !visitedClipSets.Add(clipSetHash)) return;
++                        if (!clipSetIndex.TryGetValue(clipSetHash, out var matches)) return;
++
++                        foreach (var match in matches)
++                        {
++                            var semantic = FlattenDataBagSemanticScalars(match.Entry, 18, 120000, 12000);
++                            var localDicts = new List<(string Name, uint Hash, string Evidence)>();
++                            uint fallbackHash = 0;
++                            string fallbackName = null;
++
++                            foreach (var scalar in semantic)
++                            {
++                                if (string.IsNullOrWhiteSpace(scalar)) continue;
++                                var dm = Regex.Match(
++                                    scalar,
++                                    @"^entry\.Item\.(?:DictionaryIds\[\d+\]|Groups\[\d+\]\.DictId)=(?<value>.+)$",
++                                    RegexOptions.IgnoreCase);
++                                if (dm.Success)
++                                {
++                                    var value = dm.Groups["value"].Value?.Trim();
++                                    var hash = DictionaryHash(value);
++                                    if (hash != 0)
++                                        localDicts.Add((value, hash, $"clipset:{FormatHash(clipSetHash)}"));
++                                    continue;
++                                }
++
++                                if (scalar.StartsWith("entry.Item.FallbackId=", StringComparison.OrdinalIgnoreCase))
++                                    fallbackName = scalar.Substring("entry.Item.FallbackId=".Length).Trim();
++                                else if (scalar.StartsWith("entry.Item.FallbackId.Hash=", StringComparison.OrdinalIgnoreCase))
++                                {
++                                    var raw = scalar.Substring("entry.Item.FallbackId.Hash=".Length).Trim();
++                                    uint.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out fallbackHash);
++                                }
++                            }
++
++                            foreach (var d in localDicts)
++                            {
++                                if (!dictionaryRefs.Any(x => x.Hash == d.Hash))
++                                    dictionaryRefs.Add(d);
++                            }
++
++                            chainRows.Add(new
++                            {
++                                ClipSetHash = FormatHash(clipSetHash),
++                                Depth = depth,
++                                Evidence = evidence,
++                                Path = match.Path,
++                                EntryIndex = match.Index,
++                                KeyText = match.KeyText,
++                                DictionaryRefs = localDicts.Select(x => new
++                                {
++                                    x.Name,
++                                    Hash = FormatHash(x.Hash),
++                                    x.Evidence,
++                                }).ToList(),
++                                FallbackName = fallbackName,
++                                FallbackHash = FormatHash(fallbackHash),
++                            });
++
++                            if (fallbackHash == 0 && !string.IsNullOrWhiteSpace(fallbackName))
++                                fallbackHash = DictionaryHash(fallbackName);
++                            if (fallbackHash != 0)
++                                FollowClipSet(fallbackHash, depth + 1, $"fallback-from:{FormatHash(clipSetHash)}");
++                        }
++                    }
++
++                    FollowClipSet(sample.ClipSet, 0, "pose-matcher-sample");
++                    if (chainRows.Count > 0) exactClipSetSamples++;
++                    if (dictionaryRefs.Count > 0) samplesWithDictionary++;
++
++                    var clipMatches = new List<object>();
++                    var animationObjects = new List<Rsc8Anim>();
++                    var sampleAlternateIds = new HashSet<ushort>();
++                    var sampleDirectIds = new HashSet<ushort>();
++                    var sampleSeedOnlyIds = new HashSet<ushort>();
++                    var ycdPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++
++                    foreach (var dictRef in dictionaryRefs)
++                    {
++                        try
++                        {
++                            var resolved = ResolveDictionary(dictRef.Name, dictRef.Hash);
++                            var ycdEntry = resolved.Entry;
++                            if (ycdEntry == null) continue;
++                            ycdPaths.Add(ycdEntry.Path);
++
++                            var ycd = LoadYcd(ycdEntry);
++                            var clips = ycd?.Clips;
++                            if (clips == null) continue;
++                            var animMap = BuildAnimationMap(ycdEntry, ycd);
++
++                            foreach (var clip in clips.Clips ?? Array.Empty<Rsc8Clip>())
++                            {
++                                if (clip == null || clip.NameHash.Hash != sample.Clip) continue;
++
++                                var animationRefs = new List<(uint Hash, Rsc8Anim Anim, string Source)>();
++                                if (clip is Rsc8ClipSingle single)
++                                {
++                                    animationRefs.Add((single.AnimationHash.Hash, single.AnimationRef.Item, "clip-single"));
++                                }
++                                else if (clip is Rsc8ClipMulti multi && multi.Parts.Items != null)
++                                {
++                                    foreach (var part in multi.Parts.Items)
++                                    {
++                                        if (part?.Clips.Items == null) continue;
++                                        foreach (var sub in part.Clips.Items)
++                                        {
++                                            if (sub == null) continue;
++                                            animationRefs.Add((sub.AnimationHash.Hash, sub.AnimationRef.Item, "clip-multi"));
++                                        }
++                                    }
++                                }
++
++                                var animRows = new List<object>();
++                                foreach (var a in animationRefs)
++                                {
++                                    var candidates = new List<(Rsc8Anim Anim, string Source)>();
++                                    if (a.Anim != null) candidates.Add((a.Anim, a.Source + ":ptr"));
++                                    if (a.Hash != 0 && animMap.TryGetValue(a.Hash, out var mapped))
++                                        candidates.AddRange(mapped);
++
++                                    var uniqueCandidates = candidates
++                                        .Where(x => x.Anim != null)
++                                        .GroupBy(x => $"{x.Anim.Name}|{x.Anim.Signature:X8}|{x.Anim.FrameCount}", StringComparer.OrdinalIgnoreCase)
++                                        .Select(g => g.First())
++                                        .ToList();
++
++                                    if (uniqueCandidates.Count == 0)
++                                    {
++                                        animRows.Add(new
++                                        {
++                                            AnimationHash = FormatHash(a.Hash),
++                                            Resolved = false,
++                                            CandidateCount = 0,
++                                        });
++                                        continue;
++                                    }
++
++                                    foreach (var candidate in uniqueCandidates)
++                                    {
++                                        var anim = candidate.Anim;
++                                        if (!animationObjects.Contains(anim)) animationObjects.Add(anim);
++                                        var boneIds = anim.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++                                        var uniqueIds = boneIds.Where(x => x.BoneId != 0).Select(x => x.BoneId).Distinct().ToHashSet();
++                                        var direct = uniqueIds.Intersect(directSet).OrderBy(x => x).ToList();
++                                        var alternates = uniqueIds.Intersect(alternateSet).OrderBy(x => x).ToList();
++                                        var seedOnly = uniqueIds.Intersect(seedOnlySet).OrderBy(x => x).ToList();
++
++                                        foreach (var id in direct) sampleDirectIds.Add(id);
++                                        foreach (var id in alternates) sampleAlternateIds.Add(id);
++                                        foreach (var id in seedOnly) sampleSeedOnlyIds.Add(id);
++
++                                        animRows.Add(new
++                                        {
++                                            AnimationHash = FormatHash(a.Hash),
++                                            Resolved = true,
++                                            candidate.Source,
++                                            anim.Name,
++                                            Signature = $"0x{anim.Signature:X8}",
++                                            anim.FrameCount,
++                                            anim.Duration,
++                                            Tracks = boneIds.Length,
++                                            UniqueNonZeroBoneIds = uniqueIds.Count,
++                                            DirectAnchorIds = direct.Select(FormatHash).ToList(),
++                                            AlternateIds = alternates.Select(FormatHash).ToList(),
++                                            SeedOnlyIds = seedOnly.Select(FormatHash).ToList(),
++                                            TypeHistogram = boneIds.GroupBy(x => x.TypeId).OrderBy(g => g.Key)
++                                                .ToDictionary(g => g.Key.ToString(CultureInfo.InvariantCulture), g => g.Count()),
++                                            TrackHistogram = boneIds.GroupBy(x => x.TrackId).OrderBy(g => g.Key)
++                                                .ToDictionary(g => g.Key.ToString(CultureInfo.InvariantCulture), g => g.Count()),
++                                        });
++                                    }
++                                }
++
++                                clipMatches.Add(new
++                                {
++                                    DictionaryName = dictRef.Name,
++                                    DictionaryHash = FormatHash(dictRef.Hash),
++                                    DictionaryEvidence = dictRef.Evidence,
++                                    YcdResolutionKind = resolved.Kind,
++                                    YcdPath = ycdEntry.Path,
++                                    YcdFileHash = FormatHash(ycdEntry.FileHash.Hash),
++                                    YcdDictionaryName = clips.Name,
++                                    ClipName = clip.Name,
++                                    ClipNameHash = FormatHash(clip.NameHash.Hash),
++                                    ClipDictHash = FormatHash(clip.DictHash.Hash),
++                                    ClipType = clip.Type.ToString(),
++                                    AnimationRefs = animRows,
++                                });
++                            }
++                        }
++                        catch (Exception ex)
++                        {
++                            resolverErrors++;
++                            if (resolverErrors <= 20)
++                                log?.Invoke($"[RDR-ANIM] pose-sample-resolver-error clipSet={FormatHash(sample.ClipSet)} clip={FormatHash(sample.Clip)} error={ex.GetType().Name}: {ex.Message}");
++                        }
++                    }
++
++                    if (ycdPaths.Count > 0) samplesWithYcd++;
++                    if (clipMatches.Count > 0) samplesWithExactClip++;
++                    if (animationObjects.Count > 0) samplesWithAnimationObject++;
++                    if (sampleAlternateIds.Count > 0) samplesWithAlternates++;
++                    if (sampleDirectIds.Count > 0) samplesWithDirectAnchors++;
++                    if (clipMatches.Count > 1) ambiguousClipSamples++;
++
++                    resultRows.Add(new
++                    {
++                        MatcherName = sample.MatcherName,
++                        MatcherHash = FormatHash(sample.MatcherHash),
++                        MatcherTags = sample.Tags.Select(x => $"0x{x:X8}").ToList(),
++                        ClipSet = FormatHash(sample.ClipSet),
++                        Clip = FormatHash(sample.Clip),
++                        sample.Offset,
++                        ExactClipSetEntryCount = chainRows.Count(x =>
++                            string.Equals(
++                                x.GetType().GetProperty("ClipSetHash")?.GetValue(x) as string,
++                                FormatHash(sample.ClipSet),
++                                StringComparison.OrdinalIgnoreCase)),
++                        ClipSetChain = chainRows,
++                        DictionaryReferenceCount = dictionaryRefs.Count,
++                        YcdCount = ycdPaths.Count,
++                        ExactTypedClipMatches = clipMatches.Count,
++                        AnimationObjectsResolved = animationObjects.Count,
++                        DirectAnchorIds = sampleDirectIds.OrderBy(x => x).Select(FormatHash).ToList(),
++                        AlternateIds = sampleAlternateIds.OrderBy(x => x).Select(FormatHash).ToList(),
++                        SeedOnlyIds = sampleSeedOnlyIds.OrderBy(x => x).Select(FormatHash).ToList(),
++                        ClipMatches = clipMatches,
++                        ExactPairEvidence = clipMatches.Count > 0
++                            ? "PED->PoseMatcher->YPMD sample ClipSet exact CLIP_SETS chain -> dictionary -> exact YCD -> typed clip NameHash"
++                            : null,
++                    });
++                }
++
++                var probe = new
++                {
++                    SchemaVersion = 1,
++                    Probe = "v0.7.50-ped-linked-pose-matcher-sample-clip-resolver",
++                    Safety = new
++                    {
++                        EvidenceOnly = true,
++                        PromotionAllowed = false,
++                        ReadyForRsc7BakeChanged = false,
++                        BareClipHashAuthoritativeAllowed = false,
++                        PointCloudMappingAllowed = false,
++                        OrdinalPairingAllowed = false,
++                        NumericNearestAllowed = false,
++                        ProductionRsc7Bake = "BLOCKED",
++                    },
++                    MultiReferenceBasis = new
++                    {
++                        CodeXRsc8 = "Rsc8PoseMatcherSample carries ClipSet+Clip+Offset; RSC8 CLIP_SETS/YCD typed structures expose dictionary, clip and animation identities.",
++                        CodeWalkerRsc7 = "Pinned YPDB sample ClipSet is documented as coming from clip_sets; Clip+Offset are sample identity fields. Structural control only.",
++                        SollumzRdr = "Pinned Sollumz_RDR has no independent Pose Matcher sample resolver or alternate BoneId remap.",
++                        GoldenDeerV0749 = "Exact deer.ypmd has 22 unique ClipSet+Clip pairs and proves bare Clip hashes are reused; pair context is mandatory.",
++                    },
++                    Ped = new
++                    {
++                        PedName = pedName,
++                        PoseMatcherName = poseMatcherName,
++                        PoseMatcherHash = FormatHash(poseMatcherHash),
++                        LinkedYpmdPath = ypmdEntry.Path,
++                    },
++                    Namespace = new
++                    {
++                        DirectAnchors = directSet.Count,
++                        Alternates = alternateSet.Count,
++                        SeedOnly = seedOnlySet.Count,
++                    },
++                    ClipSetIndex = new
++                    {
++                        FilesLoaded = clipSetFiles,
++                        EntriesScanned = clipSetEntries,
++                        UniqueKeys = clipSetIndex.Count,
++                        TargetClipSets = targetClipSets.Count,
++                        TargetClipSetsWithExactEntry = targetClipSets.Count(clipSetIndex.ContainsKey),
++                        Errors = clipSetErrors,
++                    },
++                    Summary = new
++                    {
++                        Samples = sampleRows.Count,
++                        ExactClipSetSamples = exactClipSetSamples,
++                        SamplesWithDictionary = samplesWithDictionary,
++                        SamplesWithYcd = samplesWithYcd,
++                        SamplesWithExactTypedClip = samplesWithExactClip,
++                        SamplesWithAnimationObject = samplesWithAnimationObject,
++                        SamplesWithDirectAnchors = samplesWithDirectAnchors,
++                        SamplesWithAlternates = samplesWithAlternates,
++                        AmbiguousClipSamples = ambiguousClipSamples,
++                        ResolverErrors = resolverErrors,
++                    },
++                    Samples = resultRows,
++                    Rules = new[]
++                    {
++                        "A bare Clip hash is never authoritative; ClipSet context must be preserved.",
++                        "Only exact CLIP_SETS top-level keys and their dictionary/fallback chain may nominate YCDs.",
++                        "Only typed clips inside those nominated YCDs may satisfy the sample Clip hash.",
++                        "Ambiguous exact matches remain ambiguous and are never silently selected.",
++                        "v0.7.50 inspects animation BoneId namespaces only; point-cloud mapping is deferred.",
++                        "No alternate mapping is promoted and ReadyForRsc7Bake remains NO.",
++                    },
++                };
++
++                File.WriteAllText(
++                    resolverPath,
++                    JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                log?.Invoke(
++                    $"[RDR-ANIM] Pose Matcher sample clip resolver: samples={sampleRows.Count:N0}, " +
++                    $"clipSetExact={exactClipSetSamples:N0}, dict={samplesWithDictionary:N0}, ycd={samplesWithYcd:N0}, " +
++                    $"clipExact={samplesWithExactClip:N0}, anim={samplesWithAnimationObject:N0}, " +
++                    $"direct={samplesWithDirectAnchors:N0}, alternates={samplesWithAlternates:N0}, " +
++                    $"ambiguous={ambiguousClipSamples:N0}, errors={resolverErrors + clipSetErrors:N0}");
++                log?.Invoke($"[RDR-ANIM] POSE MATCHER SAMPLE CLIP RESOLVER REPORT: {resolverPath}");
++            }
++            catch (Exception ex)
++            {
++                log?.Invoke($"[RDR-ANIM] POSE MATCHER SAMPLE CLIP RESOLVER ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
++
+         private static void WriteRsc8AnimationTemporalRotationFingerprintProbe(
+             Rdr2AnimationDiscoveryReport report,
+             SkeletonIR seedSourceSkeleton,
+diff --git a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+--- a/CodeX.Games.CreatureBridge/README.md
++++ b/CodeX.Games.CreatureBridge/README.md
+@@ -1,3 +1,7 @@
++# CTB Creature Bridge — v0.7.50 research checkpoint
++
++v0.7.50 adds an evidence-only PED-linked Pose Matcher sample clip resolver. It follows the exact Deer chain from PoseMatcherName -> deer.ypmd -> sample ClipSet -> exact CLIP_SETS entry -> dictionary/fallback chain -> exact YCD -> typed clip NameHash -> animation hash/object, then inspects only the resolved animation BoneId namespaces. Bare Clip hashes are never authoritative, ambiguous clip matches remain ambiguous, and point-cloud mapping is explicitly deferred. No mapping promotion or ReadyForRsc7Bake change is allowed.
++
+ # CTB Creature Bridge — v0.7.49 research checkpoint
+ 
+ v0.7.49 adds an evidence-only multi-reference typed RSC8 Pose Matcher namespace calibration. It reads the selected PED PoseMatcherName directly, parses YPMD through CodeX, preserves Rsc8PoseMatcherWeightSet.Tag as the full 32-bit value, measures exact overlap with the 46 direct anchors / 104 alternates / seed-only and composite tags, and compares Pose Matcher ClipSet/Clip samples to the authoritative Deer gait clip hashes. CodeWalker RSC7 Pose Matcher BoneTags are used only as a cross-version structural control; Sollumz_RDR is used as an independent negative control for ordinary YCD retarget behavior. No ordinal pairing, low-16 truncation, mapping promotion, or ReadyForRsc7Bake change is allowed.
+diff --git a/HOTFIX_v0.7.49_TYPED_POSE_MATCHER_NAMESPACE.txt b/HOTFIX_v0.7.49_TYPED_POSE_MATCHER_NAMESPACE.txt
+deleted file mode 100644
+--- a/HOTFIX_v0.7.49_TYPED_POSE_MATCHER_NAMESPACE.txt
++++ /dev/null
+@@ -1,26 +1,0 @@
+-CTB Creature Bridge v0.7.49-alpha
+-TYPED POSE-MATCHER NAMESPACE CALIBRATION
+-
+-PURPOSE
+-- Read the selected Deer PED PoseMatcherName directly from CPedModelInfo metadata.
+-- Resolve/scan typed RDR2 YPMD through CodeX Rsc8PoseMatcherDictionary.
+-- Preserve Rsc8PoseMatcherWeightSet.Tag as uint; never truncate to 16-bit as evidence.
+-- Measure exact typed overlap with 46 direct anchors, 104 alternates, seed-only tags, and composite tags.
+-- Measure ClipSet/Clip/Offset + point-cloud cardinality and exact authoritative Deer gait clip overlap.
+-
+-MULTI-REFERENCE BASIS
+-- CodeX RDR2: YPMD has Tag+Weight plus ClipSet/Clip/Offset PointCloud samples.
+-- Pinned CodeWalker GTA5: Pose Matcher carries explicit BoneTags+weights with the same sample family; structural control only.
+-- Sollumz_RDR: YCD BoneId+Track is preserved and retargeted only through armature bone tags; no hidden RDR2 BoneId resolver/YPMD bridge.
+-- Historical v0.7.35: GET_PED_BONE_INDEX passed 46/46 direct anchors but all 104 alternates returned -1.
+-
+-STRICT RULES
+-No ordinal pairing, fuzzy names, numeric-nearest mapping, low-16 truncation as evidence, or automatic mapping promotion.
+-
+-OUTPUT
+-*.rsc8-typed-pose-matcher-namespace.json
+-The Engine Host includes this report in the compact research bundle.
+-
+-SAFETY
+-ReadyForRsc7Bake remains NO.
+-Production RSC7 bake remains BLOCKED.
+diff --git a/HOTFIX_v0.7.50_POSE_MATCHER_SAMPLE_CLIP_RESOLVER.txt b/HOTFIX_v0.7.50_POSE_MATCHER_SAMPLE_CLIP_RESOLVER.txt
+new file mode 100644
+--- /dev/null
++++ b/HOTFIX_v0.7.50_POSE_MATCHER_SAMPLE_CLIP_RESOLVER.txt
+@@ -1,0 +1,29 @@
++CTB Creature Bridge v0.7.50-alpha
++PED-LINKED POSE MATCHER SAMPLE CLIP RESOLVER
++
++PURPOSE
++- Resolve only the exact PED-linked Deer Pose Matcher samples.
++- Preserve each sample as ClipSet + Clip + Offset.
++- Follow exact CLIP_SETS metadata to dictionary/fallback chains.
++- Resolve exact YCDs, typed RSC8 clip entries and animation hashes/objects.
++- Inspect resolved animation BoneId namespaces before any point-cloud matching.
++
++MULTI-REFERENCE BASIS
++- CodeX RDR2: typed Pose Matcher, CLIP_SETS, YCD, clip and animation structures.
++- Pinned CodeWalker RSC7: PoseMatcher sample ClipSet originates from clip_sets; Clip+Offset are sample identity fields.
++- Sollumz_RDR: no independent Pose Matcher sample resolver / alternate BoneId bridge.
++- Golden Deer v0.7.49: deer.ypmd is exact PED-linked evidence and proves bare Clip hashes are reused across ClipSets.
++
++STRICT RULES
++Bare Clip hash alone is never authoritative.
++No global bare-hash promotion.
++No point-cloud mapping in v0.7.50.
++No ordinal pairing, numeric-nearest mapping or automatic mapping promotion.
++
++OUTPUT
++*.rsc8-pose-matcher-sample-clip-resolver.json
++The Engine Host includes this report in the compact research bundle.
++
++SAFETY
++ReadyForRsc7Bake remains NO.
++Production RSC7 bake remains BLOCKED.
+diff --git a/README.txt b/README.txt
+--- a/README.txt
++++ b/README.txt
+@@ -1,3 +1,7 @@
++CTB Creature Bridge Engine Build Kit v0.7.50-alpha
++
++v0.7.50-alpha PED-LINKED POSE MATCHER SAMPLE CLIP RESOLVER: resolves the 22 exact deer.ypmd samples through ClipSet + Clip context into CLIP_SETS metadata, dictionary identities, exact YCDs, typed clips and animation objects, then reports the BoneId namespace of each exact resolved sample animation. It never treats bare Clip hashes as authoritative and deliberately defers point-cloud matching until exact sample-animation linkage is proven. No mapping promotion or ReadyForRsc7Bake change is allowed.
++
+ CTB Creature Bridge Engine Build Kit v0.7.49-alpha
+ 
+ v0.7.49-alpha TYPED POSE-MATCHER NAMESPACE CALIBRATION: cross-references CodeX RDR2 YPMD, pinned CodeWalker GTA5 Pose Matcher structure, Sollumz_RDR YCD retarget behavior, historical Story Mode runtime evidence, and the authoritative Golden Deer gait set. The probe reads PED PoseMatcherName directly, preserves each RDR2 YPMD WeightSet.Tag as the full 32-bit value, measures exact namespace overlap and Pose Matcher clip/point cardinality, and compares sample clip hashes with authoritative Deer gait clips. No ordinal pairing, low-16 truncation, mapping promotion, or ReadyForRsc7Bake change is allowed.
+diff --git a/VERSION.txt b/VERSION.txt
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1,1 +1,1 @@
+-v0.7.49-alpha
++v0.7.50-alpha
