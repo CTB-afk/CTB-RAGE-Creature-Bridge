@@ -1703,3 +1703,28 @@ Current stage: **SOURCE READY / PRE-BUILD GATE PENDING**.
 
 No v0.7.52 build or Golden Deer result exists yet. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
+## v0.7.51 Golden Deer — REVIEWED / decoder coverage limitation
+
+Golden Deer completed and emitted the PointCloud calibration artifact.
+
+Aggregate:
+- samples=22
+- successful=7
+- distinct successful ClipSets=5
+- orderWins=7/7 successful
+- similarity cross-validation=4/7
+- moving animation beats bind=4/7
+- DirectCalibrationGatePass=NO
+
+The v0.7.50 sample resolver stayed healthy at 19 exact animation resolutions with zero ambiguity/errors.
+
+Review of the research bundle found 12 calibration failures inside the new frame-zero quaternion helper: it applied the v0.7.41 omitted-W CachedQuaternion assumption to broader exact Pose Matcher animations where EvaluateVector returned non-zero W payloads.
+
+Classification: **INCONCLUSIVE — DECODER COVERAGE LIMITATION**.
+
+This is not treated as a PointCloud-order rejection. The successful subset contains very strong positive ordered-geometry evidence, including multiple samples with ~1e-4 or lower normalized geometric error.
+
+Next: characterize CachedQuaternion channel/payload forms on direct native tags before changing the decoder and rerunning calibration.
+
+No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
