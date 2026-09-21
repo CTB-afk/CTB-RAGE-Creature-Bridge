@@ -1158,3 +1158,22 @@ Classification: **B — strong but incomplete/ambiguous evidence-only**.
 No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains blocked.
 
 See `docs/checkpoints/V0.7.46_BUILD_AND_NAMESPACE_RESULT.md`.
+
+---
+
+## v0.7.47 source checkpoint — 2026-09-21
+
+**Stage:** SOURCE COMMITTED / BUILD PENDING / GOLDEN DEER PENDING
+
+- Source/gate ancestry through: `83981a1d3520599ab3e68b59d7f0392162895488`
+- Base checkpoint: `v0.7.46-alpha`
+- Patch SHA-256: `c3b266fd4def4216bbe50574753ed602c5f3fc6e4fffd3e2bfbfeb4a96641213`
+- Probe: typed RSC8 YED expression bridge
+- Independent paths: RSC7-style flag adjacency + RSC8 ExpressionOpBone TrackIndex/BoneId
+- Calibration: 46 direct anchors
+- Alternates: 104, evidence-only
+- Mapping promotion: **NO**
+- ReadyForRsc7Bake: **NO**
+- Production RSC7 bake: **BLOCKED**
+
+The v0.7.46 raw namespace census remains historical evidence and is not widened further. v0.7.47 must first pass the committed pre-build delta gate and real owner CodeX build; only then should the Golden Deer typed report be classified.
