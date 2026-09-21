@@ -9,7 +9,7 @@ $V46CheckpointHead = "b28fe0d21eea7b15f9a03abe6353e01ff94761b0"
 $V47CheckpointHead = "26739cc021ce018bc71dc3b9d7e6a13e4e5d0872"
 $V48CheckpointHead = "ce5981b0a05aadd8cd97b3f15d3c5d6d393906fc"
 $V49CheckpointHead = "c217f94fa40e0443d518a9bb211ab295eb87e7e1"
-$ExpectedPatchSha = "20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2"
+$ExpectedPatchSha = "c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503"
 
 $ExpectedDelta = [ordered]@{
     "BUILD_ENGINE.bat" = "Modified"
@@ -300,6 +300,12 @@ try {
     }
     if (-not $resolverMethod.Contains("AmbiguousClipSamples")) {
         throw "v0.7.50 must expose clip ambiguity rather than silently selecting."
+    }
+    if ($resolverMethod.Contains(".Select(FormatHash)")) {
+        throw "v0.7.50 ushort hash formatting must use an explicit lambda, not Select(FormatHash) method-group binding."
+    }
+    if (-not $resolverMethod.Contains("Select(x => FormatHash(x))")) {
+        throw "v0.7.50 explicit ushort->uint FormatHash lambda guard is missing."
     }
 
     Write-Host "[PASS] Exact PED-linked Pose Matcher sample chain, CLIP_SETS/YCD typed resolver, pair-context rules, and namespace inspection are present."
