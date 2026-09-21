@@ -1361,3 +1361,21 @@ The exact runtime lookup experiment was already verified in v0.7.35:
 So the v0.7.48 next-action note to rerun that helper was corrected as redundant.
 
 Current next research direction: inspect a different RSC8 animation-binding/retarget mechanism; do not widen YFD label scans or retry direct CPed BoneId lookup. No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+## v0.7.49 research checkpoint — multi-ref Pose Matcher candidate
+
+No v0.7.49 source patch yet.
+
+Independent reference evidence now supports a narrow Pose Matcher investigation:
+
+- CodeX RDR2 exposes PED `PoseMatcherName` and typed `.ypmd` resources with `Tag + Weight` feature entries plus `ClipSet + Clip + Offset + PointCloud` samples.
+- pinned CodeWalker GTA5 pose-matcher format explicitly contains BoneTags, weights, and corresponding point-cloud samples.
+- Sollumz_RDR has no hidden RDR2-specific YCD BoneId resolver; target animation IDs resolve against armature bone tags only.
+- v0.7.35 already rejects direct CPed lookup for all 104 alternate IDs.
+- v0.7.48 keeps all 104 unresolved.
+
+Next checkpoint is intentionally structural: identify the Deer-linked YPMD, preserve raw 32-bit tags, measure exact namespace overlap and sample cardinality, and compare clip references to the authoritative Deer gait set. No ordinal pairing and no mapping promotion.
+
+See `docs/checkpoints/V0.7.49_MULTI_REF_POSE_MATCHER_RESEARCH.md`.
+
+`ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
