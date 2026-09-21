@@ -158,7 +158,7 @@ finally {
     if ($IncrementalPatch -and (Test-Path -LiteralPath $IncrementalPatch)) {
         Remove-Item -LiteralPath $IncrementalPatch -Force
     }
-}
     if ($IncrementalPatch47 -and (Test-Path -LiteralPath $IncrementalPatch47)) {
         Remove-Item -LiteralPath $IncrementalPatch47 -Force
     }
+}
