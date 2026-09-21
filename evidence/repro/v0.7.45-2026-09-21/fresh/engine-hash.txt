@@ -1,0 +1,5 @@
+
+Algorithm : SHA256
+Hash      : 499F357EF2E10D7E074E8D90CAADBF42C03307016CCFC0FB8A2397A298E8BF58
+Path      : C:\Users\ctbafk\Documents\Codex\2026-09-21\referenced-chatgpt-conversation-this-is-an\work\fresh-clone\.repro\v0.7.45\Engine\CTB-CreatureBridge.EngineHost.exe
+

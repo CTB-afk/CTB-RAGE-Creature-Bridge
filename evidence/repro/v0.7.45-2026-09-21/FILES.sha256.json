@@ -1,0 +1,197 @@
+[
+  {
+    "Path": "fresh/artifact-manifest.json",
+    "SizeBytes": 2167,
+    "SHA256": "3b22c70e02090180f79baf971adef9863db3f215659f974b1449ad50b1ee39ba"
+  },
+  {
+    "Path": "fresh/engine-hash.txt",
+    "SizeBytes": 274,
+    "SHA256": "818196a70b7264337578183caf9dc258116bb9e2afa7545761477efb4229a5c5"
+  },
+  {
+    "Path": "fresh/exit-code.txt",
+    "SizeBytes": 3,
+    "SHA256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354"
+  },
+  {
+    "Path": "fresh/golden-deer-v0.7.45.candidate.rdrfull.research-bundle.zip",
+    "SizeBytes": 2024320,
+    "SHA256": "feacab58590e312b3a88f3c6686f304b0a3fcaf7fb39068ba3388b77d7f8663e"
+  },
+  {
+    "Path": "fresh/golden-deer-v0.7.45.json",
+    "SizeBytes": 1493,
+    "SHA256": "4e038979210c499eb21dd0bc0ac3a2ece226ac87db33fc8e243ac07bd937a7b3"
+  },
+  {
+    "Path": "fresh/inspection.json",
+    "SizeBytes": 45489,
+    "SHA256": "1d895abd2f9616e2f63342945e736d2dbed1c9777d870dffd2940a3da67759d2"
+  },
+  {
+    "Path": "fresh/process-id.txt",
+    "SizeBytes": 7,
+    "SHA256": "4978ef8eb6b916ed9c3f231098622456f500124c5b72b73e9aa6a109cbb182fb"
+  },
+  {
+    "Path": "fresh/stderr.log",
+    "SizeBytes": 245992,
+    "SHA256": "2584b16dcabc81ef138d27d2beaebfa61f6abf5abb310b5179d3250d1790ca05"
+  },
+  {
+    "Path": "fresh/stdout.log",
+    "SizeBytes": 0,
+    "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "Path": "primary/artifact-manifest.json",
+    "SizeBytes": 2167,
+    "SHA256": "2db4f28d4f82edaeb8f56c9e63d0d35adbc23d2153755aa3253404bae29008a6"
+  },
+  {
+    "Path": "primary/engine-hash.txt",
+    "SizeBytes": 233,
+    "SHA256": "a89aeef1b91b2cf79b3347ed60061ccc660a683323a95c87e4870526619a6b0c"
+  },
+  {
+    "Path": "primary/exit-code.txt",
+    "SizeBytes": 3,
+    "SHA256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354"
+  },
+  {
+    "Path": "primary/golden-deer-v0.7.45.candidate.rdrfull.research-bundle.zip",
+    "SizeBytes": 2024323,
+    "SHA256": "021f5020c8c315d99338a861caeb06f1337d4aa9bd3bb22f41b889435391effa"
+  },
+  {
+    "Path": "primary/golden-deer-v0.7.45.json",
+    "SizeBytes": 1493,
+    "SHA256": "4e038979210c499eb21dd0bc0ac3a2ece226ac87db33fc8e243ac07bd937a7b3"
+  },
+  {
+    "Path": "primary/inspection.json",
+    "SizeBytes": 45489,
+    "SHA256": "1d895abd2f9616e2f63342945e736d2dbed1c9777d870dffd2940a3da67759d2"
+  },
+  {
+    "Path": "primary/process-id.txt",
+    "SizeBytes": 7,
+    "SHA256": "0787f8cc9bc84e1f59af98a30d54bdf6a93e93f818bf4907d7392802ce4e8375"
+  },
+  {
+    "Path": "primary/stderr.log",
+    "SizeBytes": 246208,
+    "SHA256": "0688402d78e4e740c3ef29a7ff547b626ef0dddd9770ebcb4c6741b6aac847f8"
+  },
+  {
+    "Path": "primary/stdout.log",
+    "SizeBytes": 0,
+    "SHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "Path": "verification/build-exit-code.txt",
+    "SizeBytes": 3,
+    "SHA256": "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354"
+  },
+  {
+    "Path": "verification/build.log",
+    "SizeBytes": 9380,
+    "SHA256": "31c823d722f2b7a7cdf11695cf369d63100bf235ec5fcaca7f14558588e3d721"
+  },
+  {
+    "Path": "verification/engine-hash.txt",
+    "SizeBytes": 274,
+    "SHA256": "818196a70b7264337578183caf9dc258116bb9e2afa7545761477efb4229a5c5"
+  },
+  {
+    "Path": "verification/engine-help.log",
+    "SizeBytes": 513,
+    "SHA256": "f24d53e8f5c552bc1e36aed577f7fbcc74a14a10d9d3013ffd4a05bd042eece1"
+  },
+  {
+    "Path": "verification/extract.log",
+    "SizeBytes": 454,
+    "SHA256": "2c432a48df1306e24cc5c30ad06d2609468c7adfbc33ec7276b4eb5e3472ad8e"
+  },
+  {
+    "Path": "verification/fresh-inspection.log",
+    "SizeBytes": 3926,
+    "SHA256": "1b04c1116c5739be55e0fb0ee5828c82559850252fc3493c267521c7ee5e7103"
+  },
+  {
+    "Path": "verification/fresh-summary.json",
+    "SizeBytes": 596,
+    "SHA256": "d0d0bd4e164cb43c0b587a8f43cf838b97528d3c3d08fd3d84371bc4344fd848"
+  },
+  {
+    "Path": "verification/fresh-zip-extraction.log",
+    "SizeBytes": 452,
+    "SHA256": "49384fd658fa3fc1cba35507c442caeaccd1687da6962aa893374c669afa3bd3"
+  },
+  {
+    "Path": "verification/fresh-zip-test.log",
+    "SizeBytes": 449,
+    "SHA256": "92c3a1b6f247816a868a3e58e8d54bab81b5b683537cf5de63761b22fa48c872"
+  },
+  {
+    "Path": "verification/log-comparison.txt",
+    "SizeBytes": 36,
+    "SHA256": "4083cc8dde907ec6aebbdf495cc891083d75b56bb4cc0aecafabf393bfff83cc"
+  },
+  {
+    "Path": "verification/prerequisites.log",
+    "SizeBytes": 619,
+    "SHA256": "25aa9948c11640fb68e60690c798f67b8deec2c74c4355da786b096e74d70bb8"
+  },
+  {
+    "Path": "verification/primary-diagnostics-warnings.log",
+    "SizeBytes": 2617,
+    "SHA256": "eec36742787a2bbda7e398516cda99db7ff6feef3799dc52222d1cee63e3269d"
+  },
+  {
+    "Path": "verification/primary-summary.json",
+    "SizeBytes": 545,
+    "SHA256": "61efe11cc009a662b4f79b4c081ad758ea32df04d6314e705d42085779cfe122"
+  },
+  {
+    "Path": "verification/primary-zip-extraction.log",
+    "SizeBytes": 456,
+    "SHA256": "3d85616e87f1016a12b92d8537dab18b3b7709fc0912328595644ede4a9b4837"
+  },
+  {
+    "Path": "verification/primary-zip-test.log",
+    "SizeBytes": 453,
+    "SHA256": "855248d48411f14934140ed9c755a9989c83908ac2c515ebb1dee8f73de89a72"
+  },
+  {
+    "Path": "verification/provenance.json",
+    "SizeBytes": 637,
+    "SHA256": "fc39aab90b047a93318d79f1b59c6d99c2edb4cd18724ca527a451294e6b5b88"
+  },
+  {
+    "Path": "verification/reconstructed-source-manifest.json",
+    "SizeBytes": 13888,
+    "SHA256": "0b90d9cdd20d28f57a2aeec48615301a1e884c7be8bcce10c8dc4b8eef3842e9"
+  },
+  {
+    "Path": "verification/reconstruction.log",
+    "SizeBytes": 300,
+    "SHA256": "3a88f18f85ff9ae2c0ed55335e355bc146c7a455ad82da432feecf7c97582ed5"
+  },
+  {
+    "Path": "verification/reference-blob-comparison.json",
+    "SizeBytes": 14213,
+    "SHA256": "ede1aaa0e79db3ed48dd714441d1435e83913da5f0f67d2cce2adc9e34f4782a"
+  },
+  {
+    "Path": "verification/reference-comparison.log",
+    "SizeBytes": 137,
+    "SHA256": "92327167026f33e2f362123ba1b33cfbb6451f153f98fedb90f4ebec9d45bf62"
+  },
+  {
+    "Path": "verification/run-comparison.json",
+    "SizeBytes": 6585,
+    "SHA256": "ff94d3a9c3d93209812a764206271dba03571e8f2e0494a382ac4a71a9587b3e"
+  }
+]

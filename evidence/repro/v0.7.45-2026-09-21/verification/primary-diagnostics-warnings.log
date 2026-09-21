@@ -1,0 +1,14 @@
+[RDR2] Bundle warning: CodeX direct PiecePack dependency expansion failed and was skipped: NullReferenceException: Object reference not set to an instance of an object.
+[RDR-ANIM] movement-manager-method String GetFileEditWarning(GameArchiveFileInfo file)
+[RDR-ANIM] movement-xml-error type=CLIP_SETS_FILE path=update_4.rpf\x64\data\anim\clip_sets\clip_sets.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=MOTION_SETS_FILE path=update_4.rpf\x64\data\anim\motion_sets\motion_sets.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\human_male.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\human_male_upper.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\human_female.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\human_female_upper.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\human_character.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\human_character_upper.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\human_type.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\human_type_upper.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\horse.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.
+[RDR-ANIM] movement-xml-error type=TASK_LOCO_FILE path=update_4.rpf\x64\data\loco\collections\archetypes\animal.ymt error=XmlException: Data at the root level is invalid. Line 1, position 1.

@@ -1,0 +1,62 @@
+[
+    {
+        "Path":  "engine-hash.txt",
+        "SizeBytes":  233,
+        "SHA256":  "a89aeef1b91b2cf79b3347ed60061ccc660a683323a95c87e4870526619a6b0c"
+    },
+    {
+        "Path":  "exit-code.txt",
+        "SizeBytes":  3,
+        "SHA256":  "13bf7b3039c63bf5a50491fa3cfd8eb4e699d1ba1436315aef9cbe5711530354"
+    },
+    {
+        "Path":  "golden-deer-v0.7.45.candidate.hybrid.ydr",
+        "SizeBytes":  350409,
+        "SHA256":  "1d7e103ec622346b284a089e269438fe129718bf480ebf3fe7a68140c166ff97"
+    },
+    {
+        "Path":  "golden-deer-v0.7.45.candidate.rdrfull.research-bundle.zip",
+        "SizeBytes":  2024323,
+        "SHA256":  "021f5020c8c315d99338a861caeb06f1337d4aa9bd3bb22f41b889435391effa"
+    },
+    {
+        "Path":  "golden-deer-v0.7.45.candidate.rdrfull.skeleton.json",
+        "SizeBytes":  74315,
+        "SHA256":  "aa238cbcd9457e7d535146e64cd39dc8b6930f5f7b94cc2f728a680b2711c1d3"
+    },
+    {
+        "Path":  "golden-deer-v0.7.45.candidate.rdrfull.ydr",
+        "SizeBytes":  359034,
+        "SHA256":  "2c687d889afef629fae0a0f53e3cb6bcad8eddc6fcf068ef120a1dc6a14b2b82"
+    },
+    {
+        "Path":  "golden-deer-v0.7.45.candidate.ydr",
+        "SizeBytes":  320095,
+        "SHA256":  "548d124b6e106868f5a160b5d0c82e6eeeb3a67a7fa7ff0e75a4096816a0feee"
+    },
+    {
+        "Path":  "golden-deer-v0.7.45.json",
+        "SizeBytes":  1493,
+        "SHA256":  "4e038979210c499eb21dd0bc0ac3a2ece226ac87db33fc8e243ac07bd937a7b3"
+    },
+    {
+        "Path":  "inspection.json",
+        "SizeBytes":  45489,
+        "SHA256":  "1d895abd2f9616e2f63342945e736d2dbed1c9777d870dffd2940a3da67759d2"
+    },
+    {
+        "Path":  "process-id.txt",
+        "SizeBytes":  7,
+        "SHA256":  "0787f8cc9bc84e1f59af98a30d54bdf6a93e93f818bf4907d7392802ce4e8375"
+    },
+    {
+        "Path":  "stderr.log",
+        "SizeBytes":  246208,
+        "SHA256":  "0688402d78e4e740c3ef29a7ff547b626ef0dddd9770ebcb4c6741b6aac847f8"
+    },
+    {
+        "Path":  "stdout.log",
+        "SizeBytes":  0,
+        "SHA256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+]

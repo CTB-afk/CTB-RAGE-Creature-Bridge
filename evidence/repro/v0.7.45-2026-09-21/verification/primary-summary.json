@@ -1,0 +1,19 @@
+{
+  "status": "PASS_WITH_DIAGNOSTIC_WARNINGS",
+  "exitCode": 0,
+  "assembledVertices": 9052,
+  "successfulMeshes": 9,
+  "compositeSkeletonBones": 311,
+  "researchDiagnostics": 17,
+  "researchZipIntegrity": "PASS",
+  "jsonDocumentsParsed": 17,
+  "readyForRsc7Bake": false,
+  "unresolvedAnimationBoneIds": 104,
+  "movementMetadataXmlErrors": 15,
+  "directDependencyExpansionWarnings": 1,
+  "combinedAnchorTop1": 4,
+  "combinedAnchorTop3": 6,
+  "combinedAssigned": 104,
+  "combinedAmbiguous": 68,
+  "combinedHighConfidence": 0
+}

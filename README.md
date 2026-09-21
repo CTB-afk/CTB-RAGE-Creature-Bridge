@@ -6,6 +6,8 @@ The goal is not to export one deer model. The goal is to build a reusable bridge
 
 > **Repository status:** private R&D. Active development is on `feature/milestone-02-geometry`. Latest owner-verified Golden Deer CodeX checkpoint is **v0.7.45-alpha**. **v0.7.46-alpha** is the current source checkpoint and is **pending local build/preflight**. RedM capture iteration is frozen; the accepted v0.3.9 runtime dataset remains research evidence. Production RSC7 bake remains intentionally blocked while 104 animation BoneIds are unresolved. Reproducibility files live under `upstream/`, `patches/`, `scripts/`, and `repro/`.
 
+v0.7.45 source reconstruction and fresh-clone functional reproduction are now **VERIFIED**, with diagnostic warnings retained in [Windows verification evidence](docs/checkpoints/V0.7.45_WINDOWS_REPRO_VERIFIED.md). v0.7.46 remains **FROZEN / NOT PROMOTED**.
+
 For the complete project direction, decisions, milestones, quality gates and long-term plan, see [`docs/PROJECT_MASTER_PLAN.md`](docs/PROJECT_MASTER_PLAN.md). For the chronological technical history and lessons from failed assumptions, see [`docs/RESEARCH_LOG.md`](docs/RESEARCH_LOG.md).
 
 ## Project vision

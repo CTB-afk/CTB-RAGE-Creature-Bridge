@@ -1,0 +1,386 @@
+[
+  {
+    "Path": "BUILD_ENGINE.bat",
+    "Size": 3375,
+    "SHA256": "bb43b26696b4baf0de425fb46ebd4cf73044fb6f05b00647c3a9486225141a73",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "HOTFIX_v0.7.45_COMPACT_RESEARCH_BUNDLE.txt",
+    "Size": 1263,
+    "SHA256": "332eb609ccb8947085cddb750d52ba65a97493be62b12d0dadf2dd6791309cab",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "README.txt",
+    "Size": 29292,
+    "SHA256": "49d8fb954666c16f4002845dc4699edd23037152ea3585f2eadbaf6beec9e1b6",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "VERSION.txt",
+    "Size": 14,
+    "SHA256": "a021b22787c4d91968073e311cd58be4424a7eaf590edafa470f1ad72cf3b1e9",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\CodeX.Games.CreatureBridge.csproj",
+    "Size": 512,
+    "SHA256": "622618697198710d238b6ec215260ebccd6d83c40942c2f63e99967b2b435969",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\CreatureBridgeModule.cs",
+    "Size": 203,
+    "SHA256": "0e1d5f1935f2252b15383eb562b98f6efaced7f6dcf5b1fdbb297f649ad2a8b9",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\MILESTONE_01.md",
+    "Size": 1139,
+    "SHA256": "5c71a44ed76a650cc64773479dd5883d1fdf893d061e7ff0979375e77cc9fe8a",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\PROJECT_GUID.txt",
+    "Size": 37,
+    "SHA256": "1aeefda972ba8d5761ff65ecd54b7d1f7b450cfb66e22d0e082ce298110d8e41",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\README.md",
+    "Size": 5597,
+    "SHA256": "ebb001271165056a9b727a7c891ac7fb6df17f95128da4f10d595f8f9fb35aaf",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Adapters\\Gta5CreatureScanner.cs",
+    "Size": 758,
+    "SHA256": "d7439fe7cabde4215e886a2ad3ff93850c53a232c1b3b563431a0fb742576d12",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Adapters\\Gta5SkeletonAdapter.cs",
+    "Size": 1698,
+    "SHA256": "dab8da832a7aef14965c370fdaa7ca1cb9cbeced2ff244b3443463f88bb4343b",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Adapters\\Rdr2CreatureScanner.cs",
+    "Size": 767,
+    "SHA256": "83e030b795138d53fc72f240703e5233431cf63c17e9c744dae62669282a17e4",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Adapters\\Rdr2SkeletonAdapter.cs",
+    "Size": 5859,
+    "SHA256": "eb43ffe4880d49e609b650faef86d8f5d5e2b10e936d6307c39949cc0c1eb72d",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\ArchiveScanning\\CodeXGameInstallCreatureScanner.cs",
+    "Size": 23053,
+    "SHA256": "4158a85fc2305dbff40865d8f2b2666c4cb175255d369c96abfa280aa5ba903c",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\ArchiveScanning\\CreatureSearchProfileCatalog.cs",
+    "Size": 6048,
+    "SHA256": "eb90054d16b287394cd16645b9b645fc54afaee2d1c3367a30a9706146ea10bb",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\ArchiveScanning\\GameInstallCreatureManifest.cs",
+    "Size": 2901,
+    "SHA256": "5ecae55b29988dac408994fee2a4bccbd37386cd1fec4ba24712eca2b3159342",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\ArchiveScanning\\GameInstallCreatureScanOptions.cs",
+    "Size": 449,
+    "SHA256": "538f64004f96c16a752f84dbcb9a66f91b7704e605da4456dac2946bad341d8a",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\ArchiveScanning\\GameInstallCreatureScanResult.cs",
+    "Size": 671,
+    "SHA256": "25d8280b335a1036b8d478a07ef125ef5e877567bec21cf2a01e4d8211dc1a0e",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\ArchiveScanning\\SkeletonComparisonManifest.cs",
+    "Size": 5055,
+    "SHA256": "865ece2789e99a3f719915f85ce2d7e30a74a30aa4a0aa3928f8a6dce7d0725a",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Diagnostics\\CreatureBundleReport.cs",
+    "Size": 1330,
+    "SHA256": "773b566fbdb5f3aa68ef9c2d5a649078b43ead37952ec62d10df8269ba06033c",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Diagnostics\\SkeletonCompatibilityReportText.cs",
+    "Size": 1501,
+    "SHA256": "a503d3b3190ca28401b584dee2bed61103366ae46d8231405567431bc28dbf38",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\FullRdrSkeletonCandidateBuilder.cs",
+    "Size": 26912,
+    "SHA256": "73605a10b2b784833e5ce7dac9eadd4052f13d2f29d0f0552fc3b3c3c78f8db0",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\GoldenDeerStaticPipeline.cs",
+    "Size": 2906,
+    "SHA256": "d9a3de1cf0e809285a2dceeeead1163d26064f948360431818c89e14ef33faae",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\GoldenDeerWeightPreflight.cs",
+    "Size": 12432,
+    "SHA256": "845f8052da0be7cd03c546c050f8aeb2f211743bc818ef1bac8c8912268927f2",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\Gta5SkinWeightReader.cs",
+    "Size": 2016,
+    "SHA256": "7c72500d6264f24989b8479578bd248cb698397b6b08c368bef37b3dfc7933a7",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\Gta5SkinWeightWriter.cs",
+    "Size": 3930,
+    "SHA256": "e37de6b5d736e33e840762daa117d89efd95ff231f5529187d57eeab7b937c79",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\GtaHostDrawableCandidateBuilder.cs",
+    "Size": 17218,
+    "SHA256": "25deab36439af9b9c34ce6084591d37a32745e2ca7b32f76af91c48620dc1d57",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\GtaVertexLayoutAdapter.cs",
+    "Size": 14367,
+    "SHA256": "a1385a49af2c100da370a329c810adcecdee1d275e1d01b6440bf95a3f501753",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\HybridSkeletonExperimentBuilder.cs",
+    "Size": 30022,
+    "SHA256": "4d94904e5ab014b6215affaef4a83d9573f0a86d9407724795bd7ff037357d2d",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\Rdr2AnimationDiscoveryProbe.cs",
+    "Size": 824122,
+    "SHA256": "9c69cf0d7ff18b447b198e20b6dccc50b1ae04e0f9cb7419dc96af51be15c566",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\Rdr2AssembledPiecePreflight.cs",
+    "Size": 12836,
+    "SHA256": "33a2acfb57762428eff752b02fc8b15961d0615205c184de12bad4edfefd3411",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\Rdr2AssembledSkinTransferPreflight.cs",
+    "Size": 14239,
+    "SHA256": "d69533674d2f0928b1d083a29751d99fdecd92e2fce57b7e42e27ef85827065a",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\Rdr2MetaPedAssemblyResolver.cs",
+    "Size": 27574,
+    "SHA256": "2687cb31c51d3618aec1cff5a9878bbcc1540921d1e7147855697cd574544d78",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\Rdr2MetaPedVisualCandidateResolver.cs",
+    "Size": 3869,
+    "SHA256": "235f33d0c4815c8e13f7914958012fa4e55e45f8d107bde156da70211a235ed3",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\Rdr2SkinWeightExtractor.cs",
+    "Size": 6866,
+    "SHA256": "7058900a201e7248ca51f1f19fd72b2d3f232fe013809920447eacdf2f27b03f",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\Rdr2ToGtaGeometryConverter.cs",
+    "Size": 2532,
+    "SHA256": "68ae5c8475ebb4f17b0a42d33bd0fe5a56aff983353762b32bf99532672b3012",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\VertexBufferTranscoder.cs",
+    "Size": 2002,
+    "SHA256": "0fc14f5c03b9c3ea9c26fdd898b26845d8b39c420001eb610f9125fcd72f45e4",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Geometry\\VertexSkinAccessor.cs",
+    "Size": 9931,
+    "SHA256": "7422b3891091a32fbf88007bde5fe8be2017304cb01369152a7b156eef48a092",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\IR\\CreatureAssetKind.cs",
+    "Size": 388,
+    "SHA256": "ca8426c730e50cb74922caa0b18fb2ac567c6acb9a1d3a6be4b0a5c9d95d84f3",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\IR\\CreatureBundle.cs",
+    "Size": 1900,
+    "SHA256": "1d93feadc8767e2bfe981ca8bca11ae4024ac0fdadb3308a59ecf07c04d64699",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\IR\\CreatureDependency.cs",
+    "Size": 547,
+    "SHA256": "c216f00613db2aa55e83d1ed0627a158276dc9edd080493d2d33653d55c6b36f",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\IR\\CreatureReferenceGraph.cs",
+    "Size": 2394,
+    "SHA256": "d4fb5ab412620a196458d2295d26c433a90498de41abf2b0c468d38398b21b73",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\IR\\SkeletonIR.cs",
+    "Size": 4969,
+    "SHA256": "3af0078159e55b0b4829018c3c2c9cf699f047410d6a9a095a963075db94826b",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\IR\\SkinWeightsIR.cs",
+    "Size": 363,
+    "SHA256": "52bd9d7775c13656b3c43b0fff0a5714ab2388aab9ee841d2047ef74b43993f3",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Scanning\\CreatureAssetClassifier.cs",
+    "Size": 1896,
+    "SHA256": "9c290318f5ae5915a204396ac3d99ffd3c8da377e7033cc2f90a3d4d8129590f",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Scanning\\CreatureDependencyScanner.cs",
+    "Size": 10610,
+    "SHA256": "704365fc8ee31be4a1cc87070717a829795d95230f57fa0c16aabcc021e763f4",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Scanning\\CreatureScanRequest.cs",
+    "Size": 538,
+    "SHA256": "c87942944c493488554a887ec73ac0bf12918426b430dfa82ed96f43a3e5a7ef",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Scanning\\ICreatureReferenceResolver.cs",
+    "Size": 486,
+    "SHA256": "2734d2c1edcea8fc96ef9f217713d523830d6fec380024b220666f7d69765ed4",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Scanning\\MetadataGraphWalker.cs",
+    "Size": 3282,
+    "SHA256": "02b19199ce81570c4d6f8910979a4b113b5a4be40c3a8d41b2abf800b9458746",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Skeleton\\CompositeSkeletonResolver.cs",
+    "Size": 5983,
+    "SHA256": "c948a6a0067df48a85c0f392e87c90ede13004474da4cacf6e3b502609b36c1f",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Skeleton\\CompositeSkeletonResult.cs",
+    "Size": 783,
+    "SHA256": "43fca52e789fbca9e697d742458ccc374542955f035f2f37da27b35e363a44d3",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Skeleton\\SkeletonCompatibilityAnalyzer.cs",
+    "Size": 12538,
+    "SHA256": "996bd83f391312f6e597f131d88b8e36f6fad5dc29e3352b7edb161b752a6ac7",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Skeleton\\SkeletonCompatibilityReport.cs",
+    "Size": 1344,
+    "SHA256": "06e68fd6c35df5b376c25ac63d3034f3e7257afd59c6a2d52df9619d3afc4d31",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Skeleton\\SkinWeightApplier.cs",
+    "Size": 4069,
+    "SHA256": "d9a2ffa1583e48c595fee3a3efd36f6ceeaa45a1622c92cebd17f8c94a82bc97",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Skeleton\\WeightRemapper.cs",
+    "Size": 3218,
+    "SHA256": "95bdc9909d63579b073580c24dd6bc7626b57a3650e145ac02b3b42c2cfcd91a",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Skeleton\\WeightRemapPlan.cs",
+    "Size": 722,
+    "SHA256": "5723914bc4fa950625c001c0087dd7f632098273d732c3f489eb869426a53e52",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Skeleton\\WeightRemapResult.cs",
+    "Size": 592,
+    "SHA256": "ae756ac5614a0c94bc2725a85eacccba50cc117749b4b38613f987e8eebc7bc1",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Skeleton\\WeightRemapSettings.cs",
+    "Size": 344,
+    "SHA256": "d3b148fc7c8573c30fdf0a297d1e6fae85dfd8d78b19e5ad94f173f801a46a36",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Validation\\CreatureBundleValidator.cs",
+    "Size": 1558,
+    "SHA256": "5e141c4b597bab92c4843d945ac133faecac8b00fd3c4b48c0cdc69359c973bb",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Validation\\GeometrySkinValidator.cs",
+    "Size": 1374,
+    "SHA256": "fef23f10d4bffd28a7d5ef44114faa4fceb29d0b50b7933f53f2983f678157c3",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Validation\\SkeletonInvariantValidator.cs",
+    "Size": 2808,
+    "SHA256": "99d15d9dfdf2475beed683fc0de8e140bd4060ce317809e0f022150cf05c38e0",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge\\Validation\\SkinRoundTripValidator.cs",
+    "Size": 2350,
+    "SHA256": "e33071ca53c5999201b62ebc54f4956e264317bcc84d9c2de0b8f823ec38d5bb",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CTB-CreatureBridge.EngineHost\\CTB-CreatureBridge.EngineHost.csproj",
+    "Size": 433,
+    "SHA256": "95dbb367a6fba1cbcf4db931e35d51250b28b032fa0d739ab99ac6ddb2a4b7b9",
+    "OriginalMatch": true
+  },
+  {
+    "Path": "CTB-CreatureBridge.EngineHost\\Program.cs",
+    "Size": 37668,
+    "SHA256": "caa9b6b0567e77ee85971199b84553e845f7c53149fb0d7c93251139ab92700c",
+    "OriginalMatch": true
+  }
+]

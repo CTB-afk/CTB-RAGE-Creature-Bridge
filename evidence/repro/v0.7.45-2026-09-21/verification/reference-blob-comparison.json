@@ -1,0 +1,362 @@
+[
+  {
+    "Path": "CodeX.Games.CreatureBridge/CodeX.Games.CreatureBridge.csproj",
+    "ActualBlob": "2db2fa623cf4fd6b7c6f49db0a8d96b82e48a58e",
+    "ReferenceBlob": "2db2fa623cf4fd6b7c6f49db0a8d96b82e48a58e",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/CreatureBridgeModule.cs",
+    "ActualBlob": "73965c13617cd69dd42c423e3246e4387f818806",
+    "ReferenceBlob": "73965c13617cd69dd42c423e3246e4387f818806",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/MILESTONE_01.md",
+    "ActualBlob": "48661565ccc67604eff9a1485a5d206953a2eba7",
+    "ReferenceBlob": "48661565ccc67604eff9a1485a5d206953a2eba7",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/PROJECT_GUID.txt",
+    "ActualBlob": "74155d91458c927e03f9071c640fac9e2526ce0f",
+    "ReferenceBlob": "74155d91458c927e03f9071c640fac9e2526ce0f",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/README.md",
+    "ActualBlob": "4ab47131b2eb4ad15a1903e11dd2dff23e0cc711",
+    "ReferenceBlob": "4ab47131b2eb4ad15a1903e11dd2dff23e0cc711",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Adapters/Gta5CreatureScanner.cs",
+    "ActualBlob": "c98994d653f134955dd246660798e4b4e372a95d",
+    "ReferenceBlob": "c98994d653f134955dd246660798e4b4e372a95d",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Adapters/Gta5SkeletonAdapter.cs",
+    "ActualBlob": "f578134c8cbc90bdd57b22008fc1ed599baa6790",
+    "ReferenceBlob": "f578134c8cbc90bdd57b22008fc1ed599baa6790",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Adapters/Rdr2CreatureScanner.cs",
+    "ActualBlob": "4be5569e1ad660ca93be719743448f45470d1e8a",
+    "ReferenceBlob": "4be5569e1ad660ca93be719743448f45470d1e8a",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Adapters/Rdr2SkeletonAdapter.cs",
+    "ActualBlob": "33f9386ba5720be132040213489e7a4ad77480d5",
+    "ReferenceBlob": "33f9386ba5720be132040213489e7a4ad77480d5",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/ArchiveScanning/CodeXGameInstallCreatureScanner.cs",
+    "ActualBlob": "6e34e7d3affc31f77d2b932be4e50ce8d2d770b0",
+    "ReferenceBlob": "6e34e7d3affc31f77d2b932be4e50ce8d2d770b0",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/ArchiveScanning/CreatureSearchProfileCatalog.cs",
+    "ActualBlob": "25ecc998d206cd2e3efae529d96b931092ff48c8",
+    "ReferenceBlob": "25ecc998d206cd2e3efae529d96b931092ff48c8",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/ArchiveScanning/GameInstallCreatureManifest.cs",
+    "ActualBlob": "30d9e7205cc4f2410d0118f313b094d828c9db3e",
+    "ReferenceBlob": "30d9e7205cc4f2410d0118f313b094d828c9db3e",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/ArchiveScanning/GameInstallCreatureScanOptions.cs",
+    "ActualBlob": "5bc7910037b91f12b85218ade407863778bdb719",
+    "ReferenceBlob": "5bc7910037b91f12b85218ade407863778bdb719",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/ArchiveScanning/GameInstallCreatureScanResult.cs",
+    "ActualBlob": "b19acfdab4d27d708b39fa6f377c805a1f273b68",
+    "ReferenceBlob": "b19acfdab4d27d708b39fa6f377c805a1f273b68",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/ArchiveScanning/SkeletonComparisonManifest.cs",
+    "ActualBlob": "2af1f5cfc411f694b45ee7128cec3c6e4ab5d061",
+    "ReferenceBlob": "2af1f5cfc411f694b45ee7128cec3c6e4ab5d061",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Diagnostics/CreatureBundleReport.cs",
+    "ActualBlob": "d0bd094e0adf96e23755fc0939a305a822fe1bd0",
+    "ReferenceBlob": "d0bd094e0adf96e23755fc0939a305a822fe1bd0",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Diagnostics/SkeletonCompatibilityReportText.cs",
+    "ActualBlob": "21146a2c31a388696985cc49c7c3448dd8624f3f",
+    "ReferenceBlob": "21146a2c31a388696985cc49c7c3448dd8624f3f",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/FullRdrSkeletonCandidateBuilder.cs",
+    "ActualBlob": "d7dd09a28aa240c6f9a46c6efd02830bf1ebd33b",
+    "ReferenceBlob": "d7dd09a28aa240c6f9a46c6efd02830bf1ebd33b",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/GoldenDeerStaticPipeline.cs",
+    "ActualBlob": "52e83e93985a0b09c49621dd57d9a99f0b4acc8d",
+    "ReferenceBlob": "52e83e93985a0b09c49621dd57d9a99f0b4acc8d",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/GoldenDeerWeightPreflight.cs",
+    "ActualBlob": "e3977cf0f498f8602b1ba4f3d036dc37de86b0ee",
+    "ReferenceBlob": "e3977cf0f498f8602b1ba4f3d036dc37de86b0ee",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/Gta5SkinWeightReader.cs",
+    "ActualBlob": "ef4a1070e82bdad4a026ccbd904835c1afad22ca",
+    "ReferenceBlob": "ef4a1070e82bdad4a026ccbd904835c1afad22ca",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/Gta5SkinWeightWriter.cs",
+    "ActualBlob": "ae7e686e0561e5f78d2e42a09db712051137a234",
+    "ReferenceBlob": "ae7e686e0561e5f78d2e42a09db712051137a234",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/GtaHostDrawableCandidateBuilder.cs",
+    "ActualBlob": "d30441d7301b255428189d535c1980d6e9cd3dc4",
+    "ReferenceBlob": "d30441d7301b255428189d535c1980d6e9cd3dc4",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/GtaVertexLayoutAdapter.cs",
+    "ActualBlob": "056db0227aa9a00554a4055a7f55b67cadf525a1",
+    "ReferenceBlob": "056db0227aa9a00554a4055a7f55b67cadf525a1",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/HybridSkeletonExperimentBuilder.cs",
+    "ActualBlob": "94262238389fa55009f55c7095d956b84efd5e08",
+    "ReferenceBlob": "94262238389fa55009f55c7095d956b84efd5e08",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs",
+    "ActualBlob": "8935755aa8c43d782d0ea11c1b2706f94cd65ab5",
+    "ReferenceBlob": "8935755aa8c43d782d0ea11c1b2706f94cd65ab5",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/Rdr2AssembledPiecePreflight.cs",
+    "ActualBlob": "445f09e5c156f392a77c31d87ff6006c674fb7a5",
+    "ReferenceBlob": "445f09e5c156f392a77c31d87ff6006c674fb7a5",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/Rdr2AssembledSkinTransferPreflight.cs",
+    "ActualBlob": "3ab7ab4ac8ec49b3ffff7e4238b69a7a543be315",
+    "ReferenceBlob": "3ab7ab4ac8ec49b3ffff7e4238b69a7a543be315",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/Rdr2MetaPedAssemblyResolver.cs",
+    "ActualBlob": "734bf9d869dbee666746fde3001ed7b92898024b",
+    "ReferenceBlob": "734bf9d869dbee666746fde3001ed7b92898024b",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/Rdr2MetaPedVisualCandidateResolver.cs",
+    "ActualBlob": "1fe1a7df2d5483e015d8f622284fad2646d5ef4f",
+    "ReferenceBlob": "1fe1a7df2d5483e015d8f622284fad2646d5ef4f",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/Rdr2SkinWeightExtractor.cs",
+    "ActualBlob": "4f5c853588d2dbc9f0dbc0fcebf6730cd8c8dda3",
+    "ReferenceBlob": "4f5c853588d2dbc9f0dbc0fcebf6730cd8c8dda3",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/Rdr2ToGtaGeometryConverter.cs",
+    "ActualBlob": "022b12b71ae8013b1afc8eab36e009a7bf9c5c39",
+    "ReferenceBlob": "022b12b71ae8013b1afc8eab36e009a7bf9c5c39",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/VertexBufferTranscoder.cs",
+    "ActualBlob": "610c10f7f2f0cb334031f0a1c1666675ce431c5a",
+    "ReferenceBlob": "610c10f7f2f0cb334031f0a1c1666675ce431c5a",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Geometry/VertexSkinAccessor.cs",
+    "ActualBlob": "c1e7333daf279d4df6ab9f402988e09388f10339",
+    "ReferenceBlob": "c1e7333daf279d4df6ab9f402988e09388f10339",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/IR/CreatureAssetKind.cs",
+    "ActualBlob": "e46f7d2a0806b1abbe82ada059f97242c0ac5db1",
+    "ReferenceBlob": "e46f7d2a0806b1abbe82ada059f97242c0ac5db1",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/IR/CreatureBundle.cs",
+    "ActualBlob": "d4d2c06811b150a69e2f2668789533aa6efbbb88",
+    "ReferenceBlob": "d4d2c06811b150a69e2f2668789533aa6efbbb88",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/IR/CreatureDependency.cs",
+    "ActualBlob": "83d426be3725bc3e3a815e93fbeda8a737b6b894",
+    "ReferenceBlob": "83d426be3725bc3e3a815e93fbeda8a737b6b894",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/IR/CreatureReferenceGraph.cs",
+    "ActualBlob": "1a751e9b6a1b4f5bef63aa8872a7640a0aca42c6",
+    "ReferenceBlob": "1a751e9b6a1b4f5bef63aa8872a7640a0aca42c6",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/IR/SkeletonIR.cs",
+    "ActualBlob": "6654f445bb8aed14aa8b4027ac95f1b56c42bc20",
+    "ReferenceBlob": "6654f445bb8aed14aa8b4027ac95f1b56c42bc20",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/IR/SkinWeightsIR.cs",
+    "ActualBlob": "73bcaf787049d303c6492be541fb5a43756e1ab7",
+    "ReferenceBlob": "73bcaf787049d303c6492be541fb5a43756e1ab7",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Scanning/CreatureAssetClassifier.cs",
+    "ActualBlob": "147002c5bbe3daad4c70a44e80039a5b9b77c05a",
+    "ReferenceBlob": "147002c5bbe3daad4c70a44e80039a5b9b77c05a",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Scanning/CreatureDependencyScanner.cs",
+    "ActualBlob": "937ae9db107b62b4dd4c419110b8fc7f2193f6ae",
+    "ReferenceBlob": "937ae9db107b62b4dd4c419110b8fc7f2193f6ae",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Scanning/CreatureScanRequest.cs",
+    "ActualBlob": "656cc6d6a221ddb71bf54aa69937be16ca154431",
+    "ReferenceBlob": "656cc6d6a221ddb71bf54aa69937be16ca154431",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Scanning/ICreatureReferenceResolver.cs",
+    "ActualBlob": "dba6724f86ee975e02a991c4695d2aa61a17c0d5",
+    "ReferenceBlob": "dba6724f86ee975e02a991c4695d2aa61a17c0d5",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Scanning/MetadataGraphWalker.cs",
+    "ActualBlob": "523a8e7a24c27cda361d805bedfeffe2cf5730eb",
+    "ReferenceBlob": "523a8e7a24c27cda361d805bedfeffe2cf5730eb",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Skeleton/CompositeSkeletonResolver.cs",
+    "ActualBlob": "a1540deaf241b957e7c3f844f2113a05d5cf4ee6",
+    "ReferenceBlob": "a1540deaf241b957e7c3f844f2113a05d5cf4ee6",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Skeleton/CompositeSkeletonResult.cs",
+    "ActualBlob": "69780948b97f27fd10029cfd763c6b7c0b31df13",
+    "ReferenceBlob": "69780948b97f27fd10029cfd763c6b7c0b31df13",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Skeleton/SkeletonCompatibilityAnalyzer.cs",
+    "ActualBlob": "e0e7a1f8612f086389da9164e10ef5d84f6b863a",
+    "ReferenceBlob": "e0e7a1f8612f086389da9164e10ef5d84f6b863a",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Skeleton/SkeletonCompatibilityReport.cs",
+    "ActualBlob": "effa3939588f7ccd506b44fe2c4284b500fc6a7d",
+    "ReferenceBlob": "effa3939588f7ccd506b44fe2c4284b500fc6a7d",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Skeleton/SkinWeightApplier.cs",
+    "ActualBlob": "308fde014cf45bd0031c013f6aab26a452d8a8dc",
+    "ReferenceBlob": "308fde014cf45bd0031c013f6aab26a452d8a8dc",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Skeleton/WeightRemapper.cs",
+    "ActualBlob": "de6660f0a292ed58538582f904d4bc1fb4a65462",
+    "ReferenceBlob": "de6660f0a292ed58538582f904d4bc1fb4a65462",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Skeleton/WeightRemapPlan.cs",
+    "ActualBlob": "91a701d8b1cdb746b8aae5d48a782769c4fde1ec",
+    "ReferenceBlob": "91a701d8b1cdb746b8aae5d48a782769c4fde1ec",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Skeleton/WeightRemapResult.cs",
+    "ActualBlob": "c99be267b0c9a4e946b4d87b1326156784cba7e6",
+    "ReferenceBlob": "c99be267b0c9a4e946b4d87b1326156784cba7e6",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Skeleton/WeightRemapSettings.cs",
+    "ActualBlob": "3de838fb0b2eeb33dc81ad225276c7b12dbbb566",
+    "ReferenceBlob": "3de838fb0b2eeb33dc81ad225276c7b12dbbb566",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Validation/CreatureBundleValidator.cs",
+    "ActualBlob": "2d81eac78fa0917062c72158813f9285e1de60fe",
+    "ReferenceBlob": "2d81eac78fa0917062c72158813f9285e1de60fe",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Validation/GeometrySkinValidator.cs",
+    "ActualBlob": "a55f6964963d7f05f1e796dcb65a36d79342334e",
+    "ReferenceBlob": "a55f6964963d7f05f1e796dcb65a36d79342334e",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Validation/SkeletonInvariantValidator.cs",
+    "ActualBlob": "70f0a2b38bf2db5bc391e14714780804b9e05d12",
+    "ReferenceBlob": "70f0a2b38bf2db5bc391e14714780804b9e05d12",
+    "Match": true
+  },
+  {
+    "Path": "CodeX.Games.CreatureBridge/Validation/SkinRoundTripValidator.cs",
+    "ActualBlob": "07faf878c9bdfe746eb1861e976bf8632eda48a4",
+    "ReferenceBlob": "07faf878c9bdfe746eb1861e976bf8632eda48a4",
+    "Match": true
+  },
+  {
+    "Path": "CTB-CreatureBridge.EngineHost/CTB-CreatureBridge.EngineHost.csproj",
+    "ActualBlob": "d142e1868ca25fb49c772dd56f4996aed3a95f6e",
+    "ReferenceBlob": "d142e1868ca25fb49c772dd56f4996aed3a95f6e",
+    "Match": true
+  },
+  {
+    "Path": "CTB-CreatureBridge.EngineHost/Program.cs",
+    "ActualBlob": "fe7d5b22abcd2b68681785a6ba5cf67fe4da367f",
+    "ReferenceBlob": "fe7d5b22abcd2b68681785a6ba5cf67fe4da367f",
+    "Match": true
+  }
+]

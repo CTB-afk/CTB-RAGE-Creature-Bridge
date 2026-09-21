@@ -1,0 +1,7 @@
+[PASS] dotnet SDK 10.0.401
+[PASS] SHA-256 v0.7.45 canonical part00 = 746dc6847ea24b7b7b950a215b75a4339a1876e48215fe756bcfa5a4c7da52e7
+[PASS] SHA-256 v0.7.45 canonical part01 = 5b2fdd96166e1334007a852b3efe5524c60d3964929ffb9671cd85e9a5fbdaad
+[PASS] SHA-256 v0.7.45 canonical full-source patch = 254ba75936f7b170f03561e474c644aab43f084fb1ef78debfd774c5d71dd810
+[PASS] SHA-256 v0.7.46 canonical incremental patch = 07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244
+[PASS] SHA-256 F:\Project_and_myfile\app\CodeX-main.7z
+[PASS] CTB reproducibility prerequisites verified from raw committed Git blobs.

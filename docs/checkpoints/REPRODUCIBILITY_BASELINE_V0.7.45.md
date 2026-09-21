@@ -2,6 +2,10 @@
 
 Date: 2026-09-21
 
+## Current verification
+
+Reconstruction, isolated build, Golden Deer and fresh-clone functional reproduction are **VERIFIED** on Windows, with handled diagnostic warnings documented in [V0.7.45_WINDOWS_REPRO_VERIFIED.md](V0.7.45_WINDOWS_REPRO_VERIFIED.md). v0.7.46 remains **FROZEN / NOT PROMOTED**. The remaining-gate section below describes the earlier baseline.
+
 ## Goal
 
 Make the private GitHub repository sufficient to reconstruct the current CTB EngineBuild source state without relying on chat history or transient generated ZIPs.

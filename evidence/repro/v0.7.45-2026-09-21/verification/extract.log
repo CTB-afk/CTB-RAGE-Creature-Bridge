@@ -1,0 +1,22 @@
+
+7-Zip 26.01 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-04-27
+
+Scanning the drive for archives:
+1 file, 32556246 bytes (32 MiB)
+
+Extracting archive: F:\Project_and_myfile\app\CodeX-main.7z
+--
+Path = F:\Project_and_myfile\app\CodeX-main.7z
+Type = 7z
+Physical Size = 32556246
+Headers Size = 18135
+Method = LZMA2:25 BCJ
+Solid = +
+Blocks = 2
+
+Everything is Ok
+
+Folders: 86
+Files: 1214
+Size:       185411272
+Compressed: 32556246

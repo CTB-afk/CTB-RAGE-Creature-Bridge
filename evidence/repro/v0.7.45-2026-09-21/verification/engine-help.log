@@ -1,0 +1,6 @@
+CTB Creature Bridge Engine Host
+Usage:
+  CTB-CreatureBridge.EngineHost scan --game rdr2 --folder <path> --creature deer --output rdr-deer.json
+  CTB-CreatureBridge.EngineHost scan --game gta5 --folder <path> --creature deer --output gta-deer.json
+  CTB-CreatureBridge.EngineHost compare --rdr2-folder <path> --gta5-folder <path> --creature deer --output deer-skeleton.json
+  CTB-CreatureBridge.EngineHost weight-preflight --rdr2-folder <path> --gta5-folder <path> --creature deer --output deer-weights.json

@@ -1,0 +1,163 @@
+[
+    {
+        "File":  "golden-deer-v0.7.45.candidate.hybrid.ydr",
+        "Comparison":  "SHA256",
+        "Match":  true,
+        "Primary":  "1D7E103EC622346B284A089E269438FE129718BF480EBF3FE7A68140C166FF97",
+        "Fresh":  "1D7E103EC622346B284A089E269438FE129718BF480EBF3FE7A68140C166FF97"
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.skeleton.json",
+        "Comparison":  "Text after run-root normalization; original SHA256 retained",
+        "Match":  true,
+        "Primary":  "AA238CBCD9457E7D535146E64CD39DC8B6930F5F7B94CC2F728A680B2711C1D3",
+        "Fresh":  "4F921B302F2E071BC13D7C12B901D24A46503EBABCF13496D9E2A5FC53262142"
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.ydr",
+        "Comparison":  "SHA256",
+        "Match":  true,
+        "Primary":  "2C687D889AFEF629FAE0A0F53E3CB6BCAD8EDDC6FCF068EF120A1DC6A14B2B82",
+        "Fresh":  "2C687D889AFEF629FAE0A0F53E3CB6BCAD8EDDC6FCF068EF120A1DC6A14B2B82"
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.ydr",
+        "Comparison":  "SHA256",
+        "Match":  true,
+        "Primary":  "548D124B6E106868F5A160B5D0C82E6EEEB3A67A7FA7FF0E75A4096816A0FEEE",
+        "Fresh":  "548D124B6E106868F5A160B5D0C82E6EEEB3A67A7FA7FF0E75A4096816A0FEEE"
+    },
+    {
+        "File":  "golden-deer-v0.7.45.json",
+        "Comparison":  "SHA256",
+        "Match":  true,
+        "Primary":  "4E038979210C499EB21DD0BC0AC3A2ECE226AC87DB33FC8E243AC07BD937A7B3",
+        "Fresh":  "4E038979210C499EB21DD0BC0AC3A2ECE226AC87DB33FC8E243AC07BD937A7B3"
+    },
+    {
+        "File":  "CTB_RESEARCH_BUNDLE_README.txt",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.animations.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.CTB_RDR2_RuntimeBoneIndexProbe.cs",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.RDR2_RUNTIME_BONE_INDEX_PROBE_README.txt",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rdr2-runtime-bone-index-input.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc7-bake-manifest.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc7-trackmap-preflight.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-animation-bone-name-census.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-animation-combined-static-transform-probe.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-animation-global-position-assignment-probe.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-animation-position-signature-probe.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-animation-rig-skeleton-census.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-animation-static-rotation-bind-probe.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-animation-temporal-rotation-fingerprints.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-boneid-semantic-probe.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-mapping-namespace-probe.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-mapping-structure-probe.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    },
+    {
+        "File":  "golden-deer-v0.7.45.candidate.rdrfull.rsc8-seed-bonesmap-probe.json",
+        "Comparison":  "Text after run-root normalization; README creation time excluded",
+        "Match":  true,
+        "Primary":  null,
+        "Fresh":  null
+    }
+]

@@ -1,0 +1,17 @@
+
+7-Zip 26.01 (x64) : Copyright (c) 1999-2026 Igor Pavlov : 2026-04-27
+
+Scanning the drive for archives:
+1 file, 2024323 bytes (1977 KiB)
+
+Testing archive: work\golden-deer-primary\golden-deer-v0.7.45.candidate.rdrfull.research-bundle.zip
+--
+Path = work\golden-deer-primary\golden-deer-v0.7.45.candidate.rdrfull.research-bundle.zip
+Type = zip
+Physical Size = 2024323
+
+Everything is Ok
+
+Files: 18
+Size:       22053200
+Compressed: 2024323

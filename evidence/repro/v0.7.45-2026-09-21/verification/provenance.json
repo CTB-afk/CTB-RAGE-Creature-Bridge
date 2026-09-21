@@ -1,0 +1,9 @@
+{
+  "initialCommit": "4452b56de3e8d3f2515a3ff4a020751a6d38d5c3",
+  "verifiedRemoteCommit": "59981a754270ff2d769e4f50bc0997da337e69a4",
+  "cloneTransport": "local --no-hardlinks",
+  "remoteCheck": "git ls-remote origin refs/heads/feature/milestone-02-geometry",
+  "primaryEngine": "F:\\Project_and_myfile\\Project\\Github\\CTB-RAGE-Creature-Bridge\\.repro\\v0.7.45\\Engine\\CTB-CreatureBridge.EngineHost.exe",
+  "freshEngine": "C:\\Users\\ctbafk\\Documents\\Codex\\2026-09-21\\referenced-chatgpt-conversation-this-is-an\\work\\fresh-clone\\.repro\\v0.7.45\\Engine\\CTB-CreatureBridge.EngineHost.exe",
+  "version0746": "FROZEN"
+}

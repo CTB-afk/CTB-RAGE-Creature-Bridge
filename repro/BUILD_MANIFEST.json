@@ -26,5 +26,19 @@
   "safety": {
     "productionRsc7Bake": false,
     "reason": "104 non-zero animation BoneIds are not yet authoritative"
+  },
+  "reproducibility": {
+    "status": "VERIFIED_WITH_DIAGNOSTIC_WARNINGS",
+    "date": "2026-09-21",
+    "sourceCommit": "59981a754270ff2d769e4f50bc0997da337e69a4",
+    "freshCloneTransport": "local --no-hardlinks; commit matched GitHub",
+    "sourceFilesMatched": 64,
+    "referenceBlobsMatched": 60,
+    "primaryPreflightExitCode": 0,
+    "freshPreflightExitCode": 0,
+    "artifactComparisonsPassed": 23,
+    "checkpoint": "docs/checkpoints/V0.7.45_WINDOWS_REPRO_VERIFIED.md",
+    "evidence": "evidence/repro/v0.7.45-2026-09-21",
+    "pendingCheckpointFrozen": true
   }
 }
