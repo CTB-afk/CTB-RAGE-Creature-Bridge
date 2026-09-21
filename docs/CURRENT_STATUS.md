@@ -1251,3 +1251,33 @@ The OpBone result is a strong internal-consistency result, not a namespace bridg
 The authoritative gait source remains proven, but 104 non-zero animation BoneIds remain unresolved. No mapping is promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
 See `docs/checkpoints/V0.7.47_BUILD_AND_TYPED_EXPRESSION_RESULT.md`.
+
+## v0.7.48 source checkpoint — GATE PENDING
+
+Checkpoint: **Typed Frame-Filter Binding Probe**
+
+Base: `v0.7.47-alpha`
+
+Patch SHA-256:
+`fa9a4c8de2bf499f13907e4a6cbc3cbbe66c437d84794875beae7bae5a71fc46`
+
+The probe parses typed YFD `Rsc8FrameFilterDictionary` records and tests only exact case-insensitive `Rsc8FrameFilterTrackIdIndex.Unknown_08h == seed bone Name` candidate identity.
+
+Scientific constraints:
+- mandatory 46/46 direct-anchor calibration;
+- fuzzy matching disabled;
+- ordinal pairing disabled;
+- 104 alternates evidence-only;
+- no mapping promotion.
+
+Infrastructure committed:
+- `patches/v0.7.48/creaturebridge.incremental.patch`
+- `patches/v0.7.48/manifest.json`
+- `docs/checkpoints/V0.7.48_TYPED_FRAME_FILTER_BINDING_SOURCE.md`
+- `docs/checkpoints/V0.7.48_EXECUTION_CONTRACT.md`
+- `scripts/verify-v0748-delta.ps1`
+- reconstruction script supports v0.7.48.
+
+Current stage: **SOURCE COMMITTED / PRE-BUILD GATE PENDING / BUILD PENDING / GOLDEN DEER PENDING**.
+
+`ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
