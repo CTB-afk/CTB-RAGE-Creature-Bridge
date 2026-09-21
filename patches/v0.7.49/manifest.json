@@ -3,10 +3,10 @@
   "checkpoint": "Typed Pose-Matcher Namespace Calibration",
   "baseCheckpoint": "v0.7.48-alpha",
   "preparedFromRepositoryHead": "daa4fccd810055aa01e049e40e8560790cf83e24",
-  "sourcePatchCommit": "eef4636a05c831cd43e3ea055a8399e6a7e0a6f3",
+  "sourcePatchCommit": "4c3dfbefc35df3f2164a3290a266c3d309328712",
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.49/creaturebridge.incremental.patch",
-  "patchSha256": "1f2c15bf8854bde0600a215b583294c46518b1e65a931b9da30703475e8f6a60",
+  "patchSha256": "703961d9b32023468eb2d7976c1f8dcacf4da6ee7cbc21348a1abbb407dcc0e9",
   "status": "SOURCE_CHECKPOINT_COMMITTED_AWAITING_PRE_BUILD_GATE_OWNER_BUILD_AND_GOLDEN_DEER",
   "purpose": [
     "Read the selected Deer PED PoseMatcherName directly from CPedModelInfo metadata.",
