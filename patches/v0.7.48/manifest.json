@@ -6,7 +6,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.48/creaturebridge.incremental.patch",
   "patchSha256": "1feb4d369fc6799ebffe08136b0cace0cb6a294335f772417a41e7501e0b7b20",
-  "status": "BUILD_VERIFIED_AWAITING_GOLDEN_DEER",
+  "status": "GOLDEN_DEER_VERIFIED_CLASSIFICATION_C_EXACT_LABEL_YFD_BRIDGE_REJECTED",
   "purpose": [
     "Parse RDR2 YFD frame-filter resources through CodeX Rsc8FrameFilterDictionary.",
     "Test whether typed Rsc8FrameFilterTrackIdIndex labels provide an exact animation BoneId to seed-bone-name bridge.",
@@ -47,7 +47,7 @@
   "productionRsc7Bake": "BLOCKED",
   "preBuildGateVerified": true,
   "buildVerified": true,
-  "goldenDeerVerified": false,
+  "goldenDeerVerified": true,
   "preBuildGateVerifiedDate": "2026-09-21",
   "preBuildGateResult": "PASS",
   "preBuildGateRepositoryHead": "c356a004cc3fc28f9ca2d34e542cd96d46d35afa",
@@ -61,5 +61,44 @@
     "CS8321: EscapeCSharp declared but never used."
   ],
   "engineHost": "\\.repro\\v0.7.48\\Engine\\CTB-CreatureBridge.EngineHost.exe",
-  "weightPreflightVerified": true
+  "weightPreflightVerified": true,
+  "goldenDeerVerifiedDate": "2026-09-21",
+  "classification": "C",
+  "classificationScope": "Exact-label typed YFD frame-filter bridge only",
+  "hypothesis": "REJECTED",
+  "typedFrameFilterResult": {
+    "candidateYfdFiles": 20,
+    "filesLoaded": 20,
+    "parseErrors": 0,
+    "truncated": false,
+    "filtersVisited": 360,
+    "entriesVisited": 22377,
+    "targetNamespaceEntries": 7610,
+    "nonEmptyLabels": 4,
+    "exactSeedNameLabels": 0,
+    "allTracksComparableAnchors": 0,
+    "allTracksFull46Gate": false,
+    "allTracksAlternateRows": 0,
+    "track1ComparableAnchors": 0,
+    "track1Full46Gate": false,
+    "track1AlternateRows": 0
+  },
+  "trackMapInvariant": {
+    "uniqueAnimations": 7,
+    "totalTracks": 699,
+    "unresolvedTracks": 420,
+    "uniqueUnresolvedBoneIds": 104,
+    "authoritative": false
+  },
+  "artifactSha256": {
+    "consoleLog": "dc43eb5aa17937a15e0c0d215ef998b6cbdc5ce93ed25b7e9f373ff17c0758bb",
+    "mainWeightPreflight": "4e038979210c499eb21dd0bc0ac3a2ece226ac87db33fc8e243ac07bd937a7b3",
+    "rdrFullSkeleton": "245740114aa0a46a6cf3d4db646f72b2c85b61d5ed9974bb37e725202679830f",
+    "researchBundle": "6eb1c21bd4d68fd1ecbb08f1a248b27716fb8fc8d55c7eafa06d6add0b1f3ec3",
+    "typedFrameFilterReport": "3714950067590af730ef2b0ecf0db70263bbe837a91de79fb7acd5bb9aec78b0",
+    "rsc7TrackMap": "997b23d04b4618c3e3f551f0e6b28fc5517cfee7b50764fde692150c36602ec6",
+    "rsc7BakeManifest": "1148f9a62b5abe41725134970f40c78866442695c17adb0b9240318a59408119"
+  },
+  "resultDocument": "docs/checkpoints/V0.7.48_BUILD_AND_FRAME_FILTER_RESULT.md",
+  "nextAction": "Run generated Story Mode PED.GET_PED_BONE_INDEX probe; require 46/46 anchor calibration before trusting alternate IDs."
 }
