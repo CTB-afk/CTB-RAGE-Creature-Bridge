@@ -52,7 +52,7 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs 
              var legacyAuthoritative =
                  report.LocomotionCandidateReady &&
                  report.SelectedCandidate?.MissingSkeletonTags == 0 &&
-@@ -12043,6 +12054,449 @@
+@@ -12043,6 +12054,471 @@
              }
          }
  
@@ -297,6 +297,7 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs 
 +                                var itemCanonicalClipHits = new HashSet<uint>();
 +                                var itemCardinalityComparable = 0;
 +                                var itemCardinalityMatches = 0;
++                                var sampleRows = new List<object>();
 +
 +                                foreach (var sample in item.Samples.Items ?? Array.Empty<Rsc8PoseMatcherSample>())
 +                                {
@@ -312,10 +313,15 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs 
 +                                        itemCanonicalClipHits.Add(clipHash);
 +                                    }
 +
++                                    var pointCount = 0;
++                                    var pointFlagCount = 0;
++                                    var pointWeightCount = 0;
 +                                    var pointCloud = sample.PointCloud.Item;
 +                                    if (pointCloud != null)
 +                                    {
-+                                        var pointCount = pointCloud.Points.Items?.Length ?? 0;
++                                        pointCount = pointCloud.Points.Items?.Length ?? 0;
++                                        pointFlagCount = pointCloud.PointFlags?.Length ?? 0;
++                                        pointWeightCount = pointCloud.Weights.Items?.Length ?? 0;
 +                                        if (pointCount > 0 || weights.Length > 0)
 +                                        {
 +                                            itemCardinalityComparable++;
@@ -326,6 +332,21 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs 
 +                                                filePointCardinalityMatches++;
 +                                            }
 +                                        }
++                                    }
++
++                                    if (sampleRows.Count < 32)
++                                    {
++                                        sampleRows.Add(new
++                                        {
++                                            ClipSet = $"0x{sample.ClipSet.Hash:X8}",
++                                            Clip = $"0x{sample.Clip.Hash:X8}",
++                                            sample.Offset,
++                                            PointCount = pointCount,
++                                            PointFlagCount = pointFlagCount,
++                                            PointWeightCount = pointWeightCount,
++                                            PointCountEqualsMatcherWeightCount = pointCount == weights.Length,
++                                            PointCountEqualsPointWeightCount = pointCount == pointWeightCount,
++                                        });
 +                                    }
 +                                }
 +
@@ -347,6 +368,7 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs 
 +                                        CanonicalGaitClipHits = itemCanonicalClipHits.OrderBy(x => x).Select(x => $"0x{x:X8}").ToList(),
 +                                        PointVsTagCardinalityComparable = itemCardinalityComparable,
 +                                        PointVsTagCardinalityMatches = itemCardinalityMatches,
++                                        SampleRows = sampleRows,
 +                                    });
 +                                }
 +                            }
