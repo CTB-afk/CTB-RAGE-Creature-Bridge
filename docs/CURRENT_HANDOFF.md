@@ -1450,3 +1450,31 @@ Current stage: **SOURCE READY / PRE-BUILD GATE PENDING / BUILD PENDING / GOLDEN 
 Do not build until the v0.7.50 gate passes.
 
 Operator convention remains: every PowerShell command sent to the owner must be one physical line.
+
+## v0.7.50 pre-build gate — VERIFIED / CLEARED FOR BUILD
+
+Owner executed `scripts/verify-v0750-delta.ps1` after pulling repository head `022ceca8f933ba68993f68efcfe2379e9a40055d`.
+
+Result: **PASS**
+
+Confirmed:
+- immutable baseline ancestry;
+- protected checkpoints through v0.7.49 unchanged;
+- canonical patch SHA `20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2`;
+- exact approved eight-path EngineBuild delta;
+- manifest safety contract;
+- successful v0.7.49 and v0.7.50 reconstruction;
+- exact reconstructed v0.7.50 vs v0.7.49 delta;
+- unchanged `ReadyForRsc7Bake` assignment;
+- exact PED-linked Pose Matcher sample chain and CLIP_SETS/YCD resolver present;
+- pair-context rules present;
+- point-cloud mapping remains deferred;
+- new resolver report is wired into compact output.
+
+Current stage: **CLEARED FOR OWNER BUILD / GOLDEN DEER PENDING**.
+
+Do not run Golden Deer until the real CodeX build reports `BUILD SUCCESS.`
+
+No scientific result exists yet for v0.7.50. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+PowerShell operator convention remains: every command sent to the owner must be one physical line.
