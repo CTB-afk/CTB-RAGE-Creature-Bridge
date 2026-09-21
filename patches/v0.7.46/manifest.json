@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "checkpoint": "v0.7.46-alpha",
-  "status": "CLEARED_TO_START_PREBUILD_DELTA_GATE_PENDING",
+  "status": "PREBUILD_DELTA_GATE_VERIFIED_BUILD_CLEARED",
   "baseCheckpoint": "v0.7.45-alpha",
   "incrementalPatch": {
     "path": "patches/v0.7.46/creaturebridge.incremental.patch",
@@ -36,5 +36,12 @@
     "A": "explicit-authoritative-remap",
     "B": "strong-but-incomplete-or-ambiguous-evidence-only",
     "C": "no-credible-remap-structure"
+  },
+  "preBuildDeltaGateResult": {
+    "status": "PASS",
+    "ownerCommit": "0bfb10608160878b2198507739a78570717316a2",
+    "exitCode": 0,
+    "baselineCommit": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+    "canonicalPatchSha256": "07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244"
   }
 }
