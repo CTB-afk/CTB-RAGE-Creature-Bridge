@@ -1299,3 +1299,22 @@ Result: **PASS**
 Current stage: **CLEARED FOR OWNER BUILD / GOLDEN DEER PENDING**.
 
 No mapping is promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+## v0.7.48 real owner build — VERIFIED
+
+Owner reconstructed v0.7.48 from GitHub head `d83de0cc3eda217ab5d042b5f2afb088348196ed` and ran `BUILD_ENGINE.bat`.
+
+Result: **BUILD SUCCESS**
+
+- CodeX.Core: PASS
+- CodeX.Games.GTA5: PASS
+- CodeX.Games.RDR2: PASS
+- CodeX.Games.CreatureBridge: PASS
+- EngineHost win-x64: PASS
+- `weight-preflight`: verified present
+- build duration: 11.7 s
+- warnings: 5, non-blocking
+
+Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
+
+No scientific result has been assigned to the typed frame-filter hypothesis yet. Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
