@@ -1581,3 +1581,39 @@ Next research direction:
 **v0.7.51 calibrated Pose Matcher point-cloud / animation-pose bridge**, with strict direct-tag calibration before any alternate inference.
 
 No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+## v0.7.51 research checkpoint — calibrated Pose Matcher PointCloud semantics
+
+v0.7.50 is now closed as **Classification A** for the exact PED-linked sample -> animation structural bridge.
+
+A multi-reference v0.7.51 research plan is committed, but **no source patch exists yet**.
+
+Research document:
+`docs/checkpoints/V0.7.51_MULTI_REF_POINTCLOUD_CALIBRATION_RESEARCH.md`
+
+Selected question:
+
+**Can the ordered Deer Pose Matcher PointCloud be calibrated against the ordered native Tag/Weight list and the exact v0.7.50-resolved animation pose using only already-known direct native tags?**
+
+Reference basis:
+- Golden Deer v0.7.49/v0.7.50;
+- CodeX RDR2 RSC8 Pose Matcher typed arrays and RSC8 point flags;
+- CodeX Core skeleton hierarchy / absolute animated transforms;
+- CodeX RDR2 typed animation decoder and previously verified quaternion path;
+- pinned CodeWalker RSC7 Pose Matcher BoneTags / weights / point-cloud cardinality;
+- Sollumz_RDR negative control.
+
+Important limitation:
+the linked Deer PointCloud contains only 12/13 native feature tags, not 104 target bones. v0.7.51 is therefore a **direct-tag semantic calibration**, not a 104-ID mapping checkpoint.
+
+Proposed first-order test:
+- preserve arrays in original order;
+- reconstruct exact known native-tag animation pose;
+- compare PointCloud and animation feature geometry through rigid-invariant pairwise distances;
+- compare against bind-pose and fixed ordering controls;
+- only then test a cross-validated similarity/Kabsch fit;
+- census RSC8 `Point.Unknown_0Ch` flags without assigning meaning prematurely.
+
+No source/build/gate action should be sent to the owner until the calibration implementation is reviewed.
+
+No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
