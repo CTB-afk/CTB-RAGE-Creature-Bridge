@@ -1259,7 +1259,7 @@ Checkpoint: **Typed Frame-Filter Binding Probe**
 Base: `v0.7.47-alpha`
 
 Patch SHA-256:
-`fa9a4c8de2bf499f13907e4a6cbc3cbbe66c437d84794875beae7bae5a71fc46`
+`1feb4d369fc6799ebffe08136b0cace0cb6a294335f772417a41e7501e0b7b20`
 
 The probe parses typed YFD `Rsc8FrameFilterDictionary` records and tests only exact case-insensitive `Rsc8FrameFilterTrackIdIndex.Unknown_08h == seed bone Name` candidate identity.
 
