@@ -1126,3 +1126,27 @@ Pre-build gate:
 Current action: owner must pull and run the v0.7.48 pre-build gate only. Do not build until it passes.
 
 Operator convention remains: every PowerShell command sent to the owner must be one physical line.
+
+### v0.7.48 pre-build gate — VERIFIED
+
+Owner pulled `c356a004cc3fc28f9ca2d34e542cd96d46d35afa` and ran the committed `scripts/verify-v0748-delta.ps1`.
+
+Result: **PASS**
+
+Verified:
+- immutable baseline ancestry;
+- v0.7.45 / v0.7.46 / v0.7.47 protected checkpoints unchanged;
+- canonical v0.7.48 patch SHA `1feb4d369fc6799ebffe08136b0cace0cb6a294335f772417a41e7501e0b7b20`;
+- exact approved eight-file EngineBuild delta;
+- manifest safety contract;
+- `ReadyForRsc7Bake` assignment unchanged;
+- typed YFD exact-label probe and strict 46-anchor calibration gate present;
+- compact research bundle wiring present.
+
+v0.7.48 is now **CLEARED FOR OWNER BUILD**.
+
+Do not run Golden Deer until the real CodeX build reports `BUILD SUCCESS.`
+
+Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+Operator convention remains: every PowerShell command sent to the owner must be one physical line.
