@@ -1369,3 +1369,42 @@ Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
 No Pose Matcher scientific classification exists yet. No mapping is promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
 Next action: run Golden Deer v0.7.49 and inspect `*.rsc8-typed-pose-matcher-namespace.json` before assigning any result.
+
+## v0.7.49 Golden Deer result — VERIFIED / Classification B
+
+Golden Deer completed successfully and the typed Pose Matcher artifact was reviewed.
+
+PED-linked result:
+- `A_C_Deer_01 -> PoseMatcherName=Deer`;
+- exact linked YPMD: `anim_0.rpf\anim\posematchers.rpf\deer.ypmd`;
+- linked YPMD parsed successfully;
+- 2 matcher items / 22 samples / 14 unique raw tags;
+- all 14/14 linked tags are exact native Deer runtime-composite OriginalTags;
+- linked alternate hits: 0/104;
+- linked seed-only hits: 0/104;
+- point/tag cardinality: 22/22 exact;
+- all linked offsets: 0.
+
+All-YPMD typed census:
+- 155/155 loaded;
+- 0 parse/read errors;
+- 65 unique raw tags;
+- all raw tags fit UInt16;
+- 28 direct-anchor hits;
+- 0/104 alternate hits;
+- 0/104 seed-only hits.
+
+Classification: **B — Pose Matcher confirmed as a native-tag structural subsystem, but the typed YPMD tag list is not the missing 104-ID remap.**
+
+Important correction for future work:
+bare Clip hashes are not species-authoritative. The linked Deer YPMD itself has repeated Clip hashes under different ClipSets, and global gait Clip-hash hits occur in unrelated species. Future resolution must use exact `ClipSet + Clip` pairs.
+
+Track map remains 699 tracks / 420 unresolved / 104 unique unresolved non-zero BoneIds / authoritative=NO.
+
+Result:
+`docs/checkpoints/V0.7.49_BUILD_AND_POSE_MATCHER_RESULT.md`
+
+Next research direction:
+resolve the 22 exact PED-linked Deer `ClipSet + Clip` samples to actual YCD clips/animations and inspect their BoneId namespaces. Only if those exact sample animations contain the alternate namespace should a later point-cloud pose bridge be attempted.
+
+No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
