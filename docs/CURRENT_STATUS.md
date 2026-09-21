@@ -1745,3 +1745,24 @@ Current stage: **v0.7.52 SOURCE READY / PRE-BUILD GATE PENDING**.
 
 No v0.7.52 build or Golden Deer result yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
+## v0.7.52 pre-build gate — VERIFIED
+
+Owner pulled the latest branch and ran the committed v0.7.52 delta gate.
+
+Result:
+
+`[PASS] v0.7.52 PRE-BUILD DELTA GATE PASSED.`
+
+Verified:
+- v0.7.51 reconstruction PASS;
+- v0.7.52 reconstruction PASS;
+- canonical v0.7.52 patch SHA and exact delta PASS;
+- protected v0.7.51 evidence unchanged;
+- `ReadyForRsc7Bake` assignment unchanged;
+- no alternate mapping / Hungarian / arbitrary frame search introduced;
+- clip-time calibration artifact is bundled.
+
+Current stage: **PRE-BUILD GATE VERIFIED / OWNER BUILD PENDING**.
+
+No v0.7.52 Golden Deer result exists yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
