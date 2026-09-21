@@ -524,9 +524,9 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs 
 +                                            anim.Duration,
 +                                            Tracks = boneIds.Length,
 +                                            UniqueNonZeroBoneIds = uniqueIds.Count,
-+                                            DirectAnchorIds = direct.Select(FormatHash).ToList(),
-+                                            AlternateIds = alternates.Select(FormatHash).ToList(),
-+                                            SeedOnlyIds = seedOnly.Select(FormatHash).ToList(),
++                                            DirectAnchorIds = direct.Select(x => FormatHash(x)).ToList(),
++                                            AlternateIds = alternates.Select(x => FormatHash(x)).ToList(),
++                                            SeedOnlyIds = seedOnly.Select(x => FormatHash(x)).ToList(),
 +                                            TypeHistogram = boneIds.GroupBy(x => x.TypeId).OrderBy(g => g.Key)
 +                                                .ToDictionary(g => g.Key.ToString(CultureInfo.InvariantCulture), g => g.Count()),
 +                                            TrackHistogram = boneIds.GroupBy(x => x.TrackId).OrderBy(g => g.Key)
@@ -585,9 +585,9 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs 
 +                        YcdCount = ycdPaths.Count,
 +                        ExactTypedClipMatches = clipMatches.Count,
 +                        AnimationObjectsResolved = animationObjects.Count,
-+                        DirectAnchorIds = sampleDirectIds.OrderBy(x => x).Select(FormatHash).ToList(),
-+                        AlternateIds = sampleAlternateIds.OrderBy(x => x).Select(FormatHash).ToList(),
-+                        SeedOnlyIds = sampleSeedOnlyIds.OrderBy(x => x).Select(FormatHash).ToList(),
++                        DirectAnchorIds = sampleDirectIds.OrderBy(x => x).Select(x => FormatHash(x)).ToList(),
++                        AlternateIds = sampleAlternateIds.OrderBy(x => x).Select(x => FormatHash(x)).ToList(),
++                        SeedOnlyIds = sampleSeedOnlyIds.OrderBy(x => x).Select(x => FormatHash(x)).ToList(),
 +                        ClipMatches = clipMatches,
 +                        ExactPairEvidence = clipMatches.Count > 0
 +                            ? "PED->PoseMatcher->YPMD sample ClipSet exact CLIP_SETS chain -> dictionary -> exact YCD -> typed clip NameHash"
