@@ -1379,3 +1379,31 @@ Next checkpoint is intentionally structural: identify the Deer-linked YPMD, pres
 See `docs/checkpoints/V0.7.49_MULTI_REF_POSE_MATCHER_RESEARCH.md`.
 
 `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+## v0.7.49 source checkpoint — multi-reference typed Pose Matcher calibration
+
+Source checkpoint committed after cross-reference review of CodeX RDR2/RSC8, pinned CodeWalker RSC7, pinned Sollumz_RDR, historical Story Mode runtime evidence, and Golden Deer namespace evidence.
+
+Patch SHA-256:
+`1f2c15bf8854bde0600a215b583294c46518b1e65a931b9da30703475e8f6a60`
+
+New output:
+`*.rsc8-typed-pose-matcher-namespace.json`
+
+Safety:
+- raw RDR2 YPMD tags preserved as 32-bit uint;
+- low-16 truncation as evidence: disabled;
+- ordinal pairing: disabled;
+- numeric-nearest mapping: disabled;
+- mapping promotion: disabled;
+- `ReadyForRsc7Bake=NO`;
+- production bake: BLOCKED.
+
+Static repository checks passed: exact eight-path patch, reconstruction support, v0.7.48 protection, producer+bundle output wiring, direct PED PoseMatcherName access, typed YPMD parser, multi-reference tokens, and no ReadyForRsc7Bake write inside the new method.
+
+Current stage: **SOURCE READY / PRE-BUILD GATE PENDING / BUILD PENDING / GOLDEN DEER PENDING**.
+
+See:
+- `docs/checkpoints/V0.7.49_MULTI_REF_POSE_MATCHER_RESEARCH.md`
+- `docs/checkpoints/V0.7.49_TYPED_POSE_MATCHER_NAMESPACE_SOURCE.md`
+- `docs/checkpoints/V0.7.49_EXECUTION_CONTRACT.md`
