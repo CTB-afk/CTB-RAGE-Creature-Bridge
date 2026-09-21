@@ -1635,3 +1635,24 @@ Next owner action only:
 
 Do not build until the gate passes. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
+## v0.7.51 pre-build gate — VERIFIED
+
+Owner ran the committed v0.7.51 pre-build delta gate after pulling the latest branch.
+
+Result:
+
+`[PASS] v0.7.51 PRE-BUILD DELTA GATE PASSED.`
+
+Verified by the gate:
+- canonical v0.7.50 source reconstructs successfully;
+- canonical v0.7.51 source reconstructs successfully;
+- exact v0.7.51 EngineBuild delta passes;
+- protected v0.7.50 evidence remains intact;
+- `ReadyForRsc7Bake` assignment remains unchanged;
+- the PointCloud calibration artifact is wired into the research bundle;
+- no alternate assignment solver is present in the v0.7.51 calibration block.
+
+Current stage: **PRE-BUILD GATE VERIFIED / OWNER BUILD PENDING**.
+
+No scientific PointCloud result exists yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
