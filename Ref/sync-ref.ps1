@@ -50,6 +50,7 @@ else {
 
 Sync-GitReference -Name "Sollumz_GTA5" -Repository "https://github.com/Sollumz/Sollumz.git" -Branch "main"
 Sync-GitReference -Name "Sollumz_RDR" -Repository "https://github.com/Sollumz/Sollumz_RDR.git" -Branch "main"
+Sync-GitReference -Name "CodeWalker" -Repository "https://github.com/dexyfex/CodeWalker.git" -Branch "master"
 
 Write-Host "[CTB] Reference sync complete."
 Write-Host "[CTB] Local reference sources: $SourcesRoot"

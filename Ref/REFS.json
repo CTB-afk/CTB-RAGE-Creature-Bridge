@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedUtc": "2026-09-21T00:00:00Z",
+  "updatedUtc": "2026-09-21T01:43:00Z",
   "references": [
     {
       "name": "CodeX-main",
@@ -35,6 +35,17 @@
       "pinnedCommit": "4f9d10d14467f4e88dda577f997f3c16a8d0a14b",
       "trackingMode": "latest-main-reference",
       "autoUpdate": true
+    },
+    {
+      "name": "CodeWalker",
+      "kind": "git-upstream",
+      "repository": "https://github.com/dexyfex/CodeWalker",
+      "branch": "master",
+      "pinnedCommit": "485d56bec00262ed7fa472261cce7bbc6202b96e",
+      "trackingMode": "latest-master-reference",
+      "autoUpdate": true,
+      "focus": "GTA V / RSC7 resource structures, YCD/Clip animation dictionaries, drawable/skeleton/resource serialization",
+      "localSyncPath": "Ref/_sources/CodeWalker"
     }
   ]
 }
