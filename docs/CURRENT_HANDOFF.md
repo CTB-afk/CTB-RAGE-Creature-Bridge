@@ -1408,3 +1408,45 @@ Next research direction:
 resolve the 22 exact PED-linked Deer `ClipSet + Clip` samples to actual YCD clips/animations and inspect their BoneId namespaces. Only if those exact sample animations contain the alternate namespace should a later point-cloud pose bridge be attempted.
 
 No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+## v0.7.50 source checkpoint — PED-linked Pose Matcher Sample Clip Resolver
+
+v0.7.49 is closed as **Classification B**: the exact Deer Pose Matcher is a calibrated native-tag subsystem, but its tag list is not the missing 104-ID remap.
+
+The next multi-reference checkpoint is now source-ready.
+
+Base: `v0.7.49-alpha`
+
+Canonical patch:
+`patches/v0.7.50/creaturebridge.incremental.patch`
+
+SHA-256:
+`20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2`
+
+The new resolver follows only the exact PED-linked Deer sample chain:
+
+`A_C_Deer_01 -> PoseMatcherName Deer -> deer.ypmd -> ClipSet + Clip -> exact CLIP_SETS entry -> DictionaryId/fallback -> exact YCD -> typed RSC8 clip -> animation`
+
+It records the BoneId namespace of each exact resolved sample animation.
+
+Important rules:
+- bare Clip hash alone is never authoritative;
+- all exact clip matches are preserved; ambiguity is reported, not silently selected;
+- point-cloud matching is deferred;
+- no ordinal or numeric-nearest mapping;
+- no mapping promotion;
+- `ReadyForRsc7Bake=NO`;
+- production bake BLOCKED.
+
+Infrastructure:
+- reconstruction supports v0.7.50;
+- manifest committed;
+- `scripts/verify-v0750-delta.ps1` committed;
+- source + execution docs committed;
+- output `*.rsc8-pose-matcher-sample-clip-resolver.json` is wired into the compact research bundle.
+
+Current stage: **SOURCE READY / PRE-BUILD GATE PENDING / BUILD PENDING / GOLDEN DEER PENDING**.
+
+Do not build until the v0.7.50 gate passes.
+
+Operator convention remains: every PowerShell command sent to the owner must be one physical line.
