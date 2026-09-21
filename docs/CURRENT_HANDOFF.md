@@ -1276,3 +1276,44 @@ Research document:
 `docs/checkpoints/V0.7.49_MULTI_REF_POSE_MATCHER_RESEARCH.md`
 
 `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
+
+### v0.7.49 source checkpoint — Typed Pose-Matcher Namespace Calibration
+
+Multi-reference research is complete and the source checkpoint is committed.
+
+Base: `v0.7.48-alpha`
+
+Canonical patch:
+`patches/v0.7.49/creaturebridge.incremental.patch`
+
+SHA-256:
+`1f2c15bf8854bde0600a215b583294c46518b1e65a931b9da30703475e8f6a60`
+
+Approved EngineBuild delta: exactly 8 paths / 3 functional files.
+
+The new probe:
+- reads Deer `PoseMatcherName` directly through RDR2 PED metadata;
+- parses typed YPMD through `YpmdFile`;
+- preserves every `Rsc8PoseMatcherWeightSet.Tag` as the full uint value;
+- refuses low-16 truncation as evidence;
+- measures exact overlap with direct / alternate / seed-only / composite namespaces;
+- records high-word distribution, matcher/sample counts, point-vs-tag cardinality, and authoritative gait clip hits;
+- carries CodeX RDR2 + pinned CodeWalker RSC7 + Sollumz_RDR + historical runtime evidence explicitly in the report.
+
+No YCD BoneId is paired to YPMD tags by ordinal/index.
+
+Pre-build gate:
+`scripts/verify-v0749-delta.ps1`
+
+Current state:
+- source: **COMMITTED**
+- pre-build gate: **PENDING OWNER RUN**
+- build: **PENDING**
+- Golden Deer: **PENDING**
+- mapping promotion: **disabled**
+- `ReadyForRsc7Bake=NO`
+- production RSC7 bake: **BLOCKED**
+
+Do not build until the v0.7.49 pre-build gate passes.
+
+Operator convention remains: every PowerShell command sent to the owner must be one physical line.
