@@ -1105,3 +1105,19 @@ State:
 - build: NOT CLEARED until gate passes again;
 - Golden Deer: NOT RUN;
 - ReadyForRsc7Bake: NO.
+
+
+## v0.7.46 corrected-gate false positive
+
+The first rerun after the CS0103 source hotfix passed reconstruction, exact eight-file delta, patch hash, manifest safety, ReadyForRsc7Bake invariance, and output wiring, then stopped on a gate-only false positive.
+
+Cause: the gate searched the entire probe file for `prefilter={prefilter.Length:N0}`. That token is legitimate in the older verified v0.7.45 animation-rig skeleton census method. The corrected v0.7.46 namespace-resource census method does not contain that invalid reference.
+
+Gate assertion is now method-scoped to `WriteRsc8AnimationNamespaceResourceCensus`.
+
+State:
+- v0.7.45 baseline: unchanged / VERIFIED;
+- v0.7.46 corrected source patch: unchanged;
+- build: still blocked until gate rerun passes;
+- Golden Deer: not run;
+- ReadyForRsc7Bake: NO.

@@ -244,15 +244,30 @@ try {
     }
     Write-Host "[PASS] Namespace/resource census output is wired into producer + research bundle."
 
-    if ($deltaProbeText.Contains("prefilter={prefilter.Length:N0}")) {
-        throw "CS0103 regression token is still present in reconstructed v0.7.46."
+    $namespaceMethodStartToken = "private static void WriteRsc8AnimationNamespaceResourceCensus("
+    $namespaceMethodEndToken = "private static void WriteRsc8AnimationTemporalRotationFingerprintProbe("
+    $namespaceStart = $deltaProbeText.IndexOf($namespaceMethodStartToken, [System.StringComparison]::Ordinal)
+    if ($namespaceStart -lt 0) {
+        throw "Namespace resource census method start was not found in reconstructed v0.7.46."
+    }
+    $namespaceEnd = $deltaProbeText.IndexOf(
+        $namespaceMethodEndToken,
+        $namespaceStart + $namespaceMethodStartToken.Length,
+        [System.StringComparison]::Ordinal)
+    if ($namespaceEnd -lt 0) {
+        throw "Namespace resource census method boundary was not found in reconstructed v0.7.46."
+    }
+    $namespaceCensusText = $deltaProbeText.Substring($namespaceStart, $namespaceEnd - $namespaceStart)
+
+    if ($namespaceCensusText.Contains("prefilter={prefilter.Length:N0}")) {
+        throw "CS0103 regression token is still present inside WriteRsc8AnimationNamespaceResourceCensus."
     }
     foreach ($token in @("anchorIdentityPrefilter={minAnchorIdentityPrefilter:N0}", "structuredAltRun={structuredAlternateRunLength:N0}", "pairDeltas={pairDeltas.Length:N0}")) {
-        if (-not $deltaProbeText.Contains($token)) {
-            throw "Expected CS0103 hotfix token is missing: $token"
+        if (-not $namespaceCensusText.Contains($token)) {
+            throw "Expected CS0103 hotfix token is missing from namespace census method: $token"
         }
     }
-    Write-Host "[PASS] CS0103 prefilter-scope regression is removed from reconstructed source."
+    Write-Host "[PASS] CS0103 prefilter-scope regression is removed from the namespace census method."
 
     Write-Host ""
     Write-Host "[PASS] v0.7.46 PRE-BUILD DELTA GATE PASSED."

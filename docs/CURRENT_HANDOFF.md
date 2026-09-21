@@ -948,3 +948,12 @@ Previous gate PASS is superseded for the corrected patch. Rerun `scripts/verify-
 
 Corrected patch SHA-256: `57287261999c8db0be5eccf3d94e496e955ffb01bae0af54db44006becd2bc95`
 ReadyForRsc7Bake remains NO.
+
+
+## v0.7.46 gate false-positive override
+
+After reconstructing the corrected v0.7.46 source, the gate falsely flagged the legacy token `prefilter={prefilter.Length:N0}` because that same text validly exists in an older verified v0.7.45 method.
+
+The gate now scopes the CS0103 regression check specifically to `WriteRsc8AnimationNamespaceResourceCensus`.
+
+No EngineBuild source or patch changed in this gate-only correction. Rerun the gate; do not build until it passes.
