@@ -100,5 +100,15 @@
     "rsc7BakeManifest": "1148f9a62b5abe41725134970f40c78866442695c17adb0b9240318a59408119"
   },
   "resultDocument": "docs/checkpoints/V0.7.48_BUILD_AND_FRAME_FILTER_RESULT.md",
-  "nextAction": "Run generated Story Mode PED.GET_PED_BONE_INDEX probe; require 46/46 anchor calibration before trusting alternate IDs."
+  "nextAction": "Do not rerun the legacy Story Mode GET_PED_BONE_INDEX probe as a new solver: v0.7.35 already proved 46/46 anchors and 0/104 alternates (all alternate IDs returned -1). Investigate a different RSC8 animation-binding/retarget source.",
+  "historicalRuntimeBoneIndexResult": {
+    "checkpoint": "v0.7.35-alpha",
+    "anchorExactMatches": 46,
+    "anchorTotal": 46,
+    "alternateResolved": 0,
+    "alternateTotal": 104,
+    "alternateReturn": "-1 for all 104",
+    "hypothesis": "Direct CPed bone-tag lookup rejected"
+  },
+  "runtimeProbeCompileNote": "The regenerated legacy ScriptHookRDR2DotNet-V2 probe currently uses Screen.PrintSubtitle(string,int), but the owner's installed V2 API exposes params string[]; this is an infrastructure compatibility bug, not a scientific failure, and rerunning the already-closed v0.7.35 experiment is not required."
 }
