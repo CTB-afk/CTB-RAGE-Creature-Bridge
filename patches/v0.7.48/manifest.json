@@ -1,0 +1,51 @@
+{
+  "version": "v0.7.48-alpha",
+  "checkpoint": "Typed Frame-Filter Binding Probe",
+  "baseCheckpoint": "v0.7.47-alpha",
+  "preparedFromRepositoryHead": "26739cc021ce018bc71dc3b9d7e6a13e4e5d0872",
+  "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+  "patch": "patches/v0.7.48/creaturebridge.incremental.patch",
+  "patchSha256": "fa9a4c8de2bf499f13907e4a6cbc3cbbe66c437d84794875beae7bae5a71fc46",
+  "status": "SOURCE_CHECKPOINT_COMMITTED_AWAITING_PRE_BUILD_GATE_OWNER_BUILD_AND_GOLDEN_DEER",
+  "purpose": [
+    "Parse RDR2 YFD frame-filter resources through CodeX Rsc8FrameFilterDictionary.",
+    "Test whether typed Rsc8FrameFilterTrackIdIndex labels provide an exact animation BoneId to seed-bone-name bridge.",
+    "Calibrate exact-label evidence against the 46 direct anchors before reporting any of the 104 alternates."
+  ],
+  "referenceFindings": {
+    "codeX_RSC8_anim": "Rsc8Anim assigns BoneIds to sequence tracks by array index; Evaluate returns track values and does not resolve BoneId to Rsc8Skeleton.BonesMap.",
+    "codeX_RSC8_skeleton": "Rsc8Skeleton.BonesMap is keyed by native ushort bone Tag.",
+    "codeX_YFD": "Rsc8FrameFilterTrackIdIndex stores Track + BoneId + WeightValue + an Rsc8StrA field.",
+    "priorConstraint": "v0.7.32 proved canonical body rotation IDs are numerically sorted rather than model-bone order; ordinal pairing is forbidden."
+  },
+  "expectedDelta": {
+    "files": 8,
+    "functional": [
+      "BUILD_ENGINE.bat",
+      "CTB-CreatureBridge.EngineHost/Program.cs",
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs"
+    ],
+    "packagingDocs": [
+      "CodeX.Games.CreatureBridge/README.md",
+      "HOTFIX_v0.7.47_TYPED_EXPRESSION_TRACK_BRIDGE.txt",
+      "HOTFIX_v0.7.48_TYPED_FRAME_FILTER_BINDING.txt",
+      "README.txt",
+      "VERSION.txt"
+    ]
+  },
+  "expectedOutput": "<rdrfull-prefix>.rsc8-typed-frame-filter-binding.json",
+  "expectedCalibration": {
+    "directAnchors": 46,
+    "alternateIds": 104,
+    "strictGate": "46/46 comparable + identity-only + zero conflicts",
+    "matchingRule": "case-insensitive exact YFD label == seed bone Name only"
+  },
+  "fuzzyNameMatching": false,
+  "ordinalPairing": false,
+  "promotesMappings": false,
+  "readyForRsc7Bake": false,
+  "productionRsc7Bake": "BLOCKED",
+  "preBuildGateVerified": false,
+  "buildVerified": false,
+  "goldenDeerVerified": false
+}
