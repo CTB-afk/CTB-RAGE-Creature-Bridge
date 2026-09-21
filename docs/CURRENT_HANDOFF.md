@@ -1090,3 +1090,39 @@ Result document:
 Next research direction: stop widening YED expression scans and inspect the typed RSC8 animation binding/evaluation path that connects animation track BoneIds to skeleton/rig identity. The 46 direct anchors remain the mandatory calibration gate.
 
 Operator convention remains: every PowerShell command sent to the owner must be one physical line.
+
+### v0.7.48 source checkpoint — Typed Frame-Filter Binding Probe
+
+v0.7.47 remains frozen as Classification C for the typed YED expression-remap hypothesis.
+
+Reference review for the next path found:
+- CodeX RDR2 `Rsc8Anim` assigns `BoneIds[]` to sequence tracks by array index and evaluates track values, but does not expose an RDR2 animator that resolves those IDs into `Rsc8Skeleton.BonesMap`;
+- `Rsc8Skeleton.BonesMap` is keyed by native bone `Tag`;
+- typed YFD frame filters expose `Rsc8FrameFilterTrackIdIndex` with `Track + BoneId + WeightValue + Rsc8StrA`;
+- v0.7.32 already proved the 150 rotation IDs are numerically sorted rather than model-bone order, so ordinal mapping must not be retried.
+
+v0.7.48 therefore tests one narrow typed hypothesis: exact case-insensitive YFD label == seed bone Name.
+
+Strict rules:
+- no fuzzy matching;
+- no substring/token matching;
+- no ordinal pairing;
+- no numeric-nearest mapping;
+- 46 direct anchors remain the mandatory calibration gate;
+- 104 alternates remain evidence-only;
+- no mapping promotion;
+- `ReadyForRsc7Bake=NO`;
+- production bake remains BLOCKED.
+
+Canonical v0.7.48 patch SHA-256:
+`fa9a4c8de2bf499f13907e4a6cbc3cbbe66c437d84794875beae7bae5a71fc46`
+
+New output:
+`<rdrfull-prefix>.rsc8-typed-frame-filter-binding.json`
+
+Pre-build gate:
+`scripts/verify-v0748-delta.ps1`
+
+Current action: owner must pull and run the v0.7.48 pre-build gate only. Do not build until it passes.
+
+Operator convention remains: every PowerShell command sent to the owner must be one physical line.
