@@ -1,7 +1,7 @@
 {
   "schemaVersion": 4,
   "checkpoint": "v0.7.46-alpha",
-  "status": "BUILD_FAILED_CS0103_HOTFIX_SOURCE_READY_PREBUILD_GATE_REQUIRED",
+  "status": "BUILD_VERIFIED_GOLDEN_DEER_ARTIFACTS_REVIEWED_RESULT_B",
   "baseCheckpoint": "v0.7.45-alpha",
   "incrementalPatch": {
     "path": "patches/v0.7.46/creaturebridge.incremental.patch",
@@ -38,12 +38,9 @@
     "C": "no-credible-remap-structure"
   },
   "preBuildDeltaGateResult": {
-    "status": "REQUIRED_AFTER_HOTFIX",
-    "previousPass": {
-      "status": "PASS",
-      "ownerCommit": "0bfb10608160878b2198507739a78570717316a2",
-      "note": "Passed for the pre-hotfix patch, then superseded by the CS0103 build failure."
-    },
+    "status": "PASS",
+    "ownerHead": "633075391e3e86b375ead227298a9ead23644efd",
+    "correctedPatchSha256": "57287261999c8db0be5eccf3d94e496e955ffb01bae0af54db44006becd2bc95",
     "baselineCommit": "3cf856cd4d7a05546824dd577705bdd77504aa24"
   },
   "buildFailure": {
@@ -64,5 +61,63 @@
     "solverSemanticsChanged": false,
     "mappingPolicyChanged": false,
     "readyForRsc7BakeChanged": false
-  }
+  },
+  "buildResult": {
+    "status": "PASS",
+    "ownerHead": "cfaa71ee7d04e01c5064c83e16ebbc88a9799557",
+    "result": "BUILD SUCCESS",
+    "warnings": [
+      "NETSDK1138: net7.0-windows is out of support",
+      "CS8321: ReadQuaternionObject declared but never used",
+      "CS8321: EscapeCSharp declared but never used"
+    ],
+    "assetBrowserRestored": true
+  },
+  "goldenDeerResult": {
+    "status": "ARTIFACTS_REVIEWED",
+    "classification": "B",
+    "classificationMeaning": "strong-but-incomplete-or-ambiguous-evidence-only",
+    "readyForRsc7Bake": false,
+    "trackMapAuthoritative": false,
+    "unresolvedBoneIds": 104,
+    "namespaceCensus": {
+      "format": "CTB-RSC8-ANIMATION-NAMESPACE-RESOURCE-CENSUS-v1",
+      "candidateEntries": 111030,
+      "filesScanned": 11865,
+      "bytesScanned": 2147505698,
+      "rawHitFiles": 5868,
+      "dualNamespaceFiles": 5867,
+      "errors": 0,
+      "truncated": true,
+      "bestRankedPath": "update_4.rpf\\x64\\anim\\expressions.rpf\\a_c_deer.yed",
+      "bestRankedAlternateHits": 16,
+      "bestRankedSeedOnlyHits": 57,
+      "bestRankedPairAnchorIdentity": 30,
+      "bestRankedPairAlternateIds": 5,
+      "strongestFullNamespaceExample": {
+        "path": "anim_0.rpf\\anim\\megadictionaries\\clip_mega_creatures_mammal.rpf\\mega_creatures_mammal@horse@cycles.ycd",
+        "alternateHits": 104,
+        "seedOnlyHits": 104,
+        "pairAnchorIdentity": 16,
+        "pairAlternateIds": 62,
+        "pairUniqueSeedTags": 103,
+        "pairConflicts": 49
+      },
+      "authoritativeDeerGaitExample": {
+        "path": "anim_0.rpf\\anim\\megadictionaries\\clip_mega_creatures_mammal.rpf\\mega_gen@creatures_mammal@deer@normal@2.ycd",
+        "alternateHits": 104,
+        "seedOnlyHits": 104,
+        "pairAnchorIdentity": 9,
+        "pairAlternateIds": 26,
+        "pairUniqueSeedTags": 69,
+        "pairConflicts": 39
+      }
+    },
+    "artifactSha256": {
+      "researchBundle": "801c3569d8d5e9cf9a549924893275d4e78d1a86f05625ccd03136935645a467",
+      "weightPreflight": "4e038979210c499eb21dd0bc0ac3a2ece226ac87db33fc8e243ac07bd937a7b3",
+      "rdrFullSkeleton": "6fbfab32be0b14a3b050da89e18000cfc7a2d6a04f507c1cbbffe3a446ba8668"
+    }
+  },
+  "nextAction": "Do not widen raw ushort scanning or promote mappings. Target structured parsing of deer YED/YCD sections and local context around calibrated identity anchors/alternate runs in a later checkpoint."
 }
