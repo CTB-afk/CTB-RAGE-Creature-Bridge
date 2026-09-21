@@ -1048,3 +1048,45 @@ EngineHost verified the `weight-preflight` command. AssetBrowser.cs was restored
 Current next action: run the Golden Deer v0.7.47 preflight and review the typed-expression report before assigning any scientific classification.
 
 `ReadyForRsc7Bake` remains NO. Mapping promotion remains disabled. Production bake remains blocked.
+
+### v0.7.47 Golden Deer result — Classification C
+
+Owner completed the real Golden Deer v0.7.47 run and supplied the main preflight JSON, RDR-FULL skeleton, YDR candidates, console log, and compact research bundle.
+
+Typed YED scan:
+- 797/797 candidate YED files loaded;
+- 0 parse errors;
+- 3,580 expressions / 412,055 tracks;
+- 144,372 flagged tracks;
+- 1,041,212 ExpressionOpBone records with valid TrackIndex.
+
+RSC7-style flagged -> previous-unflagged:
+- 40/46 anchors comparable;
+- 39 identity anchors, but only 6 identity-only;
+- 34 conflicting anchors;
+- Full46 gate FAIL;
+- only 1/104 alternate row, and its target is not seed-only.
+
+ExpressionOpBone -> indexed track:
+- 44/46 anchors comparable;
+- 44/44 identity-only;
+- zero conflicts;
+- Full46 gate FAIL;
+- 0/104 alternate rows.
+
+All 1,041,212 OpBone records preserve BoneId + Track + Format against the indexed track. This validates typed YED internal linkage but does not translate the animation BoneId namespace.
+
+Cross-path comparable unique alternates: 0.
+
+Classification: **C — typed-expression remap hypothesis rejected**.
+
+Important scope: this rejects YED flag/OpBone records as the missing 104-ID remap source. It does not reject the overall project or another RSC8 animation-binding mechanism.
+
+No mapping promoted. The canonical track map still has 104 unresolved non-zero BoneIds. `ReadyForRsc7Bake=NO`; production bake remains blocked.
+
+Result document:
+`docs/checkpoints/V0.7.47_BUILD_AND_TYPED_EXPRESSION_RESULT.md`
+
+Next research direction: stop widening YED expression scans and inspect the typed RSC8 animation binding/evaluation path that connects animation track BoneIds to skeleton/rig identity. The 46 direct anchors remain the mandatory calibration gate.
+
+Operator convention remains: every PowerShell command sent to the owner must be one physical line.
