@@ -1578,3 +1578,23 @@ This does not yet supply the 104 alternate->native mapping. The next narrow expe
 Track map remains non-authoritative with 104 unresolved non-zero BoneIds. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
 
 See `docs/checkpoints/V0.7.50_BUILD_AND_SAMPLE_CLIP_RESULT.md`.
+
+## v0.7.51 research selected — PointCloud direct-tag calibration
+
+No v0.7.51 source patch yet.
+
+The next checkpoint will first calibrate the ordered Pose Matcher PointCloud against known native Deer tags and exact v0.7.50-resolved animation poses.
+
+The planned calibration is intentionally invariant-first:
+- raw ordered tags / feature weights / points / point flags / point weights;
+- exact known native-tag animation pose reconstruction through CodeX hierarchy transforms;
+- pairwise-distance comparison before guessing PointCloud origin/axes;
+- bind-pose and fixed-order controls;
+- held-out similarity-fit validation;
+- point-flag stability census.
+
+This checkpoint will not attempt a 104x104 assignment. The PointCloud only observes 12/13 native feature tags, so a perfect calibration is useful evidence but not automatically a full solver.
+
+See `docs/checkpoints/V0.7.51_MULTI_REF_POINTCLOUD_CALIBRATION_RESEARCH.md`.
+
+`ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
