@@ -1317,3 +1317,27 @@ Current state:
 Do not build until the v0.7.49 pre-build gate passes.
 
 Operator convention remains: every PowerShell command sent to the owner must be one physical line.
+
+## v0.7.49 pre-build gate — VERIFIED
+
+Owner ran the committed v0.7.49 delta gate after pulling repository head `0423876212634b07b9102a542de4d6bcc4e74ee7`.
+
+Result: **PASS**
+
+Verified by the real owner gate:
+- immutable baseline `3cf856cd4d7a05546824dd577705bdd77504aa24` ancestry preserved;
+- v0.7.45 / v0.7.46 / v0.7.47 / v0.7.48 protected checkpoints unchanged;
+- canonical v0.7.49 patch SHA-256 `703961d9b32023468eb2d7976c1f8dcacf4da6ee7cbc21348a1abbb407dcc0e9`;
+- exact approved eight-path EngineBuild delta;
+- manifest safety contract;
+- successful v0.7.48 and v0.7.49 reconstruction;
+- reconstructed v0.7.49 differs from v0.7.48 in exactly eight approved paths;
+- normalized `ReadyForRsc7Bake` assignment unchanged;
+- direct PED `PoseMatcherName`, typed YPMD parsing, 32-bit tag preservation, and multi-reference controls present;
+- new Pose Matcher namespace report wired into the compact research bundle.
+
+Current stage: **CLEARED FOR OWNER BUILD / GOLDEN DEER PENDING**.
+
+Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+Next action: reconstruct v0.7.49 and run the real CodeX owner build. Stop after the build and review the full output before Golden Deer.
