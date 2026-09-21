@@ -1219,3 +1219,35 @@ NETSDK1138 for net7.0-windows EOL and CS8321 for two unused local helper functio
 Current stage: **BUILD VERIFIED / GOLDEN DEER PENDING**.
 
 No scientific result is assigned yet. Mapping promotion remains disabled. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains blocked.
+
+## v0.7.47 Golden Deer typed-expression result — VERIFIED / C
+
+Golden Deer v0.7.47 completed successfully and the compact research bundle was reviewed.
+
+Typed-expression scan:
+- YED files loaded: 797/797
+- parse errors: 0
+- scan truncated: NO
+- ExpressionOpBone valid TrackIndex: 1,041,212/1,041,212
+
+High-bit alias path:
+- 40/46 comparable direct anchors
+- 34 conflicting direct anchors
+- Full46 calibration: FAIL
+- alternate rows: 1/104
+
+ExpressionOpBone path:
+- 44/46 comparable direct anchors
+- 44 identity-only / 0 conflicts
+- Full46 calibration: FAIL
+- alternate rows: 0/104
+
+Cross-path alternate agreement cannot be established because there are 0 comparable unique alternates.
+
+Classification: **C — typed-expression remap hypothesis rejected**.
+
+The OpBone result is a strong internal-consistency result, not a namespace bridge: OpBone and indexed ExpressionTrack preserve the same BoneId/Track/Format.
+
+The authoritative gait source remains proven, but 104 non-zero animation BoneIds remain unresolved. No mapping is promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
+See `docs/checkpoints/V0.7.47_BUILD_AND_TYPED_EXPRESSION_RESULT.md`.
