@@ -973,3 +973,54 @@ Namespace census result:
 Classification is B (evidence-only). Do not promote mappings or open the RSC7 bake gate.
 
 Next research should parse typed YED/YCD structure around these candidates instead of widening raw ushort overlap scans.
+
+---
+
+## 2026-09-21 — v0.7.47 Typed Expression Track Bridge source checkpoint
+
+GitHub was re-verified before implementation. The v0.7.46 handoff HEAD was `b28fe0d21eea7b15f9a03abe6353e01ff94761b0`. v0.7.47 source/gate infrastructure is committed through `83981a1d3520599ab3e68b59d7f0392162895488`; later documentation commits are non-functional and the branch HEAD must still be verified at the start of the next session.
+
+### Reference result
+
+- CodeX RDR2 loads `.yed` as `Rsc8ExpressionDictionary`.
+- `Rsc8ExpressionTrack` is `BoneId + Track + TypeAndFlag`; CodeX exposes the high bit as `Flag`, but does not implement a RSC8 alias dictionary.
+- Pinned CodeWalker RSC7 `485d56bec00262ed7fa472261cce7bbc6202b96e` maps a high-bit expression track to the most recent preceding unflagged track in `BuildBoneTracksDict()`.
+- CodeWalker rendering consumes that alias dictionary specifically for animation tracks 24/25/26. Do not generalize this to RDR2 rotation track 1.
+- `Rsc8ExpressionOpBone` stores `TrackIndex + BoneId + Track + Format + ComponentIndex + UseDefaults`; CodeX documents TrackIndex as the expression-track-array index.
+- Sollumz RDR/GTA confirms the animation-side `BoneId + Track + format` convention but adds no independent YED high-bit alias semantic.
+
+### v0.7.47 implementation
+
+Incremental patch:
+
+`patches/v0.7.47/creaturebridge.incremental.patch`
+
+Canonical SHA-256:
+
+`c3b266fd4def4216bbe50574753ed602c5f3fc6e4fffd3e2bfbfeb4a96641213`
+
+The reconstructed EngineBuild delta is exactly 8 paths. The new output is:
+
+`<rdrfull-prefix>.rsc8-typed-expression-track-bridge.json`
+
+The probe keeps four relations independent:
+
+1. flagged -> previous-unflagged (RSC7 reference hypothesis)
+2. previous-unflagged -> flagged (control)
+3. `op.BoneId -> Tracks[TrackIndex].BoneId`
+4. `Tracks[TrackIndex].BoneId -> op.BoneId` (control)
+
+The 46 direct anchors are the strict calibration gate. The 104 alternates are evidence-only. No mapping is promoted.
+
+### Current safety / verification state
+
+- Immutable baseline `3cf856cd4d7a05546824dd577705bdd77504aa24`: untouched.
+- v0.7.45 protected source/reference content: untouched.
+- v0.7.46 patch/result/gate: untouched.
+- `promotesMappings = false`
+- `ReadyForRsc7Bake = NO`
+- Production RSC7 bake = **BLOCKED**
+- v0.7.47 Build verification = **PENDING OWNER**
+- v0.7.47 Golden Deer verification = **PENDING OWNER**
+
+Next action: run `scripts/verify-v0747-delta.ps1`, reconstruct/build v0.7.47, then run the same Golden Deer preflight. Do not label v0.7.47 verified until those owner-side results are reviewed.
