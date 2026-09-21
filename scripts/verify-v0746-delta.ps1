@@ -122,7 +122,7 @@ $protectedChanges = Invoke-GitText @(
 ) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
 
 if ($protectedChanges.Count -gt 0) {
-    throw "Official v0.7.45 baseline content changed after $Baseline:`n$($protectedChanges -join [Environment]::NewLine)"
+    throw "Official v0.7.45 baseline content changed after ${Baseline}:`n$($protectedChanges -join [Environment]::NewLine)"
 }
 Write-Host "[PASS] Protected v0.7.45 source/reference paths are unchanged after baseline."
 
