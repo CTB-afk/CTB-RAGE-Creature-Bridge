@@ -1173,3 +1173,43 @@ Current next action: run **Golden Deer v0.7.48** and review `*.rsc8-typed-frame-
 Do not promote any mapping before reviewing the real artifact. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
 
 Operator convention remains: every PowerShell command sent to the owner must be one physical line.
+
+### v0.7.48 Golden Deer result — Classification C
+
+Owner completed the real Golden Deer v0.7.48 run and supplied the console log, main preflight JSON, RDR-FULL skeleton, YDR candidates, and compact research bundle.
+
+Typed YFD scan:
+- 20/20 YFD files loaded;
+- 0 parse errors;
+- 360 filters;
+- 22,377 entries;
+- 7,610 target-namespace entries;
+- only 4 non-empty labels;
+- 0 exact seed-bone-name labels.
+
+Exact-label path:
+- all tracks: 0/46 comparable anchors, Full46 FAIL, 0/104 alternate rows;
+- Track==1 control: 0/46 comparable anchors, Full46 FAIL, 0/104 alternate rows.
+
+Important deer-specific negative evidence:
+- creature_mammal.yfd sees 46/46 direct anchors but 0 alternate IDs and 6 seed-only IDs.
+
+Classification: **C — exact-label typed YFD frame-filter bridge rejected**.
+
+Scope is narrow: this does not prove every YFD field or every RSC8 runtime binding mechanism is irrelevant.
+
+Track map remains unchanged:
+- 699 tracks;
+- 420 unresolved tracks;
+- 104 unique unresolved non-zero BoneIds;
+- authoritative=NO;
+- `ReadyForRsc7Bake=NO`.
+
+Result document:
+`docs/checkpoints/V0.7.48_BUILD_AND_FRAME_FILTER_RESULT.md`
+
+Next action: do not widen YFD scans. Run the generated Story Mode `CTB_RDR2_RuntimeBoneIndexProbe.cs`, which calls `PED.GET_PED_BONE_INDEX` for all 150 canonical IDs. Trust alternate results only if anchors calibrate 46/46, alternate indexes are valid/non-sentinel, collisions=0, and out-of-range=0.
+
+Production bake remains BLOCKED.
+
+Operator convention remains: every PowerShell command sent to the owner must be one physical line.
