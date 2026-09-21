@@ -1069,3 +1069,17 @@ Patch SHA-256: `07d454c5eb2cdc8334f7038ccda97d7ac4b4277aab732d3edb536ed1513dd244
 See:
 - `docs/checkpoints/V0.7.45_RESULT_V0.7.46_NAMESPACE_SEARCH.md`
 - `docs/checkpoints/V0.7.46_SOURCE_CHECKPOINT.md`
+
+## v0.7.46 pre-build gate — VERIFIED
+
+Owner ran the mandatory delta gate on commit `0bfb10608160878b2198507739a78570717316a2` with exit code 0.
+
+Verified:
+- immutable baseline `3cf856c` preserved;
+- exact reviewed v0.7.46 patch preserved;
+- reconstructed delta limited to the approved 8 paths / 3 functional files;
+- no mapping promotion;
+- `ReadyForRsc7Bake` assignment unchanged and remains NO;
+- namespace census output wired into producer + compact bundle.
+
+v0.7.46 is now **CLEARED FOR BUILD**. Build and Golden Deer preflight have not yet been run.
