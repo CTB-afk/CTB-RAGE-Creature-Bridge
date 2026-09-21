@@ -8,7 +8,7 @@ $Baseline = "3cf856cd4d7a05546824dd577705bdd77504aa24"
 $V46CheckpointHead = "b28fe0d21eea7b15f9a03abe6353e01ff94761b0"
 $V47CheckpointHead = "26739cc021ce018bc71dc3b9d7e6a13e4e5d0872"
 $V48CheckpointHead = "ce5981b0a05aadd8cd97b3f15d3c5d6d393906fc"
-$ExpectedPatchSha = "1f2c15bf8854bde0600a215b583294c46518b1e65a931b9da30703475e8f6a60"
+$ExpectedPatchSha = "703961d9b32023468eb2d7976c1f8dcacf4da6ee7cbc21348a1abbb407dcc0e9"
 
 $ExpectedDelta = [ordered]@{
     "BUILD_ENGINE.bat" = "Modified"
@@ -255,7 +255,10 @@ try {
         "PromotionAllowed = false",
         "OrdinalPairingAllowed = false",
         "NumericNearestAllowed = false",
-        "Low16TruncationAsEvidenceAllowed = false"
+        "Low16TruncationAsEvidenceAllowed = false",
+        "PointFlagCount",
+        "PointWeightCount",
+        "SampleRows"
     )
     foreach ($token in $requiredTokens) {
         if (-not $deltaProbeText.Contains($token)) { throw "Missing typed Pose Matcher probe token: $token" }
