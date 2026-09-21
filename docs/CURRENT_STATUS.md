@@ -1466,3 +1466,39 @@ Current next research direction: exact `ClipSet + Clip` sample resolution for th
 No mapping promoted. `ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
 
 See `docs/checkpoints/V0.7.49_BUILD_AND_POSE_MATCHER_RESULT.md`.
+
+## v0.7.50 source checkpoint — exact Pose Matcher sample clip resolution
+
+Multi-reference research and source checkpoint are committed.
+
+Scientific input from v0.7.49:
+- exact `deer.ypmd` proven;
+- 22 unique ClipSet+Clip sample pairs;
+- 14/14 linked Pose Matcher tags are native Deer tags;
+- 0/104 alternate IDs in YPMD tag lists;
+- bare Clip hashes are reused and cannot identify a sample alone.
+
+v0.7.50 therefore resolves only exact sample pairs through:
+`CLIP_SETS -> dictionary/fallback -> YCD -> typed clip -> animation`.
+
+New output:
+`*.rsc8-pose-matcher-sample-clip-resolver.json`
+
+Patch SHA:
+`20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2`
+
+Safety:
+- bare-Clip authority=false;
+- point-cloud mapping=false;
+- ordinal pairing=false;
+- numeric-nearest=false;
+- mapping promotion=false;
+- `ReadyForRsc7Bake=NO`;
+- production RSC7 bake BLOCKED.
+
+Current stage: **SOURCE READY / PRE-BUILD GATE PENDING / BUILD PENDING / GOLDEN DEER PENDING**.
+
+See:
+- `docs/checkpoints/V0.7.50_MULTI_REF_POSE_MATCHER_SAMPLE_CLIP_RESEARCH.md`
+- `docs/checkpoints/V0.7.50_POSE_MATCHER_SAMPLE_CLIP_SOURCE.md`
+- `docs/checkpoints/V0.7.50_EXECUTION_CONTRACT.md`
