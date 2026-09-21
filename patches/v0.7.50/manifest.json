@@ -3,11 +3,11 @@
   "checkpoint": "PED-linked Pose Matcher Sample Clip Resolver",
   "baseCheckpoint": "v0.7.49-alpha",
   "preparedFromRepositoryHead": "c217f94fa40e0443d518a9bb211ab295eb87e7e1",
-  "sourcePatchCommit": "73a98e7f6ade37380f263885b812dafc47385a09",
+  "sourcePatchCommit": "8dbac1d97e5cc6e12f9ccfc6bd6ac33df9ecf99c",
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.50/creaturebridge.incremental.patch",
-  "patchSha256": "20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2",
-  "status": "PRE_BUILD_GATE_VERIFIED_AWAITING_OWNER_BUILD_AND_GOLDEN_DEER",
+  "patchSha256": "c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503",
+  "status": "COMPILE_HOTFIX_COMMITTED_AWAITING_PRE_BUILD_GATE_REVERIFY",
   "purpose": [
     "Resolve only exact PED-linked deer.ypmd ClipSet+Clip samples through CLIP_SETS metadata, dictionary identity, exact YCD, typed clip and animation.",
     "Inspect BoneId namespaces of exact resolved sample animations before any point-cloud pose matching.",
@@ -44,11 +44,31 @@
   "promotesMappings": false,
   "readyForRsc7Bake": false,
   "productionRsc7Bake": "BLOCKED",
-  "preBuildGateVerified": true,
+  "preBuildGateVerified": false,
   "buildVerified": false,
   "goldenDeerVerified": false,
   "preBuildGateVerifiedDate": "2026-09-21",
-  "preBuildGateResult": "PASS",
+  "preBuildGateResult": "INVALIDATED_BY_POST_GATE_SOURCE_HOTFIX",
   "preBuildGateRepositoryHead": "022ceca8f933ba68993f68efcfe2379e9a40055d",
-  "preBuildGatePatchSha256": "20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2"
+  "preBuildGatePatchSha256": null,
+  "buildAttempts": [
+    {
+      "attempt": 1,
+      "repositoryHead": "1a9884f55a62f9b8b08ee55ec27d1680749fc954",
+      "result": "FAILED_COMPILE_INFRASTRUCTURE",
+      "errors": 6,
+      "warnings": 5,
+      "elapsedSeconds": 9.8,
+      "cause": "Six CS0123 errors: Select(FormatHash) over IEnumerable<ushort> cannot bind to FormatHash(uint).",
+      "fix": "Replace all six method-group uses with Select(x => FormatHash(x)).",
+      "scientificClassification": "NONE"
+    }
+  ],
+  "compileHotfix": {
+    "commit": "8dbac1d97e5cc6e12f9ccfc6bd6ac33df9ecf99c",
+    "oldPatchSha256": "20cd08896e29ee8e604d2f688f59522d5fa5e69745b730cd39d7189f82f3c3b2",
+    "newPatchSha256": "c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503",
+    "replacedOccurrences": 6,
+    "behaviorChange": "Formatting-call binding only; no scientific resolver semantics changed."
+  }
 }
