@@ -7,7 +7,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.50/creaturebridge.incremental.patch",
   "patchSha256": "c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503",
-  "status": "OWNER_BUILD_VERIFIED_ATTEMPT_2_AWAITING_GOLDEN_DEER",
+  "status": "GOLDEN_DEER_VERIFIED_CLASSIFICATION_A_EXACT_SAMPLE_ANIMATION_BRIDGE",
   "purpose": [
     "Resolve only exact PED-linked deer.ypmd ClipSet+Clip samples through CLIP_SETS metadata, dictionary identity, exact YCD, typed clip and animation.",
     "Inspect BoneId namespaces of exact resolved sample animations before any point-cloud pose matching.",
@@ -46,7 +46,7 @@
   "productionRsc7Bake": "BLOCKED",
   "preBuildGateVerified": true,
   "buildVerified": true,
-  "goldenDeerVerified": false,
+  "goldenDeerVerified": true,
   "preBuildGateVerifiedDate": "2026-09-21",
   "preBuildGateResult": "PASS_AFTER_COMPILE_HOTFIX",
   "preBuildGateRepositoryHead": "087d5f9181e6d60916b98ecfa83637187b1ca3c8",
@@ -95,5 +95,64 @@
     "CS8321: EscapeCSharp declared but never used."
   ],
   "engineHost": ".repro/v0.7.50/Engine/CTB-CreatureBridge.EngineHost.exe",
-  "weightPreflightCommandVerified": true
+  "weightPreflightCommandVerified": true,
+  "goldenDeerResult": "PASS_EVIDENCE_PRODUCING_RUN",
+  "classification": "A",
+  "classificationScope": "Exact PED-linked Pose Matcher sample -> CLIP_SETS/YCD -> typed animation structural bridge",
+  "resultDocument": "docs/checkpoints/V0.7.50_BUILD_AND_SAMPLE_CLIP_RESULT.md",
+  "resolverResult": {
+    "pedName": "A_C_Deer_01",
+    "poseMatcherName": "Deer",
+    "linkedYpmd": "anim_0.rpf\\anim\\posematchers.rpf\\deer.ypmd",
+    "samples": 22,
+    "targetClipSets": 14,
+    "targetClipSetsWithExactEntry": 13,
+    "exactClipSetSamples": 20,
+    "samplesWithDictionary": 20,
+    "samplesWithYcd": 19,
+    "samplesWithExactTypedClip": 19,
+    "samplesWithAnimationObject": 19,
+    "samplesWithDirectAnchors": 19,
+    "samplesWithAlternates": 19,
+    "exactSamplesWithFull104Alternates": 8,
+    "exactSamplesWithTwoAlternates": 11,
+    "ambiguousClipSamples": 0,
+    "resolverErrors": 0,
+    "allSuccessfulYcdResolutionKind": "exact-stream-hash"
+  },
+  "unresolvedSamples": [
+    {
+      "clipSet": "0x9DAAB305",
+      "clip": "0x34480CAC",
+      "stage": "NO_EXACT_CLIPSET_ENTRY"
+    },
+    {
+      "clipSet": "0x9DAAB305",
+      "clip": "0x325A928A",
+      "stage": "NO_EXACT_CLIPSET_ENTRY"
+    },
+    {
+      "clipSet": "0x183BCC0F",
+      "clip": "0x0DA838F8",
+      "stage": "DICTIONARY_FOUND_EXACT_YCD_UNRESOLVED",
+      "dictionaryHash": "0xDF270197"
+    }
+  ],
+  "trackMapInvariant": {
+    "authoritative": false,
+    "unresolvedNonZeroBoneIds": 104,
+    "readyForProductionBake": false
+  },
+  "artifactSha256": {
+    "consoleLog": "593589246cddfc8e13ebf4118377a9ecdbf8866077313e8e830f71996cba4332",
+    "mainWeightPreflight": "4e038979210c499eb21dd0bc0ac3a2ece226ac87db33fc8e243ac07bd937a7b3",
+    "rdrFullSkeleton": "cd4a0b876873c864227c1f2ab0dfb0c39cb68a645caf1c56f9015456c2e2357a",
+    "researchBundle": "120aaef77d644638faa4658219c58e9bcb2aa5a19d2fe1192a62fa6fc54eb60d",
+    "sampleClipResolver": "fcd4b5de3f9cfe5cbf1fa208f52290a03cda8800d5430473b834a604f17af67f",
+    "typedPoseMatcherNamespace": "f8cad1f9e23860b1ad7b323e2ae8934d3137431e5af668fbf86bb31ced887712",
+    "rsc7TrackMap": "997b23d04b4618c3e3f551f0e6b28fc5517cfee7b50764fde692150c36602ec6",
+    "rsc7BakeManifest": "7c715cb52d239c31ee87a2946d9765524b6fb277664e273cb1505641e76d8c0c",
+    "animationReport": "8e9afe279fa57636f64fef02483e86d15c7de5e7c42f46dfba69e864552a0160"
+  },
+  "nextAction": "Design v0.7.51 calibrated Pose Matcher point-cloud / animation-pose bridge using only exact v0.7.50-resolved sample animations; require strict direct-tag calibration before evaluating alternates."
 }
