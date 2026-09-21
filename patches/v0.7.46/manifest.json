@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "checkpoint": "v0.7.46-alpha",
-  "status": "PENDING_LOCAL_BUILD_PREFLIGHT",
+  "status": "CLEARED_TO_START_PREBUILD_DELTA_GATE_PENDING",
   "baseCheckpoint": "v0.7.45-alpha",
   "incrementalPatch": {
     "path": "patches/v0.7.46/creaturebridge.incremental.patch",
@@ -14,5 +14,27 @@
   "engineBuildZipSha256": "a482e6294d6074cbf45ea5fc2a57a503444b355857ab549f5f01ebc863b850f4",
   "purpose": "Explicit RSC8 animation namespace / retarget-remap resource census",
   "promotesMappings": false,
-  "readyForRsc7Bake": false
+  "readyForRsc7Bake": false,
+  "baselineCommit": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+  "executionContract": "docs/checkpoints/V0.7.46_EXECUTION_CONTRACT.md",
+  "preBuildDeltaGate": "scripts/verify-v0746-delta.ps1",
+  "allowedDelta": {
+    "functional": [
+      "BUILD_ENGINE.bat",
+      "CTB-CreatureBridge.EngineHost/Program.cs",
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs"
+    ],
+    "packagingDocumentation": [
+      "CodeX.Games.CreatureBridge/README.md",
+      "HOTFIX_v0.7.45_COMPACT_RESEARCH_BUNDLE.txt (deleted)",
+      "HOTFIX_v0.7.46_ANIMATION_NAMESPACE_RESOURCE_CENSUS.txt (added)",
+      "README.txt",
+      "VERSION.txt"
+    ]
+  },
+  "evidenceClassification": {
+    "A": "explicit-authoritative-remap",
+    "B": "strong-but-incomplete-or-ambiguous-evidence-only",
+    "C": "no-credible-remap-structure"
+  }
 }
