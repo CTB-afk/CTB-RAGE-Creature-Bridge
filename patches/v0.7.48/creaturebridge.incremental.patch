@@ -1,0 +1,506 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.47
+-
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.47
++title CTB Creature Bridge - CodeX Engine Builder v0.7.48
++
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.48
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -475,7 +475,8 @@
+             ".rsc8-animation-static-rotation-bind-probe.json",
+             ".rsc8-animation-combined-static-transform-probe.json",
+             ".rsc8-animation-namespace-resource-census.json",
+             ".rsc8-typed-expression-track-bridge.json",
++            ".rsc8-typed-frame-filter-binding.json",
+             ".rsc7-bake-manifest.json",
+         };
+ 
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -546,6 +546,14 @@
+                 seedRuntimeSkeleton,
+                 log);
+ 
++            // v0.7.48: typed YFD frame-filter binding evidence. Exact labels only:
++            // no fuzzy name matching, no ordinal pairing, and no mapping promotion.
++            WriteRsc8TypedFrameFilterBindingProbe(
++                manager,
++                report,
++                seedRuntimeSkeleton,
++                log);
++
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+                 report.SelectedCandidate?.MissingSkeletonTags == 0 &&
+@@ -11665,6 +11673,314 @@
+             }
+         }
+ 
++        private static void WriteRsc8TypedFrameFilterBindingProbe(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport report,
++            Rsc8Skeleton seedRuntimeSkeleton,
++            Action<string> log)
++        {
++            if (manager == null ||
++                report == null ||
++                seedRuntimeSkeleton == null ||
++                !report.AuthoritativeGaitMegaAuthoritative ||
++                !report.Rsc8MappingNamespaceProbeWritten ||
++                report.Rsc8MappingNamespaceRotationIds <= 0)
++                return;
++
++            try
++            {
++                var outputPath = report.OutputPath;
++                if (string.IsNullOrWhiteSpace(outputPath))
++                    throw new InvalidOperationException("Animation report output path is empty.");
++
++                const string animationsSuffix = ".animations.json";
++                var probePath = outputPath.EndsWith(animationsSuffix, StringComparison.OrdinalIgnoreCase)
++                    ? outputPath.Substring(0, outputPath.Length - animationsSuffix.Length) + ".rsc8-typed-frame-filter-binding.json"
++                    : outputPath + ".rsc8-typed-frame-filter-binding.json";
++
++                var canonicalRefs = report.AuthoritativeGaitMegaCanonicalMappings
++                    .Where(x => x != null)
++                    .SelectMany(x => x.AnimationHashes ?? new List<string>())
++                    .Where(x => !string.IsNullOrWhiteSpace(x))
++                    .Distinct(StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var canonicalEntries = canonicalRefs
++                    .Select(reference =>
++                    {
++                        var normalized = NormalizeAnimationLeaf(reference);
++                        return report.AnimationEntries
++                            .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null &&
++                                report.AuthoritativeGaitMegaPaths.Contains(x.SourcePath, StringComparer.OrdinalIgnoreCase) &&
++                                string.Equals(NormalizeAnimationLeaf(x.Name), normalized, StringComparison.OrdinalIgnoreCase))
++                            .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                            .ThenByDescending(x => x.Tracks)
++                            .FirstOrDefault();
++                    })
++                    .Where(x => x?.RuntimeAnimation?.BoneIds.Items != null)
++                    .Distinct()
++                    .ToList();
++
++                var bodyEntry = canonicalEntries
++                    .OrderByDescending(x => x.RuntimeAnimation.BoneIds.Items.Length)
++                    .ThenByDescending(x => x.Tracks)
++                    .FirstOrDefault();
++
++                var rotationSet = (bodyEntry?.RuntimeAnimation?.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>())
++                    .Where(x => x.TypeId == 1 && x.TrackId == 1)
++                    .Select(x => x.BoneId)
++                    .Distinct()
++                    .ToHashSet();
++
++                var seedSet = (seedRuntimeSkeleton.BonesMap?.Keys ?? Enumerable.Empty<ushort>())
++                    .Distinct()
++                    .ToHashSet();
++
++                var directSet = rotationSet.Intersect(seedSet).ToHashSet();
++                var alternateSet = rotationSet.Except(seedSet).ToHashSet();
++                var seedOnlySet = seedSet.Except(rotationSet).ToHashSet();
++
++                if (rotationSet.Count == 0 || directSet.Count == 0 || alternateSet.Count == 0 || seedOnlySet.Count == 0)
++                    throw new InvalidOperationException("Rotation/seed namespace split is empty.");
++
++                var seedByExactName = new Dictionary<string, List<ushort>>(StringComparer.OrdinalIgnoreCase);
++                if (seedRuntimeSkeleton.BonesMap != null)
++                {
++                    foreach (var pair in seedRuntimeSkeleton.BonesMap)
++                    {
++                        var name = pair.Value?.Name?.Trim();
++                        if (string.IsNullOrWhiteSpace(name)) continue;
++                        if (!seedByExactName.TryGetValue(name, out var tags))
++                        {
++                            tags = new List<ushort>();
++                            seedByExactName.Add(name, tags);
++                        }
++                        if (!tags.Contains(pair.Key)) tags.Add(pair.Key);
++                    }
++                }
++
++                var exactAllTracks = new Dictionary<ushort, Dictionary<ushort, int>>();
++                var exactTrack1 = new Dictionary<ushort, Dictionary<ushort, int>>();
++
++                void Add(Dictionary<ushort, Dictionary<ushort, int>> map, ushort source, ushort target)
++                {
++                    if (!rotationSet.Contains(source) || !seedSet.Contains(target))
++                        return;
++                    if (!map.TryGetValue(source, out var targets))
++                    {
++                        targets = new Dictionary<ushort, int>();
++                        map.Add(source, targets);
++                    }
++                    targets.TryGetValue(target, out var support);
++                    targets[target] = support + 1;
++                }
++
++                void AddExactLabel(Dictionary<ushort, Dictionary<ushort, int>> map, ushort source, string label)
++                {
++                    if (!rotationSet.Contains(source) || string.IsNullOrWhiteSpace(label))
++                        return;
++                    if (!seedByExactName.TryGetValue(label.Trim(), out var tags))
++                        return;
++                    foreach (var tag in tags) Add(map, source, tag);
++                }
++
++                object Summarize(string name, Dictionary<ushort, Dictionary<ushort, int>> map)
++                {
++                    var comparable = directSet.Count(map.ContainsKey);
++                    var identity = directSet.Count(id =>
++                        map.TryGetValue(id, out var targets) && targets.ContainsKey(id));
++                    var identityOnly = directSet.Count(id =>
++                        map.TryGetValue(id, out var targets) &&
++                        targets.Count == 1 && targets.ContainsKey(id));
++                    var conflicts = directSet.Count(id =>
++                        map.TryGetValue(id, out var targets) &&
++                        targets.Keys.Any(target => target != id));
++                    var fullGate =
++                        directSet.Count == 46 &&
++                        comparable == 46 &&
++                        identityOnly == 46 &&
++                        conflicts == 0;
++
++                    var candidates = alternateSet
++                        .Where(map.ContainsKey)
++                        .OrderBy(id => id)
++                        .Select(id => (object)new
++                        {
++                            AnimationId = $"0x{id:X4}",
++                            CandidateCount = map[id].Count,
++                            Targets = map[id]
++                                .OrderByDescending(x => x.Value)
++                                .ThenBy(x => x.Key)
++                                .Take(8)
++                                .Select(x => new
++                                {
++                                    SeedTag = $"0x{x.Key:X4}",
++                                    Support = x.Value,
++                                    SeedOnly = seedOnlySet.Contains(x.Key),
++                                    SeedName = seedRuntimeSkeleton.BonesMap != null &&
++                                        seedRuntimeSkeleton.BonesMap.TryGetValue(x.Key, out var bone)
++                                            ? bone?.Name
++                                            : null,
++                                })
++                                .ToList(),
++                        })
++                        .ToList();
++
++                    return new
++                    {
++                        Name = name,
++                        DirectAnchorUniverse = directSet.Count,
++                        ComparableDirectAnchors = comparable,
++                        IdentityDirectAnchors = identity,
++                        IdentityOnlyDirectAnchors = identityOnly,
++                        ConflictingDirectAnchors = conflicts,
++                        Full46CalibrationGate = fullGate,
++                        AlternateUniverse = alternateSet.Count,
++                        AlternateRows = candidates.Count,
++                        PromotionAllowed = false,
++                        Candidates = candidates,
++                    };
++                }
++
++                const int typedYfdBudget = 4096;
++                const int maxYfdBytes = 32 * 1024 * 1024;
++
++                var entries = manager.EntryDict.Values
++                    .OfType<GameArchiveFileInfo>()
++                    .Where(x =>
++                        !string.IsNullOrWhiteSpace(x.Path) &&
++                        string.Equals(Path.GetExtension(x.Name ?? x.Path), ".yfd", StringComparison.OrdinalIgnoreCase))
++                    .GroupBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .Select(g => g.First())
++                    .OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
++                    .ToList();
++
++                var fileRows = new List<object>();
++                var filesLoaded = 0;
++                var errors = 0;
++                var skippedLarge = 0;
++                var filtersVisited = 0;
++                var filterEntriesVisited = 0;
++                var nonEmptyLabels = 0;
++                var exactSeedNameLabels = 0;
++                var targetNamespaceEntries = 0;
++                var trackHistogram = new Dictionary<byte, int>();
++
++                foreach (var entry in entries.Take(typedYfdBudget))
++                {
++                    byte[] data;
++                    try { data = manager.GetFileData(entry.Path); }
++                    catch (Exception ex)
++                    {
++                        errors++;
++                        if (errors <= 12)
++                            log?.Invoke($"[RDR-ANIM] typed-yfd-data-error path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                        continue;
++                    }
++
++                    if (data == null || data.Length == 0) continue;
++                    if (data.Length > maxYfdBytes)
++                    {
++                        skippedLarge++;
++                        continue;
++                    }
++                    if (!(entry is Rpf8ResourceFileEntry resourceEntry)) continue;
++
++                    Rsc8FrameFilterMultiWeight[] filters;
++                    try
++                    {
++                        var yfd = new YfdFile(resourceEntry);
++                        yfd.Load(data);
++                        filters = yfd.FrameFilters?.Filters.Items ?? Array.Empty<Rsc8FrameFilterMultiWeight>();
++                    }
++                    catch (Exception ex)
++                    {
++                        errors++;
++                        if (errors <= 12)
++                            log?.Invoke($"[RDR-ANIM] typed-yfd-parse-error path={entry.Path} error={ex.GetType().Name}: {ex.Message}");
++                        continue;
++                    }
++
++                    filesLoaded++;
++                    var fileEntries = 0;
++                    var fileLabels = 0;
++                    var fileExactNames = 0;
++                    var fileDirect = new HashSet<ushort>();
++                    var fileAlternates = new HashSet<ushort>();
++                    var fileSeedOnly = new HashSet<ushort>();
++
++                    foreach (var filter in filters)
++                    {
++                        if (filter == null) continue;
++                        filtersVisited++;
++                        foreach (var item in filter.Entries.Items ?? Array.Empty<Rsc8FrameFilterTrackIdIndex>())
++                        {
++                            if (item == null) continue;
++                            filterEntriesVisited++;
++                            fileEntries++;
++
++                            trackHistogram.TryGetValue(item.Track, out var trackCount);
++                            trackHistogram[item.Track] = trackCount + 1;
++
++                            if (directSet.Contains(item.BoneId)) fileDirect.Add(item.BoneId);
++                            if (alternateSet.Contains(item.BoneId)) fileAlternates.Add(item.BoneId);
++                            if (seedOnlySet.Contains(item.BoneId)) fileSeedOnly.Add(item.BoneId);
++                            if (rotationSet.Contains(item.BoneId)) targetNamespaceEntries++;
++
++                            var label = item.Unknown_08h.Value?.Trim();
++                            if (string.IsNullOrWhiteSpace(label)) continue;
++                            nonEmptyLabels++;
++                            fileLabels++;
++
++                            if (seedByExactName.ContainsKey(label))
++                            {
++                                exactSeedNameLabels++;
++                                fileExactNames++;
++                            }
++
++                            AddExactLabel(exactAllTracks, item.BoneId, label);
++                            if (item.Track == 1)
++                                AddExactLabel(exactTrack1, item.BoneId, label);
++                        }
++                    }
++
++                    if (fileDirect.Count > 0 || fileAlternates.Count > 0 || fileSeedOnly.Count > 0)
++                    {
++                        fileRows.Add(new
++                        {
++                            Path = entry.Path,
++                            Bytes = data.LongLength,
++                            Filters = filters.Length,
++                            Entries = fileEntries,
++                            NonEmptyLabels = fileLabels,
++                            ExactSeedNameLabels = fileExactNames,
++                            DirectAnchorHits = fileDirect.Count,
++                            AlternateHits = fileAlternates.Count,
++                            SeedOnlyHits = fileSeedOnly.Count,
++                        });
++                    }
++                }
++
++                var probe = new
++                {
++                    SchemaVersion = 1,
++                    Probe = "v0.7.48-typed-frame-filter-binding",
++                    Safety = new
++                    {
++                        EvidenceOnly = true,
++                        PromotionAllowed = false,
++                        ReadyForRsc7BakeChanged = false,
++                        FuzzyNameMatchingAllowed = false,
++                        OrdinalPairingAllowed = false,
++                        ProductionRsc7Bake = "BLOCKED",
++                    },
++                    Namespace = new
++                    {
++                        RotationIds = rotationSet.Count,
++                        DirectAnchors = directSet.Count,
++                        Alternates = alternateSet.Count,
++                        SeedIds = seedSet.Count,
++                        SeedOnly = seedOnlySet.Count,
++                        ExpectedDirectAnchors = 46,
++                        ExpectedAlternates = 104,
++                    },
++                    ReferenceSemantics = new
++                    {
++                        CodeXRsc8Anim = "Rsc8Anim assigns BoneIds to sequence tracks by array index and Evaluate returns track values; it does not resolve BoneId to a skeleton.",
++                        CodeXRsc8Skeleton = "Rsc8Skeleton.BonesMap is keyed by native bone Tag.",
++                        CodeXYfd = "Rsc8FrameFilterTrackIdIndex stores Track + BoneId + WeightValue + an Rsc8StrA field.",
++                        Test = "Only exact case-insensitive YFD label == seed bone Name is allowed as a candidate identity bridge.",
++                    },
++                    Scan = new
++                    {
++                        CandidateYfdFiles = entries.Count,
++                        Budget = typedYfdBudget,
++                        FilesConsidered = Math.Min(entries.Count, typedYfdBudget),
++                        FilesLoaded = filesLoaded,
++                        ParseErrors = errors,
++                        SkippedLargeFiles = skippedLarge,
++                        Truncated = entries.Count > typedYfdBudget,
++                        FiltersVisited = filtersVisited,
++                        EntriesVisited = filterEntriesVisited,
++                        TargetNamespaceEntries = targetNamespaceEntries,
++                        NonEmptyLabels = nonEmptyLabels,
++                        ExactSeedNameLabels = exactSeedNameLabels,
++                        UniqueSeedNames = seedByExactName.Count,
++                        SeedNameCollisions = seedByExactName.Count(x => x.Value.Count > 1),
++                        TrackHistogram = trackHistogram
++                            .OrderBy(x => x.Key)
++                            .Select(x => new { Track = x.Key, Entries = x.Value })
++                            .ToList(),
++                    },
++                    ExactLabelPathAllTracks = Summarize("YFD exact-label -> seed-name (all tracks)", exactAllTracks),
++                    ExactLabelPathTrack1 = Summarize("YFD exact-label -> seed-name (Track==1 control)", exactTrack1),
++                    Files = fileRows.Take(512).ToList(),
++                    Rules = new[]
++                    {
++                        "The 46 direct anchors are the mandatory calibration gate.",
++                        "Only exact case-insensitive label-to-seed-name equality is tested.",
++                        "No fuzzy matching, string token matching, numeric ordering, or ordinal pairing is allowed.",
++                        "The 104 alternates are evidence-only; no mapping is promoted.",
++                        "ReadyForRsc7Bake remains NO and production RSC7 bake remains blocked.",
++                    },
++                };
++
++                File.WriteAllText(
++                    probePath,
++                    JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
++
++                log?.Invoke(
++                    $"[RDR-ANIM] RSC8 typed frame-filter binding: loaded={filesLoaded:N0}/{entries.Count:N0}, " +
++                    $"filters={filtersVisited:N0}, entries={filterEntriesVisited:N0}, labels={nonEmptyLabels:N0}, " +
++                    $"exactSeedNames={exactSeedNameLabels:N0}, errors={errors:N0}");
++                log?.Invoke($"[RDR-ANIM] RSC8 TYPED FRAME-FILTER BINDING REPORT: {probePath}");
++            }
++            catch (Exception ex)
++            {
++                log?.Invoke($"[RDR-ANIM] RSC8 TYPED FRAME-FILTER BINDING ERROR: {ex.GetType().Name}: {ex.Message}");
++            }
++        }
++
+         private static void WriteRsc8AnimationTemporalRotationFingerprintProbe(
+             Rdr2AnimationDiscoveryReport report,
+             SkeletonIR seedSourceSkeleton,
+diff --git a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+--- a/CodeX.Games.CreatureBridge/README.md
++++ b/CodeX.Games.CreatureBridge/README.md
+@@ -1,4 +1,8 @@
+-# CTB Creature Bridge — v0.7.47 research checkpoint
++# CTB Creature Bridge — v0.7.48 research checkpoint
++
++v0.7.48 adds an evidence-only typed RSC8 frame-filter binding probe. It parses YFD resources through CodeX Rsc8FrameFilterDictionary and tests whether Rsc8FrameFilterTrackIdIndex labels provide an exact BoneId-to-seed-bone-name identity bridge. The 46 known direct anchors are mandatory calibration; fuzzy matching and ordinal pairing are forbidden. No mapping is promoted and ReadyForRsc7Bake remains blocked.
++
++# CTB Creature Bridge — v0.7.47 research checkpoint
+ 
+ v0.7.47 adds an evidence-only typed RSC8 expression-track bridge. It parses YED resources through CodeX Rsc8ExpressionDictionary, evaluates the RSC7-style high-bit adjacency hypothesis independently from Rsc8ExpressionOpBone TrackIndex/BoneId, and calibrates both against the 46 known direct anchors before reporting the 104 alternates. CodeWalker's RSC7 runtime use is limited to animation tracks 24/25/26, so that semantic is not assumed for RSC8. No mapping is promoted and ReadyForRsc7Bake remains blocked.
+ 
+diff --git a/HOTFIX_v0.7.47_TYPED_EXPRESSION_TRACK_BRIDGE.txt b/HOTFIX_v0.7.47_TYPED_EXPRESSION_TRACK_BRIDGE.txt
+deleted file mode 100644
+--- a/HOTFIX_v0.7.47_TYPED_EXPRESSION_TRACK_BRIDGE.txt
++++ /dev/null
+@@ -1,20 +0,0 @@
+-CTB Creature Bridge v0.7.47-alpha
+-TYPED EXPRESSION TRACK BRIDGE
+-
+-PURPOSE
+-- Parse RDR2 YED through CodeX Rsc8ExpressionDictionary.
+-- Test high-bit flagged-track adjacency only as an RSC7 reference hypothesis.
+-- Test Rsc8ExpressionOpBone TrackIndex/BoneId independently.
+-- Use the 46 direct anchors as the calibration gate.
+-- Report the 104 alternates without mapping promotion.
+-
+-REFERENCE LIMIT
+-CodeWalker RSC7 BuildBoneTracksDict maps a flagged ExpressionTrack to the most recent preceding unflagged track, but CodeWalker rendering consumes that dictionary only for animation tracks 24/25/26. v0.7.47 therefore does not assume the same meaning for RSC8 rotation tracks.
+-
+-OUTPUT
+-*.rsc8-typed-expression-track-bridge.json
+-The Engine Host includes this report in the compact research bundle.
+-
+-SAFETY
+-ReadyForRsc7Bake remains NO.
+-Production RSC7 bake remains BLOCKED.
+diff --git a/HOTFIX_v0.7.48_TYPED_FRAME_FILTER_BINDING.txt b/HOTFIX_v0.7.48_TYPED_FRAME_FILTER_BINDING.txt
+new file mode 100644
+--- /dev/null
++++ b/HOTFIX_v0.7.48_TYPED_FRAME_FILTER_BINDING.txt
+@@ -0,0 +1,22 @@
++CTB Creature Bridge v0.7.48-alpha
++TYPED FRAME-FILTER BINDING PROBE
++
++PURPOSE
++- Parse RDR2 YFD through CodeX Rsc8FrameFilterDictionary.
++- Inspect typed Rsc8FrameFilterTrackIdIndex Track + BoneId + label records.
++- Test exact label -> seed bone Name identity only.
++- Use the 46 direct anchors as the mandatory calibration gate.
++- Report the 104 alternates without mapping promotion.
++
++REFERENCE LIMIT
++CodeX Rsc8Anim assigns BoneIds to sequence tracks by array index and Evaluate returns track values, but CodeX does not provide an RDR2 animator that resolves those IDs to Rsc8Skeleton.BonesMap. YFD frame filters are therefore tested as typed binding evidence, not assumed to be the runtime resolver.
++
++STRICT RULES
++No fuzzy names, substring/token matching, ordinal pairing, or numeric-nearest mapping.
++
++OUTPUT
++*.rsc8-typed-frame-filter-binding.json
++The Engine Host includes this report in the compact research bundle.
++
++SAFETY
++ReadyForRsc7Bake remains NO.
++Production RSC7 bake remains BLOCKED.
+diff --git a/README.txt b/README.txt
+--- a/README.txt
++++ b/README.txt
+@@ -1,4 +1,8 @@
+-CTB Creature Bridge Engine Build Kit v0.7.47-alpha
++CTB Creature Bridge Engine Build Kit v0.7.48-alpha
++
++v0.7.48-alpha TYPED FRAME-FILTER BINDING: parses YFD with CodeX Rsc8FrameFilterDictionary and tests exact Rsc8FrameFilterTrackIdIndex label-to-seed-bone-name identity. The 46 direct anchors are mandatory calibration; fuzzy matching and ordinal pairing are forbidden. No mapping is promoted; ReadyForRsc7Bake remains blocked.
++
++CTB Creature Bridge Engine Build Kit v0.7.47-alpha
+ 
+ v0.7.47-alpha TYPED EXPRESSION TRACK BRIDGE: parses YED with CodeX Rsc8ExpressionDictionary and tests two independent structural paths: high-bit flagged-track adjacency and Rsc8ExpressionOpBone TrackIndex/BoneId. Each direction is calibrated by the 46 direct anchors before the 104 alternates are reported. No mapping is promoted; ReadyForRsc7Bake remains blocked.
+ 
+diff --git a/VERSION.txt b/VERSION.txt
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1,1 +1,1 @@
+-v0.7.47-alpha
++v0.7.48-alpha
