@@ -1239,3 +1239,40 @@ Correct next direction after v0.7.48 Classification C:
 - production bake BLOCKED.
 
 Operator convention remains: every PowerShell command sent to the owner must be one physical line.
+
+### v0.7.49 multi-reference research — Pose Matcher path selected
+
+No source patch has been prepared yet.
+
+Cross-reference review:
+- CodeX RDR2: PED metadata has `PoseMatcherName`; `.ypmd` is parsed as `Rsc8PoseMatcherDictionary`; matcher items contain samples `ClipSet + Clip + Offset + PointCloud` and weight entries `uint Tag + float Weight`.
+- pinned CodeWalker RSC7: GTA5 pose-matcher data explicitly carries `ushort[] BoneTags`, weights, and clip/offset point clouds; observed cardinalities couple BoneTags to weights and point-cloud points.
+- Sollumz_RDR: ordinary YCD retarget resolves numeric animation IDs only through armature bone tags and contains no independent RDR2 BoneId resolver / YPMD implementation.
+- CodeX GTA5 RSC7: animation BoneId resolves directly through skeleton BonesMap; this is a control only and must not be projected onto RSC8.
+- Golden Deer: 104 unresolved IDs form a coherent animation namespace; all 104 have rotation channels and 103 also have position channels.
+
+Important correction: current MetaPed animation-metadata logging omitted `PoseMatcherName` because its diagnostic keyword filter does not include pose/matcher. v0.7.48 console silence therefore does not prove Deer has no PoseMatcher.
+
+Selected v0.7.49 experiment:
+**Typed Pose-Matcher Namespace Calibration**.
+
+It will first test only typed structural evidence:
+- direct Deer `PoseMatcherName`;
+- exact linked YPMD resolution;
+- raw 32-bit WeightSet tags;
+- independent overlap with 46 anchors / 104 alternates / 104 seed-only native tags;
+- sample ClipSet/Clip/Offset;
+- point/tag/weight cardinality;
+- authoritative Deer gait clip overlap.
+
+Forbidden:
+- assuming YPMD Tag is a BoneTag without calibration;
+- ordinal YCD<->YPMD pairing;
+- fuzzy names;
+- numeric-nearest mapping;
+- automatic mapping promotion.
+
+Research document:
+`docs/checkpoints/V0.7.49_MULTI_REF_POSE_MATCHER_RESEARCH.md`
+
+`ReadyForRsc7Bake=NO`. Production bake remains BLOCKED.
