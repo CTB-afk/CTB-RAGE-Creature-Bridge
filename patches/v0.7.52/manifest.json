@@ -1,0 +1,58 @@
+{
+  "version": "v0.7.52-alpha",
+  "checkpoint": "Exact Clip-Time / CachedQuaternion Calibration Correction",
+  "baseCheckpoint": "v0.7.51-alpha",
+  "preparedFromRepositoryHead": "ce6cf57f702231bcde5f515de86f245e875704e7",
+  "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+  "patch": "patches/v0.7.52/creaturebridge.incremental.patch",
+  "patchSha256": "69ea0979abf44a000a7fea62e183a16fc1c93130faa7d010ddda7939a7c0ee11",
+  "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
+  "purpose": [
+    "Preserve exact typed clip StartTime/EndTime/Speed with each v0.7.50-resolved animation context.",
+    "Evaluate zero-offset Pose Matcher samples at exact clip StartTime through CodeX Animation.GetFramePosition rather than global frame zero.",
+    "Correct CachedQuaternion decoding using CodeX QuatIndex and distinct CachedQuaternion1/2 channel shapes, with pinned Sollumz_RDR as an independent semantics control.",
+    "Re-run the frozen v0.7.51 pairwise/order/bind/held-out-similarity gates without frame search or alternate mapping."
+  ],
+  "expectedDelta": {
+    "files": 8,
+    "functional": [
+      "BUILD_ENGINE.bat",
+      "CTB-CreatureBridge.EngineHost/Program.cs",
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs"
+    ],
+    "packagingDocs": [
+      "CodeX.Games.CreatureBridge/README.md",
+      "HOTFIX_v0.7.51_POSE_MATCHER_POINTCLOUD_CALIBRATION.txt",
+      "HOTFIX_v0.7.52_CLIPTIME_CACHEDQUATERNION_CALIBRATION.txt",
+      "README.txt",
+      "VERSION.txt"
+    ]
+  },
+  "expectedOutput": "<rdrfull-prefix>.rsc8-pose-matcher-cliptime-calibration.json",
+  "correctionScope": {
+    "exactV0750SamplesOnly": true,
+    "poseMatcherOffsetPolicy": "zero-only",
+    "clipStartTimeAuthoritativeForZeroOffset": true,
+    "arbitraryFrameSearch": false,
+    "scoreDrivenFrameSelection": false,
+    "codeXQuatIndex": true,
+    "cachedQuaternion1And2Layouts": true,
+    "sequenceAwareFrameEvaluation": true,
+    "frozenV0751Thresholds": true
+  },
+  "scientificRestrictions": {
+    "alternateAnalysis": false,
+    "alternateMapping": false,
+    "arbitraryPermutationSearch": false,
+    "hungarianAssignment": false,
+    "numericNearest": false,
+    "thresholdTuningOnAlternates": false,
+    "arbitraryFrameSearch": false
+  },
+  "promotesMappings": false,
+  "readyForRsc7Bake": false,
+  "productionRsc7Bake": "BLOCKED",
+  "buildVerified": false,
+  "goldenDeerVerified": false,
+  "nextGate": "scripts/verify-v0752-delta.ps1"
+}

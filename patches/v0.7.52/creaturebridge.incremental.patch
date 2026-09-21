@@ -1,0 +1,1169 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -1,9 +1,9 @@
+ @echo off
+ setlocal
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.51
+-
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.51
++title CTB Creature Bridge - CodeX Engine Builder v0.7.52
++
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.52
+ echo.
+ set "DEFAULT_CODEX=F:\Project_and_myfile\app\CodeX-main"
+ set "CODEXROOT="
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -479,7 +479,8 @@
+             ".rsc8-typed-frame-filter-binding.json",
+             ".rsc8-typed-pose-matcher-namespace.json",
+             ".rsc8-pose-matcher-sample-clip-resolver.json",
+-            ".rsc8-pose-matcher-pointcloud-calibration.json",
++            ".rsc8-pose-matcher-pointcloud-calibration.json",
++            ".rsc8-pose-matcher-cliptime-calibration.json",
+             ".rsc7-bake-manifest.json",
+         };
+ 
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -12920,7 +12920,8 @@
+                     if (dictionaryRefs.Count > 0) samplesWithDictionary++;
+ 
+                     var clipMatches = new List<object>();
+-                    var animationObjects = new List<Rsc8Anim>();
++                    var animationObjects = new List<Rsc8Anim>();
++                    var animationContexts = new List<(Rsc8Anim Anim, string Source, float StartTime, float EndTime, float Speed, string ClipType, int PartIndex, int PartCount)>();
+                     var sampleAlternateIds = new HashSet<ushort>();
+                     var sampleDirectIds = new HashSet<ushort>();
+                     var sampleSeedOnlyIds = new HashSet<ushort>();
+@@ -12944,85 +12945,112 @@
+                             {
+                                 if (clip == null || clip.NameHash.Hash != sample.Clip) continue;
+ 
+-                                var animationRefs = new List<(uint Hash, Rsc8Anim Anim, string Source)>();
+-                                if (clip is Rsc8ClipSingle single)
+-                                {
+-                                    animationRefs.Add((single.AnimationHash.Hash, single.AnimationRef.Item, "clip-single"));
+-                                }
+-                                else if (clip is Rsc8ClipMulti multi && multi.Parts.Items != null)
+-                                {
+-                                    foreach (var part in multi.Parts.Items)
+-                                    {
+-                                        if (part?.Clips.Items == null) continue;
+-                                        foreach (var sub in part.Clips.Items)
+-                                        {
+-                                            if (sub == null) continue;
+-                                            animationRefs.Add((sub.AnimationHash.Hash, sub.AnimationRef.Item, "clip-multi"));
+-                                        }
+-                                    }
+-                                }
+-
+-                                var animRows = new List<object>();
+-                                foreach (var a in animationRefs)
+-                                {
+-                                    var candidates = new List<(Rsc8Anim Anim, string Source)>();
+-                                    if (a.Anim != null) candidates.Add((a.Anim, a.Source + ":ptr"));
+-                                    if (a.Hash != 0 && animMap.TryGetValue(a.Hash, out var mapped))
+-                                        candidates.AddRange(mapped);
+-
+-                                    var uniqueCandidates = candidates
+-                                        .Where(x => x.Anim != null)
+-                                        .GroupBy(x => $"{x.Anim.Name}|{x.Anim.Signature:X8}|{x.Anim.FrameCount}", StringComparer.OrdinalIgnoreCase)
+-                                        .Select(g => g.First())
+-                                        .ToList();
+-
+-                                    if (uniqueCandidates.Count == 0)
+-                                    {
+-                                        animRows.Add(new
+-                                        {
+-                                            AnimationHash = FormatHash(a.Hash),
+-                                            Resolved = false,
+-                                            CandidateCount = 0,
+-                                        });
+-                                        continue;
+-                                    }
+-
+-                                    foreach (var candidate in uniqueCandidates)
+-                                    {
+-                                        var anim = candidate.Anim;
+-                                        if (!animationObjects.Contains(anim)) animationObjects.Add(anim);
+-                                        var boneIds = anim.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
+-                                        var uniqueIds = boneIds.Where(x => x.BoneId != 0).Select(x => x.BoneId).Distinct().ToHashSet();
+-                                        var direct = uniqueIds.Intersect(directSet).OrderBy(x => x).ToList();
+-                                        var alternates = uniqueIds.Intersect(alternateSet).OrderBy(x => x).ToList();
+-                                        var seedOnly = uniqueIds.Intersect(seedOnlySet).OrderBy(x => x).ToList();
+-
+-                                        foreach (var id in direct) sampleDirectIds.Add(id);
+-                                        foreach (var id in alternates) sampleAlternateIds.Add(id);
+-                                        foreach (var id in seedOnly) sampleSeedOnlyIds.Add(id);
+-
+-                                        animRows.Add(new
+-                                        {
+-                                            AnimationHash = FormatHash(a.Hash),
+-                                            Resolved = true,
+-                                            candidate.Source,
+-                                            anim.Name,
+-                                            Signature = $"0x{anim.Signature:X8}",
+-                                            anim.FrameCount,
+-                                            anim.Duration,
+-                                            Tracks = boneIds.Length,
+-                                            UniqueNonZeroBoneIds = uniqueIds.Count,
+-                                            DirectAnchorIds = direct.Select(x => FormatHash(x)).ToList(),
+-                                            AlternateIds = alternates.Select(x => FormatHash(x)).ToList(),
+-                                            SeedOnlyIds = seedOnly.Select(x => FormatHash(x)).ToList(),
+-                                            TypeHistogram = boneIds.GroupBy(x => x.TypeId).OrderBy(g => g.Key)
+-                                                .ToDictionary(g => g.Key.ToString(CultureInfo.InvariantCulture), g => g.Count()),
+-                                            TrackHistogram = boneIds.GroupBy(x => x.TrackId).OrderBy(g => g.Key)
+-                                                .ToDictionary(g => g.Key.ToString(CultureInfo.InvariantCulture), g => g.Count()),
+-                                        });
+-                                    }
+-                                }
+-
++                                var animationRefs = new List<(uint Hash, Rsc8Anim Anim, string Source, float StartTime, float EndTime, float Speed, string ClipType, int PartIndex, int PartCount)>();
++                                if (clip is Rsc8ClipSingle single)
++                                {
++                                    animationRefs.Add((single.AnimationHash.Hash, single.AnimationRef.Item, "clip-single", single.StartTime, single.EndTime, single.Speed, "Single", 0, 1));
++                                }
++                                else if (clip is Rsc8ClipMulti multi && multi.Parts.Items != null)
++                                {
++                                    var parts = multi.Parts.Items;
++                                    for (var partIndex = 0; partIndex < parts.Length; partIndex++)
++                                    {
++                                        var part = parts[partIndex];
++                                        if (part?.Clips.Items == null) continue;
++                                        foreach (var sub in part.Clips.Items)
++                                        {
++                                            if (sub == null) continue;
++                                            animationRefs.Add((sub.AnimationHash.Hash, sub.AnimationRef.Item, $"clip-multi:part-{partIndex}", sub.StartTime, sub.EndTime, sub.Speed, "Multi", partIndex, parts.Length));
++                                        }
++                                    }
++                                }
++
++                                var animRows = new List<object>();
++                                foreach (var a in animationRefs)
++                                {
++                                    var candidates = new List<(Rsc8Anim Anim, string Source, float StartTime, float EndTime, float Speed, string ClipType, int PartIndex, int PartCount)>();
++                                    if (a.Anim != null) candidates.Add((a.Anim, a.Source + ":ptr", a.StartTime, a.EndTime, a.Speed, a.ClipType, a.PartIndex, a.PartCount));
++                                    if (a.Hash != 0 && animMap.TryGetValue(a.Hash, out var mapped))
++                                    {
++                                        foreach (var mappedCandidate in mapped)
++                                            candidates.Add((mappedCandidate.Anim, mappedCandidate.Source, a.StartTime, a.EndTime, a.Speed, a.ClipType, a.PartIndex, a.PartCount));
++                                    }
++
++                                    var uniqueCandidates = candidates
++                                        .Where(x => x.Anim != null)
++                                        .GroupBy(x => new { x.Anim.Name, x.Anim.Signature, x.Anim.FrameCount, x.StartTime, x.EndTime, x.Speed, x.ClipType, x.PartIndex, x.PartCount })
++                                        .Select(g => g.First())
++                                        .ToList();
++
++                                    if (uniqueCandidates.Count == 0)
++                                    {
++                                        animRows.Add(new
++                                        {
++                                            AnimationHash = FormatHash(a.Hash),
++                                            Resolved = false,
++                                            CandidateCount = 0,
++                                            a.StartTime,
++                                            a.EndTime,
++                                            a.Speed,
++                                            a.ClipType,
++                                            a.PartIndex,
++                                            a.PartCount,
++                                        });
++                                        continue;
++                                    }
++
++                                    foreach (var candidate in uniqueCandidates)
++                                    {
++                                        var anim = candidate.Anim;
++                                        if (!animationObjects.Contains(anim)) animationObjects.Add(anim);
++                                        if (!animationContexts.Any(x =>
++                                            ReferenceEquals(x.Anim, anim) &&
++                                            x.PartIndex == candidate.PartIndex &&
++                                            x.PartCount == candidate.PartCount &&
++                                            Math.Abs(x.StartTime - candidate.StartTime) <= 0.0000001f &&
++                                            Math.Abs(x.EndTime - candidate.EndTime) <= 0.0000001f))
++                                        {
++                                            animationContexts.Add((anim, candidate.Source, candidate.StartTime, candidate.EndTime, candidate.Speed, candidate.ClipType, candidate.PartIndex, candidate.PartCount));
++                                        }
++
++                                        var boneIds = anim.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++                                        var uniqueIds = boneIds.Where(x => x.BoneId != 0).Select(x => x.BoneId).Distinct().ToHashSet();
++                                        var direct = uniqueIds.Intersect(directSet).OrderBy(x => x).ToList();
++                                        var alternates = uniqueIds.Intersect(alternateSet).OrderBy(x => x).ToList();
++                                        var seedOnly = uniqueIds.Intersect(seedOnlySet).OrderBy(x => x).ToList();
++
++                                        foreach (var id in direct) sampleDirectIds.Add(id);
++                                        foreach (var id in alternates) sampleAlternateIds.Add(id);
++                                        foreach (var id in seedOnly) sampleSeedOnlyIds.Add(id);
++
++                                        animRows.Add(new
++                                        {
++                                            AnimationHash = FormatHash(a.Hash),
++                                            Resolved = true,
++                                            candidate.Source,
++                                            anim.Name,
++                                            Signature = $"0x{anim.Signature:X8}",
++                                            anim.FrameCount,
++                                            anim.Duration,
++                                            Tracks = boneIds.Length,
++                                            candidate.StartTime,
++                                            candidate.EndTime,
++                                            candidate.Speed,
++                                            candidate.ClipType,
++                                            candidate.PartIndex,
++                                            candidate.PartCount,
++                                            TimelineEligibleForZeroOffset = candidate.PartIndex == 0,
++                                            DirectAnchorIds = direct.Select(x => FormatHash(x)).ToList(),
++                                            AlternateIds = alternates.Select(x => FormatHash(x)).ToList(),
++                                            SeedOnlyIds = seedOnly.Select(x => FormatHash(x)).ToList(),
++                                            TypeHistogram = boneIds.GroupBy(x => x.TypeId).OrderBy(g => g.Key)
++                                                .ToDictionary(g => g.Key.ToString(CultureInfo.InvariantCulture), g => g.Count()),
++                                            TrackHistogram = boneIds.GroupBy(x => x.TrackId).OrderBy(g => g.Key)
++                                                .ToDictionary(g => g.Key.ToString(CultureInfo.InvariantCulture), g => g.Count()),
++                                        });
++                                    }
++                                }
++
+                                 clipMatches.Add(new
+                                 {
+                                     DictionaryName = dictRef.Name,
+@@ -13084,7 +13112,7 @@
+ 
+                     if (seedSourceSkeleton != null)
+                     {
+-                        var calibrationRow = BuildRsc8PoseMatcherPointCloudCalibrationSample(sample.Item, sample.Sample, animationObjects, seedSourceSkeleton, clipMatches.Count, out var calibrationMetric);
++                        var calibrationRow = BuildRsc8PoseMatcherPointCloudCalibrationSample(sample.Item, sample.Sample, animationContexts, seedSourceSkeleton, clipMatches.Count, out var calibrationMetric);
+                         calibrationRows.Add(calibrationRow);
+                         calibrationMetrics.Add(calibrationMetric);
+                         var featureRows = sample.Item.Weights.Items ?? Array.Empty<Rsc8PoseMatcherWeightSet>();
+@@ -13175,37 +13203,59 @@
+                     resolverPath,
+                     JsonSerializer.Serialize(probe, new JsonSerializerOptions { WriteIndented = true }));
+ 
+-                if (seedSourceSkeleton != null)
+-                {
+-                    const string resolverSuffix = ".rsc8-pose-matcher-sample-clip-resolver.json";
+-                    var calibrationPath = resolverPath.EndsWith(resolverSuffix, StringComparison.OrdinalIgnoreCase)
+-                        ? resolverPath.Substring(0, resolverPath.Length - resolverSuffix.Length) + ".rsc8-pose-matcher-pointcloud-calibration.json"
+-                        : resolverPath + ".rsc8-pose-matcher-pointcloud-calibration.json";
+-                    var successful = calibrationMetrics.Where(x => x.Success).ToList();
+-                    var moving = successful.Where(x => x.Moving).ToList();
+-                    var distinctClipSets = successful.Select(x => x.ClipSet).Distinct().Count();
+-                    var requiredSuccessful = successful.Count == 0 ? 0 : (int)Math.Ceiling(successful.Count * 0.80);
+-                    var orderWins = successful.Count(x => x.OrderWins);
+-                    var similarityGood = successful.Count(x => x.SimilarityGood);
+-                    var movingBeatsBind = moving.Count(x => x.AnimatedBeatsBind);
+-                    var requiredMoving = moving.Count == 0 ? 0 : (int)Math.Ceiling(moving.Count * 0.75);
+-                    var directCalibrationGate = successful.Count >= 4 && distinctClipSets >= 2 && orderWins >= requiredSuccessful && similarityGood >= requiredSuccessful && movingBeatsBind >= requiredMoving;
+-                    var calibrationProbe = new
+-                    {
+-                        SchemaVersion = 1, Probe = "v0.7.51-pose-matcher-pointcloud-direct-tag-calibration",
+-                        Safety = new { EvidenceOnly = true, AlternateAnalysisAllowed = false, AlternateMappingAllowed = false, MappingPromotionAllowed = false, HungarianAssignmentAllowed = false, ArbitraryPermutationSearchAllowed = false, NumericNearestAllowed = false, ReadyForRsc7BakeChanged = false, ProductionRsc7Bake = "BLOCKED" },
+-                        Basis = new { V0750ExactSampleResolver = resolverPath, SeedSkeletonBones = seedSourceSkeleton.Bones.Count, FramePolicy = "Offset==0 only; evaluate frame zero. Non-zero offsets are deferred.", RotationDecoder = "v0.7.41 channel-aware StaticQuaternion/CachedQuaternion implied +W decoder", PairwiseFit = "ordered pairwise distances with one fitted uniform scale; translation/rotation invariant", SimilarityFit = "Horn quaternion absolute orientation with deterministic held-out direct tags" },
+-                        Summary = new { Samples = calibrationRows.Count, SuccessfulSamples = successful.Count, DistinctSuccessfulClipSets = distinctClipSets, OrderedMappingWinsControls = orderWins, SimilarityCrossValidationPasses = similarityGood, MovingSamples = moving.Count, MovingSamplesWhereAnimationBeatsBind = movingBeatsBind, DirectCalibrationGatePass = directCalibrationGate },
+-                        PointFlags = new { Histogram = pointFlagHistogram.OrderBy(x => x.Key).ToDictionary(x => $"0x{x.Key:X8}", x => x.Value), PerNativeTag = tagFlags.OrderBy(x => x.Key).Select(x => new { Tag = $"0x{x.Key:X8}", UniqueFlags = x.Value.OrderBy(v => v).Select(v => $"0x{v:X8}").ToList(), StableAcrossObservedSamples = x.Value.Count == 1 }).ToList(), StableTagCount = tagFlags.Count(x => x.Value.Count == 1), ObservedTagCount = tagFlags.Count },
+-                        SamplesData = calibrationRows,
+-                        Interpretation = new { DirectCalibrationGatePass = directCalibrationGate, Meaning = directCalibrationGate ? "The tested PointCloud order/geometry interpretation is supported on known native direct tags only." : "The tested PointCloud order/geometry interpretation is not yet calibrated strongly enough on known direct tags.", DoesNotMapAlternates = true, DoesNotAuthorizeRsc7Bake = true },
+-                        Rules = new[] { "Only v0.7.50 exact typed sample contexts are eligible.", "Point/tag arrays remain in original RSC8 order; arbitrary permutation search is forbidden.", "Only native feature tags already present in the seed skeleton participate in calibration.", "Pairwise geometry is tested before any coordinate-frame fit.", "Similarity transforms are fitted only from direct native feature tags and validated on deterministic held-out direct tags.", "Point flags are censused without assigning semantic names.", "No alternate BoneId is assigned to a seed bone in v0.7.51.", "ReadyForRsc7Bake remains NO regardless of the calibration result." },
+-                    };
+-                    File.WriteAllText(calibrationPath, JsonSerializer.Serialize(calibrationProbe, new JsonSerializerOptions { WriteIndented = true }));
+-                    log?.Invoke($"[RDR-ANIM] Pose Matcher PointCloud calibration: samples={calibrationRows.Count:N0}, successful={successful.Count:N0}, clipSets={distinctClipSets:N0}, orderWins={orderWins:N0}, similarityPass={similarityGood:N0}, movingBeatsBind={movingBeatsBind:N0}/{moving.Count:N0}, directGate={(directCalibrationGate ? "YES" : "NO")}");
+-                    log?.Invoke($"[RDR-ANIM] POSE MATCHER POINTCLOUD CALIBRATION REPORT: {calibrationPath}");
+-                }
+-
++                if (seedSourceSkeleton != null)
++                {
++                    const string resolverSuffix = ".rsc8-pose-matcher-sample-clip-resolver.json";
++                    var calibrationPath = resolverPath.EndsWith(resolverSuffix, StringComparison.OrdinalIgnoreCase)
++                        ? resolverPath.Substring(0, resolverPath.Length - resolverSuffix.Length) + ".rsc8-pose-matcher-cliptime-calibration.json"
++                        : resolverPath + ".rsc8-pose-matcher-cliptime-calibration.json";
++                    var successful = calibrationMetrics.Where(x => x.Success).ToList();
++                    var moving = successful.Where(x => x.Moving).ToList();
++                    var distinctClipSets = successful.Select(x => x.ClipSet).Distinct().Count();
++                    var requiredSuccessful = successful.Count == 0 ? 0 : (int)Math.Ceiling(successful.Count * 0.80);
++                    var orderWins = successful.Count(x => x.OrderWins);
++                    var similarityGood = successful.Count(x => x.SimilarityGood);
++                    var movingBeatsBind = moving.Count(x => x.AnimatedBeatsBind);
++                    var requiredMoving = moving.Count == 0 ? 0 : (int)Math.Ceiling(moving.Count * 0.75);
++                    var directCalibrationGate = successful.Count >= 4 && distinctClipSets >= 2 && orderWins >= requiredSuccessful && similarityGood >= requiredSuccessful && movingBeatsBind >= requiredMoving;
++                    var calibrationProbe = new
++                    {
++                        SchemaVersion = 2,
++                        Probe = "v0.7.52-pose-matcher-cliptime-direct-tag-calibration",
++                        Safety = new { EvidenceOnly = true, AlternateAnalysisAllowed = false, AlternateMappingAllowed = false, MappingPromotionAllowed = false, HungarianAssignmentAllowed = false, ArbitraryPermutationSearchAllowed = false, ArbitraryFrameSearchAllowed = false, NumericNearestAllowed = false, ReadyForRsc7BakeChanged = false, ProductionRsc7Bake = "BLOCKED" },
++                        Basis = new
++                        {
++                            V0750ExactSampleResolver = resolverPath,
++                            SeedSkeletonBones = seedSourceSkeleton.Bones.Count,
++                            FramePolicy = "PoseMatcher Offset==0 only; evaluate the exact typed clip StartTime through Animation.GetFramePosition. Non-zero PoseMatcher offsets remain deferred.",
++                            RotationDecoder = "CodeX Rsc8AnimChannelCachedQuaternion.QuatIndex + CachedQuaternion1/2 channel-shape decoder with pinned Sollumz_RDR semantics control.",
++                            SequencePolicy = "Global animation frames select RSC8 SequenceSize chunks deterministically; no frame scanning or score-driven frame choice.",
++                            PairwiseFit = "ordered pairwise distances with one fitted uniform scale; translation/rotation invariant",
++                            SimilarityFit = "Horn quaternion absolute orientation with deterministic held-out direct tags",
++                        },
++                        Summary = new { Samples = calibrationRows.Count, SuccessfulSamples = successful.Count, DistinctSuccessfulClipSets = distinctClipSets, OrderedMappingWinsControls = orderWins, SimilarityCrossValidationPasses = similarityGood, MovingSamples = moving.Count, MovingSamplesWhereAnimationBeatsBind = movingBeatsBind, DirectCalibrationGatePass = directCalibrationGate },
++                        PointFlags = new { Histogram = pointFlagHistogram.OrderBy(x => x.Key).ToDictionary(x => $"0x{x.Key:X8}", x => x.Value), PerNativeTag = tagFlags.OrderBy(x => x.Key).Select(x => new { Tag = $"0x{x.Key:X8}", UniqueFlags = x.Value.OrderBy(v => v).Select(v => $"0x{v:X8}").ToList(), StableAcrossObservedSamples = x.Value.Count == 1 }).ToList(), StableTagCount = tagFlags.Count(x => x.Value.Count == 1), ObservedTagCount = tagFlags.Count },
++                        SamplesData = calibrationRows,
++                        Interpretation = new { DirectCalibrationGatePass = directCalibrationGate, Meaning = directCalibrationGate ? "The exact clip-time PointCloud order/geometry interpretation is supported on known native direct tags only." : "The corrected exact clip-time direct-tag population does not yet meet the frozen aggregate gate.", DoesNotMapAlternates = true, DoesNotAuthorizeRsc7Bake = true },
++                        Rules = new[]
++                        {
++                            "Only v0.7.50 exact typed sample contexts are eligible.",
++                            "Point/tag arrays remain in original RSC8 order; arbitrary permutation search is forbidden.",
++                            "PoseMatcher Offset must be zero; non-zero offset units remain unproven and are deferred.",
++                            "Exact typed clip StartTime selects the animation time; arbitrary frame search is forbidden.",
++                            "Only native feature tags already present in the seed skeleton participate in calibration.",
++                            "Pairwise geometry is tested before any coordinate-frame fit.",
++                            "Similarity transforms are fitted only from direct native feature tags and validated on deterministic held-out direct tags.",
++                            "Point flags are censused without assigning semantic names.",
++                            "No alternate BoneId is assigned to a seed bone in v0.7.52.",
++                            "ReadyForRsc7Bake remains NO regardless of the calibration result.",
++                        },
++                    };
++                    File.WriteAllText(calibrationPath, JsonSerializer.Serialize(calibrationProbe, new JsonSerializerOptions { WriteIndented = true }));
++                    log?.Invoke($"[RDR-ANIM] Pose Matcher clip-time calibration: samples={calibrationRows.Count:N0}, successful={successful.Count:N0}, clipSets={distinctClipSets:N0}, orderWins={orderWins:N0}, similarityPass={similarityGood:N0}, movingBeatsBind={movingBeatsBind:N0}/{moving.Count:N0}, directGate={(directCalibrationGate ? "YES" : "NO")}");
++                    log?.Invoke($"[RDR-ANIM] POSE MATCHER CLIP-TIME CALIBRATION REPORT: {calibrationPath}");
++                }
++
+                 log?.Invoke(
+                     $"[RDR-ANIM] Pose Matcher sample clip resolver: samples={sampleRows.Count:N0}, " +
+                     $"clipSetExact={exactClipSetSamples:N0}, dict={samplesWithDictionary:N0}, ycd={samplesWithYcd:N0}, " +
+@@ -13222,232 +13272,500 @@
+ 
+ 
+ 
+-        private static object BuildRsc8PoseMatcherPointCloudCalibrationSample(
+-            Rsc8PoseMatcherItem item,
+-            Rsc8PoseMatcherSample sample,
+-            IReadOnlyList<Rsc8Anim> animations,
+-            SkeletonIR seedSourceSkeleton,
+-            int exactTypedClipMatches,
+-            out (bool Success, uint ClipSet, bool OrderWins, bool SimilarityGood, bool Moving, bool AnimatedBeatsBind, double OrderedNrmse, double BindNrmse, double HoldoutNrmse) metric)
+-        {
+-            metric = (false, sample == null ? 0u : sample.ClipSet.Hash, false, false, false, false, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity);
+-            var errors = new List<string>();
+-            if (item == null || sample == null || seedSourceSkeleton == null)
+-            {
+-                errors.Add("Missing typed Pose Matcher item/sample or seed skeleton.");
+-                return new { Success = false, Errors = errors };
+-            }
+-
+-            var featureRows = item.Weights.Items ?? Array.Empty<Rsc8PoseMatcherWeightSet>();
+-            var cloud = sample.PointCloud.Item;
+-            var pointRows = cloud?.Points.Items ?? Array.Empty<Rsc8PoseMatcherPoint>();
+-            var pointWeights = cloud?.Weights.Items ?? Array.Empty<float>();
+-            var rawTags = featureRows.Select(x => x.Tag).ToArray();
+-
+-            var raw = new
+-            {
+-                MatcherName = item.Name.Value,
+-                ClipSet = FormatHash(sample.ClipSet.Hash),
+-                Clip = FormatHash(sample.Clip.Hash),
+-                sample.Offset,
+-                FeatureTags = rawTags.Select(x => $"0x{x:X8}").ToList(),
+-                FeatureWeights = featureRows.Select(x => x.Weight).ToList(),
+-                Points = pointRows.Select(x => new[] { x.Point.X, x.Point.Y, x.Point.Z }).ToList(),
+-                PointFlags = pointRows.Select(x => $"0x{x.Unknown_0Ch:X8}").ToList(),
+-                PointWeights = pointWeights.ToList(),
+-                BoundsMin = cloud == null ? null : new[] { cloud.BoundsMin.X, cloud.BoundsMin.Y, cloud.BoundsMin.Z },
+-                BoundsMax = cloud == null ? null : new[] { cloud.BoundsMax.X, cloud.BoundsMax.Y, cloud.BoundsMax.Z },
+-                WeightSum = cloud?.WeightsSum,
+-            };
+-
+-            if (exactTypedClipMatches != 1) errors.Add($"Expected exactly one v0.7.50 typed clip match, got {exactTypedClipMatches}.");
+-            if (featureRows.Length < 3) errors.Add($"Feature-tag cardinality {featureRows.Length} is too small.");
+-            if (pointRows.Length != featureRows.Length) errors.Add($"Point/tag cardinality mismatch: points={pointRows.Length}, tags={featureRows.Length}.");
+-            if (pointWeights.Length != featureRows.Length) errors.Add($"Point-weight/tag cardinality mismatch: pointWeights={pointWeights.Length}, tags={featureRows.Length}.");
+-            if (Math.Abs(sample.Offset) > 0.000001f) errors.Add($"Non-zero Pose Matcher Offset={sample.Offset:R} is intentionally deferred until offset units are proven.");
+-            if (rawTags.Any(x => x > ushort.MaxValue)) errors.Add("At least one Pose Matcher feature tag exceeds UInt16; seed skeleton exact-tag calibration cannot use it.");
+-
+-            seedSourceSkeleton.RebuildDerivedData();
+-            var seedGroups = seedSourceSkeleton.Bones.Where(x => x.Tag != 0).GroupBy(x => x.Tag).ToDictionary(x => x.Key, x => x.ToList());
+-            var tagBones = new List<BoneIR>();
+-            if (errors.Count == 0)
+-            {
+-                foreach (var rawTag in rawTags)
+-                {
+-                    var tag = (ushort)rawTag;
+-                    if (!seedGroups.TryGetValue(tag, out var group) || group.Count != 1)
+-                    {
+-                        errors.Add($"Feature tag 0x{tag:X4} does not resolve to exactly one seed bone.");
+-                        continue;
+-                    }
+-                    tagBones.Add(group[0]);
+-                }
+-            }
+-
+-            var tagSet = rawTags.Where(x => x <= ushort.MaxValue).Select(x => (ushort)x).ToHashSet();
+-            var seedTagSet = seedGroups.Keys.ToHashSet();
+-            var candidateRows = new List<object>();
+-            var rankedCandidates = new List<(Rsc8Anim Anim, int FeatureCoverage, int PoseTrackCoverage, int NativeSeedCoverage)>();
+-            foreach (var anim in animations ?? Array.Empty<Rsc8Anim>())
+-            {
+-                if (anim?.BoneIds.Items == null) continue;
+-                var ids = anim.BoneIds.Items;
+-                var unique = ids.Where(x => x.BoneId != 0).Select(x => x.BoneId).Distinct().ToHashSet();
+-                var featureCoverage = unique.Count(tagSet.Contains);
+-                var poseTrackCoverage = ids.Where(x => tagSet.Contains(x.BoneId) && ((x.TypeId == 0 && x.TrackId == 0) || (x.TypeId == 1 && x.TrackId == 1))).Select(x => x.BoneId).Distinct().Count();
+-                var nativeSeedCoverage = unique.Count(seedTagSet.Contains);
+-                rankedCandidates.Add((anim, featureCoverage, poseTrackCoverage, nativeSeedCoverage));
+-                candidateRows.Add(new { anim.Name, Signature = $"0x{anim.Signature:X8}", anim.FrameCount, Tracks = ids.Length, FeatureTagCoverage = featureCoverage, FeatureTagCount = tagSet.Count, PoseTrackCoverage = poseTrackCoverage, NativeSeedCoverage = nativeSeedCoverage });
+-            }
+-
+-            rankedCandidates = rankedCandidates.OrderByDescending(x => x.FeatureCoverage).ThenByDescending(x => x.PoseTrackCoverage).ThenByDescending(x => x.NativeSeedCoverage).ThenBy(x => x.Anim?.Name, StringComparer.OrdinalIgnoreCase).ToList();
+-            Rsc8Anim selected = null;
+-            if (rankedCandidates.Count == 0) errors.Add("No typed animation object is available for direct-tag calibration.");
+-            else
+-            {
+-                var best = rankedCandidates[0];
+-                var tied = rankedCandidates.Count(x => x.FeatureCoverage == best.FeatureCoverage && x.PoseTrackCoverage == best.PoseTrackCoverage && x.NativeSeedCoverage == best.NativeSeedCoverage);
+-                if (tied != 1) errors.Add($"Direct-tag animation selection is ambiguous across {tied} candidates.");
+-                else if (best.FeatureCoverage != featureRows.Length) errors.Add($"Selected animation covers {best.FeatureCoverage}/{featureRows.Length} ordered feature tags; strict zero-missing-tag gate failed.");
+-                else selected = best.Anim;
+-            }
+-
+-            if (errors.Count > 0 || selected == null || tagBones.Count != featureRows.Length)
+-                return new { Success = false, Raw = raw, AnimationCandidates = candidateRows, Errors = errors };
+-
+-            if (!TryBuildRsc8NativePoseAtFrameZero(selected, seedSourceSkeleton, out var animatedByTag, out var poseDiagnostics, out var poseError))
+-            {
+-                errors.Add(poseError ?? "Native-tag pose reconstruction failed.");
+-                return new { Success = false, Raw = raw, SelectedAnimation = selected.Name, AnimationCandidates = candidateRows, PoseDiagnostics = poseDiagnostics, Errors = errors };
+-            }
+-
+-            var points = pointRows.Select(x => x.Point).ToArray();
+-            var animated = rawTags.Select(x => animatedByTag[(ushort)x]).ToArray();
+-            var bind = tagBones.Select(x => CalibrationTranslation(x.AbsoluteRestTransform)).ToArray();
+-            var ordered = CalibrationPairwiseFit(points, animated);
+-            var bindFit = CalibrationPairwiseFit(points, bind);
+-            var reverse = CalibrationPairwiseFit(points.Reverse().ToArray(), animated);
+-            var normSorted = CalibrationPairwiseFit(points.OrderBy(x => x.LengthSquared()).ThenBy(x => x.X).ThenBy(x => x.Y).ThenBy(x => x.Z).ToArray(), animated);
+-            var numericTagOrder = Enumerable.Range(0, rawTags.Length).OrderBy(i => rawTags[i]).ToArray();
+-            var numericTagEquivalent = numericTagOrder.SequenceEqual(Enumerable.Range(0, rawTags.Length));
+-            var numericTag = CalibrationPairwiseFit(points, numericTagOrder.Select(i => animated[i]).ToArray());
+-
+-            var controlNrmse = new List<double> { reverse.NormalizedRmse, normSorted.NormalizedRmse };
+-            var controlSpearman = new List<double> { reverse.Spearman, normSorted.Spearman };
+-            if (!numericTagEquivalent) { controlNrmse.Add(numericTag.NormalizedRmse); controlSpearman.Add(numericTag.Spearman); }
+-            var bestControlNrmse = controlNrmse.Where(CalibrationFinite).DefaultIfEmpty(double.PositiveInfinity).Min();
+-            var bestControlSpearman = controlSpearman.Where(CalibrationFinite).DefaultIfEmpty(-1.0).Max();
+-            var orderMargin = CalibrationFinite(bestControlNrmse) && bestControlNrmse > 1e-12 ? (bestControlNrmse - ordered.NormalizedRmse) / bestControlNrmse : double.NegativeInfinity;
+-            var orderWins = CalibrationFinite(ordered.NormalizedRmse) && orderMargin >= 0.10 && ordered.Spearman >= bestControlSpearman - 1e-9;
+-
+-            var allIndices = Enumerable.Range(0, points.Length).ToArray();
+-            var holdoutIndices = allIndices.Where(i => i % 3 == 0).ToArray();
+-            var trainIndices = allIndices.Except(holdoutIndices).ToArray();
+-            if (trainIndices.Length < 3 || holdoutIndices.Length < 2)
+-            {
+-                trainIndices = allIndices.Take(Math.Max(3, allIndices.Length - 2)).ToArray();
+-                holdoutIndices = allIndices.Except(trainIndices).ToArray();
+-            }
+-            var fullSimilarity = CalibrationSimilarityFit(points, animated, allIndices, allIndices);
+-            var crossSimilarity = CalibrationSimilarityFit(points, animated, trainIndices, holdoutIndices);
+-            var similarityGood = crossSimilarity.Success && CalibrationFinite(crossSimilarity.TestNormalizedRmse) && crossSimilarity.TestNormalizedRmse <= 0.15;
+-
+-            double motionSq = 0;
+-            for (var i = 0; i < animated.Length; i++) motionSq += Vector3.DistanceSquared(animated[i], bind[i]);
+-            var motionRms = animated.Length == 0 ? 0 : Math.Sqrt(motionSq / animated.Length);
+-            var bindSpread = CalibrationRmsPairDistance(bind);
+-            var normalizedMotion = motionRms / Math.Max(bindSpread, 1e-9);
+-            var moving = normalizedMotion >= 0.01;
+-            var animatedBeatsBind = !moving || ordered.NormalizedRmse <= bindFit.NormalizedRmse * 0.95;
+-
+-            metric = (true, sample.ClipSet.Hash, orderWins, similarityGood, moving, animatedBeatsBind, ordered.NormalizedRmse, bindFit.NormalizedRmse, crossSimilarity.TestNormalizedRmse);
+-            return new
+-            {
+-                Success = true, Raw = raw,
+-                SelectedAnimation = new { selected.Name, Signature = $"0x{selected.Signature:X8}", selected.FrameCount, Tracks = selected.BoneIds.Items?.Length ?? 0 },
+-                AnimationCandidates = candidateRows, PoseDiagnostics = poseDiagnostics,
+-                MotionControl = new { MotionRms = motionRms, NormalizedMotion = normalizedMotion, Moving = moving, AnimatedPairwiseNrmse = ordered.NormalizedRmse, BindPairwiseNrmse = bindFit.NormalizedRmse, AnimatedBeatsBind = animatedBeatsBind },
+-                Pairwise = new
+-                {
+-                    Ordered = new { ordered.Scale, ordered.Rmse, ordered.NormalizedRmse, ordered.Spearman, ordered.PairCount },
+-                    BindPose = new { bindFit.Scale, bindFit.Rmse, bindFit.NormalizedRmse, bindFit.Spearman, bindFit.PairCount },
+-                    ReversePointOrder = new { reverse.Scale, reverse.Rmse, reverse.NormalizedRmse, reverse.Spearman, reverse.PairCount },
+-                    NumericTagSorted = new { EquivalentToRealOrder = numericTagEquivalent, numericTag.Scale, numericTag.Rmse, numericTag.NormalizedRmse, numericTag.Spearman, numericTag.PairCount },
+-                    VectorNormSortedPoints = new { normSorted.Scale, normSorted.Rmse, normSorted.NormalizedRmse, normSorted.Spearman, normSorted.PairCount },
+-                    BestControlNrmse = bestControlNrmse, BestControlSpearman = bestControlSpearman, OrderedImprovementFraction = orderMargin, OrderedMappingWinsControls = orderWins,
+-                },
+-                Similarity = new
+-                {
+-                    Full = new { fullSimilarity.Success, fullSimilarity.Scale, fullSimilarity.TrainRmse, fullSimilarity.TestRmse, fullSimilarity.TestNormalizedRmse, Rotation = new[] { fullSimilarity.Rotation.X, fullSimilarity.Rotation.Y, fullSimilarity.Rotation.Z, fullSimilarity.Rotation.W }, Translation = new[] { fullSimilarity.Translation.X, fullSimilarity.Translation.Y, fullSimilarity.Translation.Z } },
+-                    CrossValidated = new { crossSimilarity.Success, TrainIndices = trainIndices, HoldoutIndices = holdoutIndices, crossSimilarity.Scale, crossSimilarity.TrainRmse, HoldoutRmse = crossSimilarity.TestRmse, HoldoutNormalizedRmse = crossSimilarity.TestNormalizedRmse, Rotation = new[] { crossSimilarity.Rotation.X, crossSimilarity.Rotation.Y, crossSimilarity.Rotation.Z, crossSimilarity.Rotation.W }, Translation = new[] { crossSimilarity.Translation.X, crossSimilarity.Translation.Y, crossSimilarity.Translation.Z }, Pass = similarityGood },
+-                },
+-                DirectCalibrationDecision = new { OrderedMappingWinsControls = orderWins, SimilarityCrossValidationPass = similarityGood, AnimatedBeatsBindOnMovingSample = animatedBeatsBind, EligibleForAggregateDirectCalibration = orderWins && similarityGood && animatedBeatsBind },
+-                Errors = errors,
+-            };
+-        }
+-
+-        private static bool TryBuildRsc8NativePoseAtFrameZero(
+-            Rsc8Anim animation,
+-            SkeletonIR seedSkeleton,
+-            out Dictionary<ushort, Vector3> absoluteByTag,
+-            out object diagnostics,
+-            out string error)
+-        {
+-            absoluteByTag = new Dictionary<ushort, Vector3>(); diagnostics = null; error = null;
+-            if (animation?.BoneIds.Items == null || seedSkeleton == null) { error = "Animation or seed skeleton is missing."; return false; }
+-            try
+-            {
+-                seedSkeleton.RebuildDerivedData();
+-                var ids = animation.BoneIds.Items;
+-                var trackByKey = new Dictionary<(ushort BoneId, byte TypeId, byte TrackId), int>();
+-                var duplicateTrackKeys = 0;
+-                for (var i = 0; i < ids.Length; i++) { var id = ids[i]; var key = (id.BoneId, id.TypeId, id.TrackId); if (trackByKey.ContainsKey(key)) { duplicateTrackKeys++; continue; } trackByKey[key] = i; }
+-
+-                Vector4? EvaluateTrack(int trackIndex)
+-                {
+-                    var sequences = animation.Sequences.Items; if (sequences == null || sequences.Length == 0) return null;
+-                    var seq = sequences[0]; if (seq?.Tracks == null || trackIndex < 0 || trackIndex >= seq.Tracks.Length) return null;
+-                    var track = seq.Tracks[trackIndex]; if (track == null) return null; var value = track.EvaluateVector(0); return IsFinite(value) ? value : null;
+-                }
+-
+-                var cachedClamps = 0; var maxCachedNormSq = 0.0;
+-                Quaternion? EvaluateRotation(int trackIndex)
+-                {
+-                    var sequences = animation.Sequences.Items; if (sequences == null || sequences.Length == 0) return null;
+-                    var seq = sequences[0]; if (seq?.Tracks == null || trackIndex < 0 || trackIndex >= seq.Tracks.Length) return null;
+-                    var track = seq.Tracks[trackIndex]; if (track == null) return null;
+-                    var raw = track.EvaluateVector(0); if (!IsFinite(raw)) return null;
+-                    var hasCached = track.Channels != null && track.Channels.Any(x => x != null && (x.Type == Rsc8AnimChannelType.CachedQuaternion1 || x.Type == Rsc8AnimChannelType.CachedQuaternion2));
+-                    double x = raw.X, y = raw.Y, z = raw.Z, w = raw.W;
+-                    if (hasCached)
+-                    {
+-                        if (Math.Abs(w) > 1e-6) throw new InvalidDataException($"Cached quaternion track {trackIndex} returned unexpected W={w:R}.");
+-                        var xyzSq = x*x + y*y + z*z;
+-                        if (!CalibrationFinite(xyzSq) || xyzSq > 1.001) throw new InvalidDataException($"Cached quaternion track {trackIndex} has invalid XYZ norm^2={xyzSq:R}.");
+-                        maxCachedNormSq = Math.Max(maxCachedNormSq, xyzSq);
+-                        if (xyzSq > 1.0) { var inv = 1.0 / Math.Sqrt(xyzSq); x*=inv; y*=inv; z*=inv; xyzSq=1.0; cachedClamps++; }
+-                        w = Math.Sqrt(Math.Max(0.0, 1.0 - xyzSq));
+-                    }
+-                    var norm = Math.Sqrt(x*x + y*y + z*z + w*w); if (!CalibrationFinite(norm) || norm <= 1e-12) return null;
+-                    return Quaternion.Normalize(new Quaternion((float)(x/norm),(float)(y/norm),(float)(z/norm),(float)(w/norm)));
+-                }
+-
+-                var absoluteByIndex = new Dictionary<int, Matrix4x4>(); var positionTracksApplied = 0; var rotationTracksApplied = 0;
+-                foreach (var bone in seedSkeleton.Bones.OrderBy(x => x.Depth).ThenBy(x => x.Index))
+-                {
+-                    var position = bone.Position; var rotation = bone.Rotation;
+-                    if (bone.Tag != 0 && trackByKey.TryGetValue((bone.Tag,(byte)0,(byte)0),out var pt)) { var v=EvaluateTrack(pt); if(v.HasValue){position=new Vector3(v.Value.X,v.Value.Y,v.Value.Z);positionTracksApplied++;} }
+-                    if (bone.Tag != 0 && trackByKey.TryGetValue((bone.Tag,(byte)1,(byte)1),out var rt)) { var v=EvaluateRotation(rt); if(!v.HasValue)throw new InvalidDataException($"Could not decode rotation track for native tag 0x{bone.Tag:X4}.");rotation=v.Value;rotationTracksApplied++; }
+-                    var local=Matrix4x4.CreateScale(bone.Scale)*Matrix4x4.CreateFromQuaternion(rotation)*Matrix4x4.CreateTranslation(position);
+-                    Matrix4x4 absolute; if(bone.ParentIndex>=0&&absoluteByIndex.TryGetValue(bone.ParentIndex,out var parent))absolute=local*parent;else absolute=local;
+-                    absoluteByIndex[bone.Index]=absolute;if(bone.Tag!=0&&!absoluteByTag.ContainsKey(bone.Tag))absoluteByTag[bone.Tag]=CalibrationTranslation(absolute);
+-                }
+-                diagnostics=new { Frame=0, Decoder="v0.7.41 channel-aware StaticQuaternion/CachedQuaternion implied +W path", PositionTracksApplied=positionTracksApplied, RotationTracksApplied=rotationTracksApplied, DuplicateTrackKeys=duplicateTrackKeys, CachedQuaternionQuantizationClamps=cachedClamps, CachedQuaternionMaxXyzNormSq=maxCachedNormSq, AbsoluteTransformRule="local scale * rotation * translation, then local * parent absolute" };
+-                return true;
+-            }
+-            catch(Exception ex){error=$"{ex.GetType().Name}: {ex.Message}";diagnostics=new{Error=error};return false;}
+-        }
+-
++        private static object BuildRsc8PoseMatcherPointCloudCalibrationSample(
++            Rsc8PoseMatcherItem item,
++            Rsc8PoseMatcherSample sample,
++            IReadOnlyList<(Rsc8Anim Anim, string Source, float StartTime, float EndTime, float Speed, string ClipType, int PartIndex, int PartCount)> animationContexts,
++            SkeletonIR seedSourceSkeleton,
++            int exactTypedClipMatches,
++            out (bool Success, uint ClipSet, bool OrderWins, bool SimilarityGood, bool Moving, bool AnimatedBeatsBind, double OrderedNrmse, double BindNrmse, double HoldoutNrmse) metric)
++        {
++            metric = (false, sample == null ? 0u : sample.ClipSet.Hash, false, false, false, false, double.PositiveInfinity, double.PositiveInfinity, double.PositiveInfinity);
++            var errors = new List<string>();
++            if (item == null || sample == null || seedSourceSkeleton == null)
++            {
++                errors.Add("Missing typed Pose Matcher item/sample or seed skeleton.");
++                return new { Success = false, Errors = errors };
++            }
++
++            var featureRows = item.Weights.Items ?? Array.Empty<Rsc8PoseMatcherWeightSet>();
++            var cloud = sample.PointCloud.Item;
++            var pointRows = cloud?.Points.Items ?? Array.Empty<Rsc8PoseMatcherPoint>();
++            var pointWeights = cloud?.Weights.Items ?? Array.Empty<float>();
++            var rawTags = featureRows.Select(x => x.Tag).ToArray();
++
++            var raw = new
++            {
++                MatcherName = item.Name.Value,
++                ClipSet = FormatHash(sample.ClipSet.Hash),
++                Clip = FormatHash(sample.Clip.Hash),
++                sample.Offset,
++                FeatureTags = rawTags.Select(x => $"0x{x:X8}").ToList(),
++                FeatureWeights = featureRows.Select(x => x.Weight).ToList(),
++                Points = pointRows.Select(x => new[] { x.Point.X, x.Point.Y, x.Point.Z }).ToList(),
++                PointFlags = pointRows.Select(x => $"0x{x.Unknown_0Ch:X8}").ToList(),
++                PointWeights = pointWeights.ToList(),
++                BoundsMin = cloud == null ? null : new[] { cloud.BoundsMin.X, cloud.BoundsMin.Y, cloud.BoundsMin.Z },
++                BoundsMax = cloud == null ? null : new[] { cloud.BoundsMax.X, cloud.BoundsMax.Y, cloud.BoundsMax.Z },
++                WeightSum = cloud?.WeightsSum,
++            };
++
++            if (exactTypedClipMatches != 1) errors.Add($"Expected exactly one v0.7.50 typed clip match, got {exactTypedClipMatches}.");
++            if (featureRows.Length < 3) errors.Add($"Feature-tag cardinality {featureRows.Length} is too small.");
++            if (pointRows.Length != featureRows.Length) errors.Add($"Point/tag cardinality mismatch: points={pointRows.Length}, tags={featureRows.Length}.");
++            if (pointWeights.Length != featureRows.Length) errors.Add($"Point-weight/tag cardinality mismatch: pointWeights={pointWeights.Length}, tags={featureRows.Length}.");
++            if (Math.Abs(sample.Offset) > 0.000001f) errors.Add($"Non-zero Pose Matcher Offset={sample.Offset:R} is intentionally deferred until offset units are proven.");
++            if (rawTags.Any(x => x > ushort.MaxValue)) errors.Add("At least one Pose Matcher feature tag exceeds UInt16; seed skeleton exact-tag calibration cannot use it.");
++
++            seedSourceSkeleton.RebuildDerivedData();
++            var seedGroups = seedSourceSkeleton.Bones.Where(x => x.Tag != 0).GroupBy(x => x.Tag).ToDictionary(x => x.Key, x => x.ToList());
++            var tagBones = new List<BoneIR>();
++            if (errors.Count == 0)
++            {
++                foreach (var rawTag in rawTags)
++                {
++                    var tag = (ushort)rawTag;
++                    if (!seedGroups.TryGetValue(tag, out var group) || group.Count != 1)
++                    {
++                        errors.Add($"Feature tag 0x{tag:X4} does not resolve to exactly one seed bone.");
++                        continue;
++                    }
++                    tagBones.Add(group[0]);
++                }
++            }
++
++            var tagSet = rawTags.Where(x => x <= ushort.MaxValue).Select(x => (ushort)x).ToHashSet();
++            var seedTagSet = seedGroups.Keys.ToHashSet();
++            var candidateRows = new List<object>();
++            var rankedCandidates = new List<(Rsc8Anim Anim, string Source, float StartTime, float EndTime, float Speed, string ClipType, int PartIndex, int PartCount, int FeatureCoverage, int PoseTrackCoverage, int NativeSeedCoverage)>();
++
++            if (animationContexts != null)
++            {
++                foreach (var context in animationContexts)
++                {
++                    var anim = context.Anim;
++                    if (anim?.BoneIds.Items == null) continue;
++                    var ids = anim.BoneIds.Items;
++                    var unique = ids.Where(x => x.BoneId != 0).Select(x => x.BoneId).Distinct().ToHashSet();
++                    var featureCoverage = unique.Count(tagSet.Contains);
++                    var poseTrackCoverage = ids.Where(x => tagSet.Contains(x.BoneId) && ((x.TypeId == 0 && x.TrackId == 0) || (x.TypeId == 1 && x.TrackId == 1))).Select(x => x.BoneId).Distinct().Count();
++                    var nativeSeedCoverage = unique.Count(seedTagSet.Contains);
++                    var timelineEligible = context.PartIndex == 0;
++
++                    candidateRows.Add(new
++                    {
++                        anim.Name,
++                        Signature = $"0x{anim.Signature:X8}",
++                        anim.FrameCount,
++                        anim.Duration,
++                        Tracks = ids.Length,
++                        context.Source,
++                        context.StartTime,
++                        context.EndTime,
++                        context.Speed,
++                        context.ClipType,
++                        context.PartIndex,
++                        context.PartCount,
++                        TimelineEligibleForZeroOffset = timelineEligible,
++                        FeatureTagCoverage = featureCoverage,
++                        FeatureTagCount = tagSet.Count,
++                        PoseTrackCoverage = poseTrackCoverage,
++                        NativeSeedCoverage = nativeSeedCoverage,
++                    });
++
++                    if (timelineEligible)
++                        rankedCandidates.Add((anim, context.Source, context.StartTime, context.EndTime, context.Speed, context.ClipType, context.PartIndex, context.PartCount, featureCoverage, poseTrackCoverage, nativeSeedCoverage));
++                }
++            }
++
++            rankedCandidates = rankedCandidates
++                .OrderByDescending(x => x.FeatureCoverage)
++                .ThenByDescending(x => x.PoseTrackCoverage)
++                .ThenByDescending(x => x.NativeSeedCoverage)
++                .ThenBy(x => x.Anim?.Name, StringComparer.OrdinalIgnoreCase)
++                .ThenBy(x => x.StartTime)
++                .ToList();
++
++            (Rsc8Anim Anim, string Source, float StartTime, float EndTime, float Speed, string ClipType, int PartIndex, int PartCount, int FeatureCoverage, int PoseTrackCoverage, int NativeSeedCoverage) selected = default;
++            var selectedValid = false;
++            if (rankedCandidates.Count == 0)
++            {
++                errors.Add("No timeline-eligible typed animation context is available for direct-tag calibration.");
++            }
++            else
++            {
++                var best = rankedCandidates[0];
++                var tied = rankedCandidates.Count(x =>
++                    x.FeatureCoverage == best.FeatureCoverage &&
++                    x.PoseTrackCoverage == best.PoseTrackCoverage &&
++                    x.NativeSeedCoverage == best.NativeSeedCoverage);
++                if (tied != 1) errors.Add($"Direct-tag clip-time animation selection is ambiguous across {tied} equally ranked contexts.");
++                else if (best.FeatureCoverage != featureRows.Length) errors.Add($"Selected animation covers {best.FeatureCoverage}/{featureRows.Length} ordered feature tags; strict zero-missing-tag gate failed.");
++                else { selected = best; selectedValid = true; }
++            }
++
++            if (errors.Count > 0 || !selectedValid || selected.Anim == null || tagBones.Count != featureRows.Length)
++                return new { Success = false, Raw = raw, AnimationCandidates = candidateRows, Errors = errors };
++
++            if (!TryBuildRsc8NativePoseAtClipStart(selected.Anim, selected.StartTime, seedSourceSkeleton, out var animatedByTag, out var poseDiagnostics, out var poseError))
++            {
++                errors.Add(poseError ?? "Native-tag clip-time pose reconstruction failed.");
++                return new
++                {
++                    Success = false,
++                    Raw = raw,
++                    SelectedAnimation = new { selected.Anim.Name, selected.Source, selected.StartTime, selected.EndTime, selected.Speed, selected.ClipType, selected.PartIndex, selected.PartCount },
++                    AnimationCandidates = candidateRows,
++                    PoseDiagnostics = poseDiagnostics,
++                    Errors = errors
++                };
++            }
++
++            var points = pointRows.Select(x => x.Point).ToArray();
++            var animated = rawTags.Select(x => animatedByTag[(ushort)x]).ToArray();
++            var bind = tagBones.Select(x => CalibrationTranslation(x.AbsoluteRestTransform)).ToArray();
++            var ordered = CalibrationPairwiseFit(points, animated);
++            var bindFit = CalibrationPairwiseFit(points, bind);
++            var reverse = CalibrationPairwiseFit(points.Reverse().ToArray(), animated);
++            var normSorted = CalibrationPairwiseFit(points.OrderBy(x => x.LengthSquared()).ThenBy(x => x.X).ThenBy(x => x.Y).ThenBy(x => x.Z).ToArray(), animated);
++            var numericTagOrder = Enumerable.Range(0, rawTags.Length).OrderBy(i => rawTags[i]).ToArray();
++            var numericTagEquivalent = numericTagOrder.SequenceEqual(Enumerable.Range(0, rawTags.Length));
++            var numericTag = CalibrationPairwiseFit(points, numericTagOrder.Select(i => animated[i]).ToArray());
++
++            var controlNrmse = new List<double> { reverse.NormalizedRmse, normSorted.NormalizedRmse };
++            var controlSpearman = new List<double> { reverse.Spearman, normSorted.Spearman };
++            if (!numericTagEquivalent) { controlNrmse.Add(numericTag.NormalizedRmse); controlSpearman.Add(numericTag.Spearman); }
++            var bestControlNrmse = controlNrmse.Where(CalibrationFinite).DefaultIfEmpty(double.PositiveInfinity).Min();
++            var bestControlSpearman = controlSpearman.Where(CalibrationFinite).DefaultIfEmpty(-1.0).Max();
++            var orderMargin = CalibrationFinite(bestControlNrmse) && bestControlNrmse > 1e-12 ? (bestControlNrmse - ordered.NormalizedRmse) / bestControlNrmse : double.NegativeInfinity;
++            var orderWins = CalibrationFinite(ordered.NormalizedRmse) && orderMargin >= 0.10 && ordered.Spearman >= bestControlSpearman - 1e-9;
++
++            var allIndices = Enumerable.Range(0, points.Length).ToArray();
++            var holdoutIndices = allIndices.Where(i => i % 3 == 0).ToArray();
++            var trainIndices = allIndices.Except(holdoutIndices).ToArray();
++            if (trainIndices.Length < 3 || holdoutIndices.Length < 2)
++            {
++                trainIndices = allIndices.Take(Math.Max(3, allIndices.Length - 2)).ToArray();
++                holdoutIndices = allIndices.Except(trainIndices).ToArray();
++            }
++            var fullSimilarity = CalibrationSimilarityFit(points, animated, allIndices, allIndices);
++            var crossSimilarity = CalibrationSimilarityFit(points, animated, trainIndices, holdoutIndices);
++            var similarityGood = crossSimilarity.Success && CalibrationFinite(crossSimilarity.TestNormalizedRmse) && crossSimilarity.TestNormalizedRmse <= 0.15;
++
++            double motionSq = 0;
++            for (var i = 0; i < animated.Length; i++) motionSq += Vector3.DistanceSquared(animated[i], bind[i]);
++            var motionRms = animated.Length == 0 ? 0 : Math.Sqrt(motionSq / animated.Length);
++            var bindSpread = CalibrationRmsPairDistance(bind);
++            var normalizedMotion = motionRms / Math.Max(bindSpread, 1e-9);
++            var moving = normalizedMotion >= 0.01;
++            var animatedBeatsBind = !moving || ordered.NormalizedRmse <= bindFit.NormalizedRmse * 0.95;
++
++            metric = (true, sample.ClipSet.Hash, orderWins, similarityGood, moving, animatedBeatsBind, ordered.NormalizedRmse, bindFit.NormalizedRmse, crossSimilarity.TestNormalizedRmse);
++            return new
++            {
++                Success = true,
++                Raw = raw,
++                SelectedAnimation = new
++                {
++                    selected.Anim.Name,
++                    Signature = $"0x{selected.Anim.Signature:X8}",
++                    selected.Anim.FrameCount,
++                    selected.Anim.Duration,
++                    Tracks = selected.Anim.BoneIds.Items?.Length ?? 0,
++                    selected.Source,
++                    ClipStartTime = selected.StartTime,
++                    ClipEndTime = selected.EndTime,
++                    ClipSpeed = selected.Speed,
++                    selected.ClipType,
++                    selected.PartIndex,
++                    selected.PartCount,
++                },
++                AnimationCandidates = candidateRows,
++                PoseDiagnostics = poseDiagnostics,
++                MotionControl = new { MotionRms = motionRms, NormalizedMotion = normalizedMotion, Moving = moving, AnimatedPairwiseNrmse = ordered.NormalizedRmse, BindPairwiseNrmse = bindFit.NormalizedRmse, AnimatedBeatsBind = animatedBeatsBind },
++                Pairwise = new
++                {
++                    Ordered = new { ordered.Scale, ordered.Rmse, ordered.NormalizedRmse, ordered.Spearman, ordered.PairCount },
++                    BindPose = new { bindFit.Scale, bindFit.Rmse, bindFit.NormalizedRmse, bindFit.Spearman, bindFit.PairCount },
++                    ReversePointOrder = new { reverse.Scale, reverse.Rmse, reverse.NormalizedRmse, reverse.Spearman, reverse.PairCount },
++                    NumericTagSorted = new { EquivalentToRealOrder = numericTagEquivalent, numericTag.Scale, numericTag.Rmse, numericTag.NormalizedRmse, numericTag.Spearman, numericTag.PairCount },
++                    VectorNormSortedPoints = new { normSorted.Scale, normSorted.Rmse, normSorted.NormalizedRmse, normSorted.Spearman, normSorted.PairCount },
++                    BestControlNrmse = bestControlNrmse, BestControlSpearman = bestControlSpearman, OrderedImprovementFraction = orderMargin, OrderedMappingWinsControls = orderWins,
++                },
++                Similarity = new
++                {
++                    Full = new { fullSimilarity.Success, fullSimilarity.Scale, fullSimilarity.TrainRmse, fullSimilarity.TestRmse, fullSimilarity.TestNormalizedRmse, Rotation = new[] { fullSimilarity.Rotation.X, fullSimilarity.Rotation.Y, fullSimilarity.Rotation.Z, fullSimilarity.Rotation.W }, Translation = new[] { fullSimilarity.Translation.X, fullSimilarity.Translation.Y, fullSimilarity.Translation.Z } },
++                    CrossValidated = new { crossSimilarity.Success, TrainIndices = trainIndices, HoldoutIndices = holdoutIndices, crossSimilarity.Scale, crossSimilarity.TrainRmse, HoldoutRmse = crossSimilarity.TestRmse, HoldoutNormalizedRmse = crossSimilarity.TestNormalizedRmse, Rotation = new[] { crossSimilarity.Rotation.X, crossSimilarity.Rotation.Y, crossSimilarity.Rotation.Z, crossSimilarity.Rotation.W }, Translation = new[] { crossSimilarity.Translation.X, crossSimilarity.Translation.Y, crossSimilarity.Translation.Z }, Pass = similarityGood },
++                },
++                DirectCalibrationDecision = new { OrderedMappingWinsControls = orderWins, SimilarityCrossValidationPass = similarityGood, AnimatedBeatsBindOnMovingSample = animatedBeatsBind, EligibleForAggregateDirectCalibration = orderWins && similarityGood && animatedBeatsBind },
++                Errors = errors,
++            };
++        }
++
++        private static bool TryBuildRsc8NativePoseAtClipStart(
++            Rsc8Anim animation,
++            float clipStartTime,
++            SkeletonIR seedSkeleton,
++            out Dictionary<ushort, Vector3> absoluteByTag,
++            out object diagnostics,
++            out string error)
++        {
++            absoluteByTag = new Dictionary<ushort, Vector3>();
++            diagnostics = null;
++            error = null;
++            if (animation?.BoneIds.Items == null || seedSkeleton == null)
++            {
++                error = "Animation or seed skeleton is missing.";
++                return false;
++            }
++
++            try
++            {
++                if (animation.FrameCount <= 0 || animation.Duration <= 0)
++                    throw new InvalidDataException($"Animation timeline is invalid: frames={animation.FrameCount}, duration={animation.Duration:R}.");
++                if (!CalibrationFinite(clipStartTime) || clipStartTime < -0.000001f || clipStartTime > animation.Duration + 0.000001f)
++                    throw new InvalidDataException($"Clip StartTime={clipStartTime:R} is outside animation duration {animation.Duration:R}.");
++
++                seedSkeleton.RebuildDerivedData();
++                var ids = animation.BoneIds.Items;
++                var trackByKey = new Dictionary<(ushort BoneId, byte TypeId, byte TrackId), int>();
++                var duplicateTrackKeys = 0;
++                for (var i = 0; i < ids.Length; i++)
++                {
++                    var id = ids[i];
++                    var key = (id.BoneId, id.TypeId, id.TrackId);
++                    if (trackByKey.ContainsKey(key)) { duplicateTrackKeys++; continue; }
++                    trackByKey[key] = i;
++                }
++
++                var framePosition = animation.GetFramePosition(Math.Max(0.0f, Math.Min(clipStartTime, animation.Duration)));
++                var frame0 = Math.Max(0, Math.Min(animation.FrameCount - 1, framePosition.Frame0));
++                var frame1 = framePosition.Frame1;
++                if (frame1 >= animation.FrameCount) frame1 = animation.Looping ? 0 : animation.FrameCount - 1;
++                frame1 = Math.Max(0, Math.Min(animation.FrameCount - 1, frame1));
++                var alpha = Math.Max(0.0f, Math.Min(1.0f, framePosition.Alpha1));
++
++                bool TryGetTrack(int trackIndex, int globalFrame, out Rsc8AnimTrack track, out int sequenceIndex, out int localFrame)
++                {
++                    track = null;
++                    sequenceIndex = -1;
++                    localFrame = -1;
++                    var sequences = animation.Sequences.Items;
++                    if (sequences == null || sequences.Length == 0 || trackIndex < 0) return false;
++                    var sequenceSize = Math.Max(1, (int)animation.SequenceSize);
++                    sequenceIndex = Math.Max(0, globalFrame) / sequenceSize;
++                    if (sequenceIndex >= sequences.Length) sequenceIndex = sequences.Length - 1;
++                    var seq = sequences[sequenceIndex];
++                    if (seq?.Tracks == null || trackIndex >= seq.Tracks.Length) return false;
++                    track = seq.Tracks[trackIndex];
++                    if (track == null) return false;
++                    localFrame = Math.Max(0, globalFrame - (sequenceIndex * sequenceSize));
++                    var sequenceFrameCount = Math.Max(1, (int)seq.FrameCount);
++                    if (localFrame >= sequenceFrameCount) localFrame = sequenceFrameCount - 1;
++                    return true;
++                }
++
++                Vector4? EvaluateTrackAtFrame(int trackIndex, int globalFrame)
++                {
++                    if (!TryGetTrack(trackIndex, globalFrame, out var track, out _, out var localFrame)) return null;
++                    var value = track.EvaluateVector(localFrame);
++                    return IsFinite(value) ? value : null;
++                }
++
++                var decoderPathHistogram = new Dictionary<string, int>(StringComparer.Ordinal);
++                var quatIndexHistogram = new Dictionary<int, int>();
++                var cachedClamps = 0;
++                var cachedMaxStoredNormSq = 0.0;
++                var fullQuaternionNormalizations = 0;
++
++                void CountPath(string key)
++                {
++                    decoderPathHistogram.TryGetValue(key, out var count);
++                    decoderPathHistogram[key] = count + 1;
++                }
++
++                bool IsScalarQuaternionChannel(Rsc8AnimChannel channel)
++                {
++                    if (channel == null) return false;
++                    return channel.Type == Rsc8AnimChannelType.StaticFloat ||
++                           channel.Type == Rsc8AnimChannelType.RawFloat ||
++                           channel.Type == Rsc8AnimChannelType.QuantizeFloat ||
++                           channel.Type == Rsc8AnimChannelType.IndirectQuantizeFloat ||
++                           channel.Type == Rsc8AnimChannelType.LinearFloat ||
++                           channel.Type == Rsc8AnimChannelType.IncrementalFloat;
++                }
++
++                Quaternion NormalizeFiniteQuaternion(Quaternion value, string path)
++                {
++                    var normSq = (double)value.X * value.X + (double)value.Y * value.Y + (double)value.Z * value.Z + (double)value.W * value.W;
++                    if (!CalibrationFinite(normSq) || normSq <= 1e-18)
++                        throw new InvalidDataException($"{path} produced a non-finite or zero quaternion.");
++                    if (Math.Abs(normSq - 1.0) > 1e-8) fullQuaternionNormalizations++;
++                    return Quaternion.Normalize(value);
++                }
++
++                Quaternion EvaluateRotationAtFrame(int trackIndex, int globalFrame)
++                {
++                    if (!TryGetTrack(trackIndex, globalFrame, out var track, out _, out var localFrame))
++                        throw new InvalidDataException($"Rotation track {trackIndex} is unavailable at global frame {globalFrame}.");
++
++                    var channels = track.Channels?.Where(x => x != null).ToList() ?? new List<Rsc8AnimChannel>();
++                    var cached = channels.OfType<Rsc8AnimChannelCachedQuaternion>().ToList();
++
++                    if (cached.Count == 0)
++                    {
++                        var raw = track.EvaluateVector(localFrame);
++                        if (!IsFinite(raw)) throw new InvalidDataException($"Rotation track {trackIndex} returned non-finite data.");
++                        var path = channels.Any(x => x.Type == Rsc8AnimChannelType.StaticQuaternion) ? "StaticQuaternion" : "FourComponentQuaternion";
++                        CountPath(path);
++                        return NormalizeFiniteQuaternion(new Quaternion(raw.X, raw.Y, raw.Z, raw.W), path);
++                    }
++
++                    if (cached.Count != 1)
++                        throw new InvalidDataException($"Rotation track {trackIndex} has {cached.Count} CachedQuaternion markers; exactly one is supported.");
++
++                    var marker = cached[0];
++                    if (marker.QuatIndex < 0 || marker.QuatIndex > 3)
++                        throw new InvalidDataException($"Rotation track {trackIndex} has invalid CachedQuaternion QuatIndex={marker.QuatIndex}.");
++
++                    quatIndexHistogram.TryGetValue(marker.QuatIndex, out var qic);
++                    quatIndexHistogram[marker.QuatIndex] = qic + 1;
++
++                    var scalarChannels = channels.Where(x => !ReferenceEquals(x, marker)).ToList();
++                    if (scalarChannels.Any(x => !IsScalarQuaternionChannel(x)))
++                        throw new InvalidDataException($"Rotation track {trackIndex} has unsupported non-scalar channels in a CachedQuaternion layout.");
++
++                    var values = scalarChannels.Select(x => (double)x.EvaluateFloat(localFrame)).ToList();
++                    if (values.Any(x => !CalibrationFinite(x)))
++                        throw new InvalidDataException($"Rotation track {trackIndex} returned non-finite CachedQuaternion scalar data.");
++
++                    if (track.ChannelCount <= 4)
++                    {
++                        if (values.Count != 3)
++                            throw new InvalidDataException($"Rotation track {trackIndex} expected three stored CachedQuaternion components, got {values.Count}.");
++
++                        var storedNormSq = values.Sum(x => x * x);
++                        if (!CalibrationFinite(storedNormSq) || storedNormSq > 1.001)
++                            throw new InvalidDataException($"Rotation track {trackIndex} has invalid cached stored norm^2={storedNormSq:R}.");
++
++                        cachedMaxStoredNormSq = Math.Max(cachedMaxStoredNormSq, storedNormSq);
++                        if (storedNormSq > 1.0)
++                        {
++                            var inv = 1.0 / Math.Sqrt(storedNormSq);
++                            for (var i = 0; i < values.Count; i++) values[i] *= inv;
++                            storedNormSq = 1.0;
++                            cachedClamps++;
++                        }
++
++                        var cachedValue = Math.Sqrt(Math.Max(0.0, 1.0 - storedNormSq));
++                        values.Insert(marker.QuatIndex, cachedValue);
++                        Quaternion q;
++                        string path;
++                        if (marker.Type == Rsc8AnimChannelType.CachedQuaternion2)
++                        {
++                            q = new Quaternion((float)values[1], (float)values[2], (float)values[3], (float)values[0]);
++                            path = "CachedQuaternion2/QuatIndex/reconstructed-WXYZ";
++                        }
++                        else
++                        {
++                            q = new Quaternion((float)values[0], (float)values[1], (float)values[2], (float)values[3]);
++                            path = "CachedQuaternion1/QuatIndex/reconstructed-XYZW";
++                        }
++                        CountPath(path);
++                        return NormalizeFiniteQuaternion(q, path);
++                    }
++
++                    if (values.Count < 4)
++                        throw new InvalidDataException($"Rotation track {trackIndex} expected four stored components for the extended CachedQuaternion layout, got {values.Count}.");
++
++                    var fullPath = $"{marker.Type}/extended-four-component-XYZW";
++                    CountPath(fullPath);
++                    return NormalizeFiniteQuaternion(new Quaternion((float)values[0], (float)values[1], (float)values[2], (float)values[3]), fullPath);
++                }
++
++                Quaternion EvaluateRotation(int trackIndex)
++                {
++                    var q0 = EvaluateRotationAtFrame(trackIndex, frame0);
++                    if (frame0 == frame1 || alpha <= 1e-8f) return q0;
++                    var q1 = EvaluateRotationAtFrame(trackIndex, frame1);
++                    if (Quaternion.Dot(q0, q1) < 0)
++                        q1 = new Quaternion(-q1.X, -q1.Y, -q1.Z, -q1.W);
++                    return Quaternion.Normalize(Quaternion.Slerp(q0, q1, alpha));
++                }
++
++                Vector3? EvaluatePosition(int trackIndex)
++                {
++                    var v0 = EvaluateTrackAtFrame(trackIndex, frame0);
++                    if (!v0.HasValue) return null;
++                    var p0 = new Vector3(v0.Value.X, v0.Value.Y, v0.Value.Z);
++                    if (frame0 == frame1 || alpha <= 1e-8f) return p0;
++                    var v1 = EvaluateTrackAtFrame(trackIndex, frame1);
++                    if (!v1.HasValue) return null;
++                    var p1 = new Vector3(v1.Value.X, v1.Value.Y, v1.Value.Z);
++                    return Vector3.Lerp(p0, p1, alpha);
++                }
++
++                var absoluteByIndex = new Dictionary<int, Matrix4x4>();
++                var positionTracksApplied = 0;
++                var rotationTracksApplied = 0;
++                foreach (var bone in seedSkeleton.Bones.OrderBy(x => x.Depth).ThenBy(x => x.Index))
++                {
++                    var position = bone.Position;
++                    var rotation = bone.Rotation;
++
++                    if (bone.Tag != 0 && trackByKey.TryGetValue((bone.Tag, (byte)0, (byte)0), out var pt))
++                    {
++                        var value = EvaluatePosition(pt);
++                        if (value.HasValue) { position = value.Value; positionTracksApplied++; }
++                    }
++
++                    if (bone.Tag != 0 && trackByKey.TryGetValue((bone.Tag, (byte)1, (byte)1), out var rt))
++                    {
++                        rotation = EvaluateRotation(rt);
++                        rotationTracksApplied++;
++                    }
++
++                    var local = Matrix4x4.CreateScale(bone.Scale) * Matrix4x4.CreateFromQuaternion(rotation) * Matrix4x4.CreateTranslation(position);
++                    Matrix4x4 absolute;
++                    if (bone.ParentIndex >= 0 && absoluteByIndex.TryGetValue(bone.ParentIndex, out var parent)) absolute = local * parent;
++                    else absolute = local;
++
++                    absoluteByIndex[bone.Index] = absolute;
++                    if (bone.Tag != 0 && !absoluteByTag.ContainsKey(bone.Tag))
++                        absoluteByTag[bone.Tag] = CalibrationTranslation(absolute);
++                }
++
++                diagnostics = new
++                {
++                    ClipStartTime = clipStartTime,
++                    AnimationDuration = animation.Duration,
++                    animation.FrameCount,
++                    animation.SequenceSize,
++                    Frame0 = frame0,
++                    Frame1 = frame1,
++                    Alpha1 = alpha,
++                    Decoder = "v0.7.52 CodeX QuatIndex + CachedQuaternion1/2 channel-shape decoder; pinned Sollumz_RDR semantics control",
++                    DecoderPathHistogram = decoderPathHistogram,
++                    QuatIndexHistogram = quatIndexHistogram.OrderBy(x => x.Key).ToDictionary(x => x.Key.ToString(CultureInfo.InvariantCulture), x => x.Value),
++                    PositionTracksApplied = positionTracksApplied,
++                    RotationTracksApplied = rotationTracksApplied,
++                    DuplicateTrackKeys = duplicateTrackKeys,
++                    CachedQuaternionQuantizationClamps = cachedClamps,
++                    CachedQuaternionMaxStoredNormSq = cachedMaxStoredNormSq,
++                    FullQuaternionNormalizations = fullQuaternionNormalizations,
++                    AbsoluteTransformRule = "local scale * rotation * translation, then local * parent absolute",
++                    FrameSelectionRule = "exact clip StartTime -> Animation.GetFramePosition; no frame search",
++                };
++                return true;
++            }
++            catch (Exception ex)
++            {
++                error = $"{ex.GetType().Name}: {ex.Message}";
++                diagnostics = new { ClipStartTime = clipStartTime, Error = error };
++                return false;
++            }
++        }
++
+         private static (double Scale,double Rmse,double NormalizedRmse,double Spearman,int PairCount) CalibrationPairwiseFit(IReadOnlyList<Vector3> source,IReadOnlyList<Vector3> target)
+         {
+             if(source==null||target==null||source.Count!=target.Count||source.Count<2)return(double.NaN,double.PositiveInfinity,double.PositiveInfinity,double.NaN,0);
+diff --git a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+--- a/CodeX.Games.CreatureBridge/README.md
++++ b/CodeX.Games.CreatureBridge/README.md
+@@ -1,6 +1,10 @@
+-# CTB Creature Bridge - v0.7.51 research checkpoint
+-
+-v0.7.51 adds an evidence-only direct-tag calibration of the exact PED-linked Deer Pose Matcher PointCloud. It preserves the original RSC8 Tag/Weight/Point/PointFlag/PointWeight ordering, reconstructs frame-zero native-tag animation poses only for v0.7.50 exact sample contexts, compares rigid-invariant pairwise geometry against bind and fixed-order controls, then performs deterministic held-out Horn similarity validation. Point flags are censused without semantic naming. No alternate BoneId assignment, Hungarian solve, mapping promotion, or ReadyForRsc7Bake change is allowed.
++# CTB Creature Bridge - v0.7.52 research checkpoint
++
++v0.7.52 corrects the v0.7.51 direct-tag PointCloud calibration without changing its frozen thresholds. Exact typed clip StartTime is preserved with each animation context and converted through CodeX Animation.GetFramePosition; non-zero PoseMatcher offsets remain deferred. CachedQuaternion reconstruction now honors CodeX QuatIndex and the distinct CachedQuaternion1/2 channel layouts, with pinned Sollumz_RDR as an independent semantics control. No frame search, alternate BoneId assignment, mapping promotion, or ReadyForRsc7Bake change is allowed.
++
++# CTB Creature Bridge - v0.7.51 research checkpoint
++
++v0.7.51 adds an evidence-only direct-tag calibration of the exact PED-linked Deer Pose Matcher PointCloud. It preserves the original RSC8 Tag/Weight/Point/PointFlag/PointWeight ordering, reconstructs frame-zero native-tag animation poses only for v0.7.50 exact sample contexts, compares rigid-invariant pairwise geometry against bind and fixed-order controls, then performs deterministic held-out Horn similarity validation. Point flags are censused without semantic naming. No alternate BoneId assignment, Hungarian solve, mapping promotion, or ReadyForRsc7Bake change is allowed.
+ 
+ # CTB Creature Bridge — v0.7.50 research checkpoint
+ 
+diff --git a/HOTFIX_v0.7.51_POSE_MATCHER_POINTCLOUD_CALIBRATION.txt b/HOTFIX_v0.7.51_POSE_MATCHER_POINTCLOUD_CALIBRATION.txt
+deleted file mode 100644
+--- a/HOTFIX_v0.7.51_POSE_MATCHER_POINTCLOUD_CALIBRATION.txt
++++ /dev/null
+@@ -1,27 +0,0 @@
+-CTB Creature Bridge v0.7.51-alpha
+-CALIBRATED POSE MATCHER POINTCLOUD SEMANTICS
+-
+-PURPOSE
+-- Preserve original ordered Deer Pose Matcher feature tags, weights, points, flags and point weights.
+-- Use only exact v0.7.50 PED-linked sample -> typed animation contexts.
+-- Reconstruct frame-zero native-tag animation poses through the seed skeleton hierarchy.
+-- Test pairwise-distance geometry before guessing a PointCloud coordinate frame.
+-- Compare bind pose and fixed ordering controls.
+-- Run deterministic held-out Horn similarity validation on direct native tags only.
+-- Census Point.Unknown_0Ch flags without assigning semantic names.
+-
+-STRICT RULES
+-No alternate BoneId mapping in v0.7.51.
+-No Hungarian 104x104 assignment.
+-No arbitrary permutation search.
+-No numeric-nearest mapping.
+-No thresholds tuned on alternates.
+-No automatic mapping promotion.
+-
+-OUTPUT
+-*.rsc8-pose-matcher-pointcloud-calibration.json
+-The Engine Host includes this report in the compact research bundle.
+-
+-SAFETY
+-ReadyForRsc7Bake remains NO.
+-Production RSC7 bake remains BLOCKED.
+diff --git a/HOTFIX_v0.7.52_CLIPTIME_CACHEDQUATERNION_CALIBRATION.txt b/HOTFIX_v0.7.52_CLIPTIME_CACHEDQUATERNION_CALIBRATION.txt
+new file mode 100644
+--- /dev/null
++++ b/HOTFIX_v0.7.52_CLIPTIME_CACHEDQUATERNION_CALIBRATION.txt
+@@ -0,0 +1,31 @@
++CTB Creature Bridge v0.7.52-alpha
++EXACT CLIP-TIME / CACHEDQUATERNION CALIBRATION CORRECTION
++
++PURPOSE
++- Preserve exact typed clip timing with every v0.7.50-resolved animation context.
++- Evaluate zero-offset Pose Matcher samples at exact clip StartTime, not global animation frame zero.
++- Convert clip time through CodeX Animation.GetFramePosition and the RSC8 SequenceSize layout.
++- Decode CachedQuaternion with CodeX QuatIndex and distinct CachedQuaternion1/2 channel shapes.
++- Keep the v0.7.51 pairwise/order/bind/similarity thresholds frozen.
++
++REFERENCE CONTROLS
++- CodeX RSC8 Rsc8Animation.cs: QuatIndex, clip StartTime/EndTime/Speed, SequenceSize and Animation.GetFramePosition.
++- Pinned Sollumz_RDR: cached component reconstruction at quat_index and independent clip-start-to-animation-frame mapping.
++
++STRICT RULES
++No arbitrary frame search.
++No score-driven frame selection.
++No alternate BoneId mapping.
++No Hungarian 104x104 assignment.
++No arbitrary permutation search.
++No numeric-nearest mapping.
++No thresholds tuned on alternates.
++No automatic mapping promotion.
++
++OUTPUT
++*.rsc8-pose-matcher-cliptime-calibration.json
++The Engine Host includes this report in the compact research bundle.
++
++SAFETY
++ReadyForRsc7Bake remains NO.
++Production RSC7 bake remains BLOCKED.
+diff --git a/README.txt b/README.txt
+--- a/README.txt
++++ b/README.txt
+@@ -1,6 +1,10 @@
+-CTB Creature Bridge Engine Build Kit v0.7.51-alpha
+-
+-v0.7.51-alpha CALIBRATED POSE MATCHER POINTCLOUD SEMANTICS: keeps the exact v0.7.50 sample-to-animation chain and adds direct-native-tag-only PointCloud calibration. Original RSC8 array order is preserved, pairwise distances are tested before coordinate fitting, bind/fixed-order controls are recorded, held-out Horn similarity validation is reported, and Point.Unknown_0Ch flags are censused without assigning meaning. No alternate mapping or ReadyForRsc7Bake change is allowed.
++CTB Creature Bridge Engine Build Kit v0.7.52-alpha
++
++v0.7.52-alpha EXACT CLIP-TIME / CACHEDQUATERNION CALIBRATION CORRECTION: keeps the v0.7.51 direct-tag PointCloud experiment and frozen thresholds, but evaluates the exact typed clip StartTime instead of global animation frame zero and decodes CachedQuaternion through CodeX QuatIndex plus CachedQuaternion1/2 channel shape. No frame search, alternate mapping, or ReadyForRsc7Bake change is allowed.
++
++CTB Creature Bridge Engine Build Kit v0.7.51-alpha
++
++v0.7.51-alpha CALIBRATED POSE MATCHER POINTCLOUD SEMANTICS: keeps the exact v0.7.50 sample-to-animation chain and adds direct-native-tag-only PointCloud calibration. Original RSC8 array order is preserved, pairwise distances are tested before coordinate fitting, bind/fixed-order controls are recorded, held-out Horn similarity validation is reported, and Point.Unknown_0Ch flags are censused without assigning meaning. No alternate mapping or ReadyForRsc7Bake change is allowed.
+ 
+ CTB Creature Bridge Engine Build Kit v0.7.50-alpha
+ 
+diff --git a/VERSION.txt b/VERSION.txt
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1,1 +1,1 @@
+-v0.7.51-alpha
++v0.7.52-alpha

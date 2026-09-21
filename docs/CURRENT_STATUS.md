@@ -1687,3 +1687,19 @@ Next research checkpoint: **v0.7.52 Exact Clip-Time / CachedQuaternion Calibrati
 
 Safety unchanged: no alternate mapping promoted; 104 animation BoneIds remain unresolved; `ReadyForRsc7Bake=NO`; production RSC7 bake BLOCKED.
 
+## v0.7.52 source checkpoint — READY / PRE-BUILD GATE PENDING
+
+v0.7.52 source is prepared as an eight-path incremental EngineBuild delta on top of immutable v0.7.51.
+
+Purpose: correct the two implementation limits exposed by Golden Deer v0.7.51 without changing the scientific thresholds:
+- exact typed clip StartTime now selects the animation frame deterministically;
+- CachedQuaternion decoding now honors CodeX QuatIndex and CachedQuaternion1/2 channel layout.
+
+Pinned Sollumz_RDR is used only as an independent semantics control.
+
+Forbidden paths remain forbidden: no arbitrary frame search, no alternate mapping, no Hungarian assignment, no arbitrary permutation, no numeric-nearest mapping, no threshold tuning on alternates.
+
+Current stage: **SOURCE READY / PRE-BUILD GATE PENDING**.
+
+No v0.7.52 build or Golden Deer result exists yet. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+
