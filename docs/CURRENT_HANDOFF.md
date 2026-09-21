@@ -1747,3 +1747,20 @@ Next: characterize CachedQuaternion channel/payload forms on direct native tags 
 
 No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
 
+## v0.7.52 operator status — SOURCE READY / PRE-BUILD GATE NEXT
+
+The v0.7.52 source checkpoint already exists and was prepared from the independently researched v0.7.51 result.
+
+The broader correction is evidence-backed rather than speculative:
+- pinned CodeX exposes CachedQuaternion `QuatIndex` and exact clip `StartTime/EndTime/Speed`;
+- pinned Sollumz_RDR independently reconstructs the cached component at `quat_index` and treats CachedQuaternion1/2 separately;
+- v0.7.51's frame-zero assumption is replaced by deterministic exact clip StartTime -> `Animation.GetFramePosition`;
+- no frame search or score-driven frame selection is permitted;
+- decoder path / QuatIndex histograms are retained for verification.
+
+Historical v0.7.51 evidence remains frozen. A later raw-payload census is reserved as a fail-closed follow-up if v0.7.52 encounters an unsupported channel layout; it is not used to justify alternate mapping.
+
+Current stage: **v0.7.52 SOURCE READY / PRE-BUILD GATE PENDING**.
+
+No v0.7.52 build or Golden Deer result yet. No mapping promoted. `ReadyForRsc7Bake=NO`. Production RSC7 bake remains BLOCKED.
+

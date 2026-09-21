@@ -6,7 +6,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.51/creaturebridge.incremental.patch",
   "patchSha256": "cc975f120917fa2029083b2bd78044a7c82e5acec8eae99cb760c6bfe5bee437",
-  "status": "GOLDEN_DEER_REVIEWED_DECODER_COVERAGE_LIMITATION",
+  "status": "GOLDEN_DEER_EXECUTED_V0751_IMPLEMENTATION_LIMITED_V0752_PLANNED",
   "purpose": [
     "Preserve the exact v0.7.50 PED-linked Pose Matcher sample-to-animation chain while retaining original RSC8 ordered feature arrays.",
     "Calibrate PointCloud geometry against already-known native Deer feature tags at frame zero using rigid-invariant pairwise distances before any coordinate fit.",
@@ -52,7 +52,7 @@
   "readyForRsc7Bake": false,
   "productionRsc7Bake": "BLOCKED",
   "buildVerified": true,
-  "goldenDeerVerified": true,
+  "goldenDeerVerified": false,
   "nextGate": "scripts/verify-v0751-delta.ps1",
   "buildResult": {
     "ownerBuild": "PASS",
@@ -68,7 +68,8 @@
   },
   "goldenDeerExecuted": true,
   "goldenDeerResult": {
-    "classification": "INCONCLUSIVE_DECODER_COVERAGE",
+    "status": "EXECUTED",
+    "scientificClassification": "INCONCLUSIVE_IMPLEMENTATION_LIMITED_STRONG_POSITIVE_DIRECT_TAG_EVIDENCE",
     "samples": 22,
     "successfulSamples": 7,
     "distinctSuccessfulClipSets": 5,
@@ -77,11 +78,16 @@
     "movingSamples": 7,
     "movingSamplesWhereAnimationBeatsBind": 4,
     "directCalibrationGatePass": false,
-    "resolverExactAnimationRows": 19,
-    "calibrationResolverOnlyFailures": 3,
-    "calibrationQuaternionDecoderFailures": 12,
+    "inheritedExactClipResolutionGaps": 3,
+    "cachedQuaternionDecoderFailures": 12,
     "unresolvedAnimationBoneIds": 104,
-    "readyForRsc7Bake": false,
-    "productionRsc7Bake": "BLOCKED"
+    "pointRowsObserved": 273,
+    "pointFlagHistogram": {
+      "0x00000000": 273
+    },
+    "observedNativeTags": 14,
+    "stableObservedNativeTagFlagSets": 14,
+    "hypothesisRejected": false,
+    "nextCheckpoint": "v0.7.52"
   }
 }
