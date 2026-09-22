@@ -28,6 +28,21 @@ class RoomRecord:
     bb_max: tuple[float, float, float]
     exterior_visibility_depth: int
     entity_count: int = 0
+    object_count: int = 0
+    mesh_object_count: int = 0
+    triangle_count: int = 0
+    material_count: int = 0
+    texture_count: int = 0
+    light_count: int = 0
+    estimated_texture_bytes: int = 0
+    portal_count: int = 0
+    connected_room_ids: list[int] = field(default_factory=list)
+    object_names: list[str] = field(default_factory=list)
+    heavy_meshes: list[tuple[str, int]] = field(default_factory=list)
+
+    @property
+    def estimated_texture_mb(self) -> float:
+        return self.estimated_texture_bytes / (1024.0 * 1024.0)
 
 
 @dataclass(slots=True)
@@ -68,7 +83,6 @@ class MLORecord:
 class SceneSnapshot:
     sollumz_available: bool
     mlo: Optional[MLORecord]
-
     object_count: int
     mesh_object_count: int
     triangle_count: int
@@ -76,7 +90,6 @@ class SceneSnapshot:
     texture_count: int
     light_count: int
     estimated_texture_bytes: int
-
     heavy_meshes: list[tuple[str, int]] = field(default_factory=list)
 
     @property
