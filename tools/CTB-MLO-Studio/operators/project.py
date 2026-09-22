@@ -23,6 +23,16 @@ def _room_objects(context, room_id):
     return sollumz_bridge.get_room_object_map(context).get(room_id, set())
 
 
+def _objects_with_ancestors(objects):
+    result = set(objects)
+    for obj in tuple(objects):
+        parent = getattr(obj, "parent", None)
+        while parent is not None:
+            result.add(parent)
+            parent = getattr(parent, "parent", None)
+    return result
+
+
 def _select_objects(context, objects):
     if context.mode != "OBJECT":
         try:
@@ -186,7 +196,7 @@ class CTB_OT_frame_room(bpy.types.Operator):
 class CTB_OT_isolate_room(bpy.types.Operator):
     bl_idname = "ctb_mlo.isolate_room"
     bl_label = "Isolate Room"
-    bl_description = "Hide other MLO entity objects while preserving their previous visibility"
+    bl_description = "Hide every other scene object while preserving previous visibility"
     bl_options = {"REGISTER", "UNDO"}
     room_id: bpy.props.IntProperty(default=-1)
 
@@ -195,13 +205,14 @@ class CTB_OT_isolate_room(bpy.types.Operator):
         if state.isolation_active:
             _restore_visibility(context, state)
 
-        all_objects = sollumz_bridge.get_all_mlo_objects(context)
         target = _room_objects(context, self.room_id)
         if not target:
             self.report({"WARNING"}, "No linked Blender objects were found for this room.")
             return {"CANCELLED"}
 
-        for obj in all_objects:
+        visible_target = _objects_with_ancestors(target)
+        scene_objects = tuple(context.scene.objects)
+        for obj in scene_objects:
             item = state.visibility_backup.add()
             item.object = obj
             item.was_hide_viewport = obj.hide_viewport
@@ -211,13 +222,20 @@ class CTB_OT_isolate_room(bpy.types.Operator):
                 item.was_hidden = obj.hide_get()
             obj.hide_viewport = False
             try:
-                obj.hide_set(obj not in target, view_layer=context.view_layer)
+                obj.hide_set(obj not in visible_target, view_layer=context.view_layer)
             except TypeError:
-                obj.hide_set(obj not in target)
+                obj.hide_set(obj not in visible_target)
 
         state.isolation_active = True
         _select_objects(context, target)
-        self.report({"INFO"}, f"Room isolated: {len(target)} objects visible.")
+        visible_count = sum(1 for obj in scene_objects if obj in visible_target)
+        self.report(
+            {"INFO"},
+            (
+                f"Room isolated: {len(target)} room objects visible; "
+                f"{len(scene_objects) - visible_count} scene objects hidden."
+            ),
+        )
         return {"FINISHED"}
 
 
