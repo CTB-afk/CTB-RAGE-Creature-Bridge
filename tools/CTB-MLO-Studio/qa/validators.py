@@ -7,11 +7,23 @@ from ..core.models import Issue, SceneSnapshot, Severity
 
 RSC7_COLLISION_ROOM_ID_MAX = 31
 SOLLUMZ_LIMBO_ENTITY_LIMIT = 12
+UINT32_MAX = 0xFFFFFFFF
 
 
 def _quad_area(corners) -> float:
     a, b, c, d = (Vector(p) for p in corners)
     return 0.5 * (b - a).cross(c - a).length + 0.5 * (c - a).cross(d - a).length
+
+
+def _validate_uint32(value: int, code: str, label: str, subject: str) -> Issue | None:
+    if 0 <= value <= UINT32_MAX:
+        return None
+    return Issue(
+        Severity.ERROR,
+        code,
+        f"{label} must fit an unsigned 32-bit value.",
+        subject,
+    )
 
 
 def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
@@ -117,25 +129,28 @@ def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
                 )
             )
 
-        if not 0 <= portal.opacity <= 255:
-            issues.append(
-                Issue(
-                    Severity.WARNING,
-                    "PORTAL_OPACITY_RANGE",
-                    f"Portal opacity is {portal.opacity}; expected 0..255.",
-                    subject,
-                )
-            )
-
-        if not 0 <= portal.audio_occlusion <= 0xFFFFFFFF:
-            issues.append(
-                Issue(
-                    Severity.ERROR,
-                    "PORTAL_AUDIO_OCCLUSION_RANGE",
-                    "Audio occlusion must fit an unsigned 32-bit value.",
-                    subject,
-                )
-            )
+        for issue in (
+            _validate_uint32(
+                portal.mirror_priority,
+                "PORTAL_MIRROR_PRIORITY_RANGE",
+                "Mirror Priority",
+                subject,
+            ),
+            _validate_uint32(
+                portal.opacity,
+                "PORTAL_OPACITY_RANGE",
+                "Opacity",
+                subject,
+            ),
+            _validate_uint32(
+                portal.audio_occlusion,
+                "PORTAL_AUDIO_OCCLUSION_RANGE",
+                "Audio Occlusion",
+                subject,
+            ),
+        ):
+            if issue is not None:
+                issues.append(issue)
 
     room_count = len(mlo.rooms)
     for material in mlo.collision_materials:
