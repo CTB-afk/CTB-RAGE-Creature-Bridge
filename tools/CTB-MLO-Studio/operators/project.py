@@ -13,8 +13,11 @@ def _restore_visibility(context, state):
         obj.hide_viewport = item.was_hide_viewport
         try:
             obj.hide_set(item.was_hidden, view_layer=context.view_layer)
-        except TypeError:
-            obj.hide_set(item.was_hidden)
+        except (TypeError, RuntimeError):
+            try:
+                obj.hide_set(item.was_hidden)
+            except RuntimeError:
+                pass
     state.visibility_backup.clear()
     state.isolation_active = False
 
@@ -70,6 +73,37 @@ def _frame_selected(context):
         bpy.ops.view3d.view_selected(use_all_regions=False)
 
 
+def _apply_isolation(context, visible_objects, selected_objects):
+    state = context.scene.ctb_mlo_studio
+    if state.isolation_active:
+        _restore_visibility(context, state)
+
+    if not visible_objects:
+        return 0, 0
+
+    visible_target = _objects_with_ancestors(visible_objects)
+    scene_objects = tuple(context.scene.objects)
+    for obj in scene_objects:
+        item = state.visibility_backup.add()
+        item.object = obj
+        item.was_hide_viewport = obj.hide_viewport
+        try:
+            item.was_hidden = obj.hide_get(view_layer=context.view_layer)
+        except TypeError:
+            item.was_hidden = obj.hide_get()
+        obj.hide_viewport = False
+        try:
+            obj.hide_set(obj not in visible_target, view_layer=context.view_layer)
+        except TypeError:
+            obj.hide_set(obj not in visible_target)
+
+    state.isolation_active = True
+    _select_objects(context, selected_objects)
+    visible_count = sum(1 for obj in scene_objects if obj in visible_target)
+    hidden_count = len(scene_objects) - visible_count
+    return visible_count, hidden_count
+
+
 class CTB_OT_scan_mlo_project(bpy.types.Operator):
     bl_idname = "ctb_mlo.scan_project"
     bl_label = "Scan MLO Project"
@@ -90,8 +124,12 @@ class CTB_OT_scan_mlo_project(bpy.types.Operator):
         state.mesh_object_count = snapshot.mesh_object_count
         state.triangle_count = snapshot.triangle_count
         state.material_count = snapshot.material_count
+        state.material_slot_count = snapshot.material_slot_count
         state.texture_count = snapshot.texture_count
+        state.large_texture_count = snapshot.large_texture_count
         state.light_count = snapshot.light_count
+        state.unique_mesh_data_count = snapshot.unique_mesh_data_count
+        state.instanced_mesh_object_count = snapshot.instanced_mesh_object_count
         state.estimated_texture_mb = snapshot.estimated_texture_mb
         state.rooms.clear()
         state.heavy_objects.clear()
@@ -116,9 +154,18 @@ class CTB_OT_scan_mlo_project(bpy.types.Operator):
                 item.mesh_object_count = room.mesh_object_count
                 item.triangle_count = room.triangle_count
                 item.material_count = room.material_count
+                item.material_slot_count = room.material_slot_count
                 item.texture_count = room.texture_count
+                item.shared_texture_count = room.shared_texture_count
+                item.exclusive_texture_count = room.exclusive_texture_count
+                item.large_texture_count = room.large_texture_count
                 item.light_count = room.light_count
+                item.overlapping_light_count = room.overlapping_light_count
+                item.context_object_count = room.context_object_count
                 item.estimated_texture_mb = room.estimated_texture_mb
+                item.performance_score = room.performance_score
+                item.performance_risk = room.performance_risk
+                item.recommendation = room.recommendation
                 item.portal_count = room.portal_count
                 item.connected_rooms = ", ".join(
                     room_names.get(room_id, str(room_id))
@@ -201,39 +248,49 @@ class CTB_OT_isolate_room(bpy.types.Operator):
     room_id: bpy.props.IntProperty(default=-1)
 
     def execute(self, context):
-        state = context.scene.ctb_mlo_studio
-        if state.isolation_active:
-            _restore_visibility(context, state)
-
         target = _room_objects(context, self.room_id)
         if not target:
             self.report({"WARNING"}, "No linked Blender objects were found for this room.")
             return {"CANCELLED"}
 
-        visible_target = _objects_with_ancestors(target)
-        scene_objects = tuple(context.scene.objects)
-        for obj in scene_objects:
-            item = state.visibility_backup.add()
-            item.object = obj
-            item.was_hide_viewport = obj.hide_viewport
-            try:
-                item.was_hidden = obj.hide_get(view_layer=context.view_layer)
-            except TypeError:
-                item.was_hidden = obj.hide_get()
-            obj.hide_viewport = False
-            try:
-                obj.hide_set(obj not in visible_target, view_layer=context.view_layer)
-            except TypeError:
-                obj.hide_set(obj not in visible_target)
-
-        state.isolation_active = True
-        _select_objects(context, target)
-        visible_count = sum(1 for obj in scene_objects if obj in visible_target)
+        visible_count, hidden_count = _apply_isolation(context, target, target)
         self.report(
             {"INFO"},
             (
                 f"Room isolated: {len(target)} room objects visible; "
-                f"{len(scene_objects) - visible_count} scene objects hidden."
+                f"{hidden_count} scene objects hidden."
+            ),
+        )
+        return {"FINISHED"}
+
+
+class CTB_OT_isolate_room_context(bpy.types.Operator):
+    bl_idname = "ctb_mlo.isolate_room_context"
+    bl_label = "Isolate Room Context"
+    bl_description = (
+        "Show linked room entities plus scene geometry intersecting the room bounds"
+    )
+    bl_options = {"REGISTER", "UNDO"}
+    room_id: bpy.props.IntProperty(default=-1)
+
+    def execute(self, context):
+        state = context.scene.ctb_mlo_studio
+        room_objects = _room_objects(context, self.room_id)
+        context_objects = sollumz_bridge.get_room_context_objects(
+            context, self.room_id, state.room_context_padding
+        )
+        if not context_objects:
+            self.report({"WARNING"}, "No room or intersecting context objects were found.")
+            return {"CANCELLED"}
+
+        visible_count, hidden_count = _apply_isolation(
+            context, context_objects, room_objects or context_objects
+        )
+        self.report(
+            {"INFO"},
+            (
+                f"Room context isolated: {visible_count} objects visible; "
+                f"{hidden_count} scene objects hidden."
             ),
         )
         return {"FINISHED"}
@@ -273,6 +330,7 @@ _CLASSES = (
     CTB_OT_select_room,
     CTB_OT_frame_room,
     CTB_OT_isolate_room,
+    CTB_OT_isolate_room_context,
     CTB_OT_restore_mlo_visibility,
     CTB_OT_select_profile_object,
 )
@@ -284,5 +342,9 @@ def register():
 
 
 def unregister():
+    scene = getattr(bpy.context, "scene", None)
+    state = getattr(scene, "ctb_mlo_studio", None) if scene is not None else None
+    if state is not None and state.isolation_active:
+        _restore_visibility(bpy.context, state)
     for cls in reversed(_CLASSES):
         bpy.utils.unregister_class(cls)
