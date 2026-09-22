@@ -3,7 +3,7 @@
 CTB MLO Studio is a Blender 5.2 extension focused on production workflow,
 QA and profiling for GTA V / FiveM MLO work.
 
-## Version 0.2.0 — Room Manager
+## Version 0.2.1 — Room Manager
 
 - Non-invasive Sollumz integration; CTB does not modify Sollumz.
 - Selected-MLO scanner for rooms, portals, entities, entity sets and collision materials.
@@ -16,13 +16,22 @@ QA and profiling for GTA V / FiveM MLO work.
   - twenty heaviest meshes.
 - Room Manager actions:
   - **Select** all linked room objects;
-  - **Isolate** a room from other MLO objects;
+  - **Isolate** a room from every other scene object while keeping required
+    parent objects visible;
   - **Frame** the room in the 3D View;
   - **Restore Previous Visibility** without exposing objects that were hidden before isolation.
 - Heaviest-room ranking and clickable heavy-object list.
 - Portal graph connectivity warning.
 - RSC7-aware collision checks.
 - Limbo count is now an explicit Sollumz editor guideline warning, not a claimed engine error.
+
+### 0.2.1 isolation fix
+
+Version 0.2.0 isolated only objects linked to other MLO entities. Large working
+scenes could therefore leave unlinked shell, helper and imported objects
+visible. Version 0.2.1 backs up the visibility of every scene object, hides
+everything outside the selected room (except required ancestors), and restores
+the exact previous object visibility when requested.
 
 ## Install
 
