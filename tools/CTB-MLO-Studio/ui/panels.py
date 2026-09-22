@@ -1,8 +1,14 @@
 import bpy
+import textwrap
 
 
 def _format_int(value: int) -> str:
     return f"{value:,}"
+
+
+def _draw_wrapped(layout, text: str, width: int = 48):
+    for line in textwrap.wrap(text, width=width) or [""]:
+        layout.label(text=line)
 
 
 class CTB_UL_mlo_rooms(bpy.types.UIList):
@@ -10,6 +16,7 @@ class CTB_UL_mlo_rooms(bpy.types.UIList):
         self, context, layout, data, item, icon, active_data, active_propname, index
     ):
         row = layout.row(align=True)
+        row.alert = item.performance_risk in {"HIGH", "CRITICAL"}
         row.label(text=item.name or f"Room {item.room_id}", icon="OUTLINER_COLLECTION")
         row.label(text=f"{_format_int(item.triangle_count)} tris")
 
@@ -46,8 +53,12 @@ class CTB_PT_mlo_dashboard(bpy.types.Panel):
         grid.label(text=f"Meshes: {_format_int(state.mesh_object_count)}")
         grid.label(text=f"Triangles: {_format_int(state.triangle_count)}")
         grid.label(text=f"Materials: {_format_int(state.material_count)}")
+        grid.label(text=f"Material Slots: {_format_int(state.material_slot_count)}")
         grid.label(text=f"Textures: {_format_int(state.texture_count)}")
+        grid.label(text=f"4K+ Textures: {_format_int(state.large_texture_count)}")
         grid.label(text=f"Lights: {_format_int(state.light_count)}")
+        grid.label(text=f"Mesh Data: {_format_int(state.unique_mesh_data_count)}")
+        grid.label(text=f"Mesh Reuses: {_format_int(state.instanced_mesh_object_count)}")
         scene_box.label(text=f"Texture upper estimate: {state.estimated_texture_mb:.1f} MB")
 
         if state.mlo_found:
@@ -78,12 +89,25 @@ class CTB_PT_mlo_dashboard(bpy.types.Panel):
                 title.label(text=f"Floor {room.floor_id}")
 
                 actions = rooms_box.row(align=True)
-                op = actions.operator("ctb_mlo.select_room", text="Select", icon="RESTRICT_SELECT_OFF")
-                op.room_id = room.room_id
-                op = actions.operator("ctb_mlo.isolate_room", text="Isolate", icon="HIDE_OFF")
+                op = actions.operator(
+                    "ctb_mlo.select_room", text="Select", icon="RESTRICT_SELECT_OFF"
+                )
                 op.room_id = room.room_id
                 op = actions.operator("ctb_mlo.frame_room", text="Frame", icon="VIEWZOOM")
                 op.room_id = room.room_id
+
+                isolate_actions = rooms_box.row(align=True)
+                op = isolate_actions.operator(
+                    "ctb_mlo.isolate_room", text="Entities Only", icon="HIDE_OFF"
+                )
+                op.room_id = room.room_id
+                op = isolate_actions.operator(
+                    "ctb_mlo.isolate_room_context",
+                    text="Room + Shell",
+                    icon="CUBE",
+                )
+                op.room_id = room.room_id
+                rooms_box.prop(state, "room_context_padding")
 
                 if state.isolation_active:
                     restore = rooms_box.row()
@@ -100,14 +124,44 @@ class CTB_PT_mlo_dashboard(bpy.types.Panel):
                 stats.label(text=f"Meshes: {_format_int(room.mesh_object_count)}")
                 stats.label(text=f"Triangles: {_format_int(room.triangle_count)}")
                 stats.label(text=f"Materials: {_format_int(room.material_count)}")
+                stats.label(
+                    text=f"Material Slots: {_format_int(room.material_slot_count)}"
+                )
                 stats.label(text=f"Textures: {_format_int(room.texture_count)}")
+                stats.label(text=f"4K+ Textures: {_format_int(room.large_texture_count)}")
                 stats.label(text=f"Lights: {_format_int(room.light_count)}")
+                stats.label(
+                    text=f"Light Overlap: {_format_int(room.overlapping_light_count)}"
+                )
                 stats.label(text=f"Portals: {_format_int(room.portal_count)}")
+                stats.label(
+                    text=f"Context Objects: {_format_int(room.context_object_count)}"
+                )
                 rooms_box.label(text=f"Texture upper estimate: {room.estimated_texture_mb:.1f} MB")
+                rooms_box.label(
+                    text=(
+                        f"Textures shared/exclusive: {room.shared_texture_count} / "
+                        f"{room.exclusive_texture_count}"
+                    )
+                )
                 rooms_box.label(
                     text=f"Connected: {room.connected_rooms or 'None'}",
                     icon="LINKED",
                 )
+
+                performance = rooms_box.box()
+                risk_row = performance.row()
+                risk_row.alert = room.performance_risk in {"HIGH", "CRITICAL"}
+                risk_row.label(
+                    text=(
+                        f"Performance Risk: {room.performance_risk} "
+                        f"(score {room.performance_score})"
+                    ),
+                    icon="ERROR"
+                    if room.performance_risk in {"HIGH", "CRITICAL"}
+                    else "INFO",
+                )
+                _draw_wrapped(performance, room.recommendation)
 
                 heavy = [
                     item for item in state.heavy_objects if item.room_id == room.room_id
@@ -124,16 +178,20 @@ class CTB_PT_mlo_dashboard(bpy.types.Panel):
                         )
                         op.object_name = item.object_name
 
-            heaviest = sorted(
-                state.rooms, key=lambda item: item.triangle_count, reverse=True
+            hotspots = sorted(
+                state.rooms,
+                key=lambda item: (item.performance_score, item.triangle_count),
+                reverse=True,
             )[:5]
-            if heaviest:
+            if hotspots:
                 heavy_rooms = layout.box()
-                heavy_rooms.label(text="Heaviest Rooms", icon="SORT_DESC")
-                for room in heaviest:
+                heavy_rooms.label(text="Performance Hotspots", icon="SORT_DESC")
+                for room in hotspots:
                     row = heavy_rooms.row(align=True)
+                    row.alert = room.performance_risk in {"HIGH", "CRITICAL"}
                     row.label(text=room.name or f"Room {room.room_id}")
                     row.label(text=f"{_format_int(room.triangle_count)} tris")
+                    row.label(text=room.performance_risk)
 
         issues_box = layout.box()
         issues_box.label(
