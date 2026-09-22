@@ -3,7 +3,7 @@ bl_info = {
     "author": "CTB-afk",
     "description": "Production, QA and profiling tools for GTA V MLO authoring",
     "blender": (5, 2, 0),
-    "version": (0, 2, 0),
+    "version": (0, 2, 1),
     "category": "3D View",
 }
 
