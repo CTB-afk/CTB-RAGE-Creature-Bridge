@@ -6,7 +6,7 @@ from ..core.models import Issue, SceneSnapshot, Severity
 
 
 RSC7_COLLISION_ROOM_ID_MAX = 31
-SOLLUMZ_LIMBO_ENTITY_LIMIT = 12
+SOLLUMZ_LIMBO_EDITOR_GUIDELINE = 12
 UINT32_MAX = 0xFFFFFFFF
 
 
@@ -26,35 +26,84 @@ def _validate_uint32(value: int, code: str, label: str, subject: str) -> Issue |
     )
 
 
+def _validate_portal_connectivity(mlo) -> list[Issue]:
+    rooms = {
+        room.room_id: room
+        for room in mlo.rooms
+        if room.name.strip().lower() != "limbo"
+    }
+    if len(rooms) < 2:
+        return []
+
+    graph = {room_id: set() for room_id in rooms}
+    for portal in mlo.portals:
+        if portal.room_from_id in graph and portal.room_to_id in graph:
+            graph[portal.room_from_id].add(portal.room_to_id)
+            graph[portal.room_to_id].add(portal.room_from_id)
+
+    components = []
+    unseen = set(graph)
+    while unseen:
+        start = unseen.pop()
+        component = {start}
+        stack = [start]
+        while stack:
+            current = stack.pop()
+            for neighbor in graph[current] & unseen:
+                unseen.remove(neighbor)
+                component.add(neighbor)
+                stack.append(neighbor)
+        components.append(component)
+
+    if len(components) <= 1:
+        return []
+
+    isolated = sorted(
+        rooms[room_id].name or f"Room {room_id}"
+        for component in components
+        if len(component) == 1
+        for room_id in component
+    )
+    detail = f" Portal graph contains {len(components)} disconnected groups."
+    if isolated:
+        detail += " Isolated: " + ", ".join(isolated[:8])
+        if len(isolated) > 8:
+            detail += f" (+{len(isolated) - 8} more)"
+        detail += "."
+    return [
+        Issue(
+            Severity.WARNING,
+            "PORTAL_GRAPH_DISCONNECTED",
+            detail.strip(),
+            mlo.archetype_name,
+        )
+    ]
+
+
 def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
     issues: list[Issue] = []
-
     if not snapshot.sollumz_available:
-        issues.append(
+        return [
             Issue(
                 Severity.ERROR,
                 "SOLLUMZ_NOT_FOUND",
                 "Sollumz is not active. Enable Sollumz before using MLO validation.",
                 "Integration",
             )
-        )
-        return issues
-
+        ]
     if snapshot.mlo is None:
-        issues.append(
+        return [
             Issue(
                 Severity.WARNING,
                 "NO_SELECTED_MLO",
                 "No selected Sollumz MLO archetype was found.",
                 "MLO",
             )
-        )
-        return issues
+        ]
 
     mlo = snapshot.mlo
     room_ids = [room.room_id for room in mlo.rooms]
     room_id_set = set(room_ids)
-
     if len(room_ids) != len(room_id_set):
         issues.append(
             Issue(
@@ -75,20 +124,25 @@ def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
                     room.name or f"Room {room.room_id}",
                 )
             )
-
-        if room.name.lower() == "limbo" and room.entity_count > SOLLUMZ_LIMBO_ENTITY_LIMIT:
+        if (
+            room.name.lower() == "limbo"
+            and room.entity_count > SOLLUMZ_LIMBO_EDITOR_GUIDELINE
+        ):
             issues.append(
                 Issue(
-                    Severity.ERROR,
-                    "LIMBO_ENTITY_LIMIT",
-                    f"Limbo has {room.entity_count} entities; Sollumz limit is {SOLLUMZ_LIMBO_ENTITY_LIMIT}.",
+                    Severity.WARNING,
+                    "SOLLUMZ_LIMBO_EDITOR_GUIDELINE",
+                    (
+                        f"Limbo contains {room.entity_count} entities. Sollumz currently "
+                        f"blocks adding beyond {SOLLUMZ_LIMBO_EDITOR_GUIDELINE} through "
+                        "its UI; this is not treated as a confirmed RSC7 engine limit."
+                    ),
                     room.name,
                 )
             )
 
     for portal in mlo.portals:
         subject = f"Portal {portal.index + 1}"
-
         if portal.room_from_id not in room_id_set:
             issues.append(
                 Issue(
@@ -98,7 +152,6 @@ def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
                     subject,
                 )
             )
-
         if portal.room_to_id not in room_id_set:
             issues.append(
                 Issue(
@@ -108,7 +161,6 @@ def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
                     subject,
                 )
             )
-
         if portal.room_from_id == portal.room_to_id and portal.room_from_id >= 0:
             issues.append(
                 Issue(
@@ -118,7 +170,6 @@ def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
                     subject,
                 )
             )
-
         if _quad_area(portal.corners) < 0.001:
             issues.append(
                 Issue(
@@ -128,7 +179,6 @@ def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
                     subject,
                 )
             )
-
         for issue in (
             _validate_uint32(
                 portal.mirror_priority,
@@ -152,37 +202,44 @@ def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
             if issue is not None:
                 issues.append(issue)
 
+    issues.extend(_validate_portal_connectivity(mlo))
+
     room_count = len(mlo.rooms)
     for material in mlo.collision_materials:
         room_id = material.room_id
-
         if room_id > RSC7_COLLISION_ROOM_ID_MAX:
             issues.append(
                 Issue(
                     Severity.ERROR,
                     "RSC7_COLLISION_ROOM_ID_OVERFLOW",
-                    f"Collision Room ID {room_id} exceeds the RSC7 5-bit maximum ({RSC7_COLLISION_ROOM_ID_MAX}).",
+                    (
+                        f"Collision Room ID {room_id} exceeds the RSC7 5-bit maximum "
+                        f"({RSC7_COLLISION_ROOM_ID_MAX})."
+                    ),
                     material.name,
                 )
             )
-
-        # Collision RoomId is a zero-based room index in the RSC7 bound material.
         if room_count and room_id >= room_count:
             issues.append(
                 Issue(
                     Severity.ERROR,
                     "COLLISION_ROOM_MISSING",
-                    f"Collision Room ID {room_id} points outside the {room_count} MLO rooms.",
+                    (
+                        f"Collision Room ID {room_id} points outside the "
+                        f"{room_count} MLO rooms."
+                    ),
                     material.name,
                 )
             )
-
         if not 0 <= material.ped_density <= 7:
             issues.append(
                 Issue(
                     Severity.ERROR,
                     "RSC7_PED_DENSITY_OVERFLOW",
-                    f"Ped Density {material.ped_density} exceeds the 3-bit RSC7 range (0..7).",
+                    (
+                        f"Ped Density {material.ped_density} exceeds the "
+                        "3-bit RSC7 range (0..7)."
+                    ),
                     material.name,
                 )
             )
@@ -191,10 +248,9 @@ def validate_project(snapshot: SceneSnapshot) -> list[Issue]:
         issues.append(
             Issue(
                 Severity.INFO,
-                "BASELINE_OK",
-                "Foundation checks passed. Deeper performance and visibility checks will be added in later milestones.",
+                "ROOM_PROFILE_OK",
+                "Room profiling and baseline MLO checks passed.",
                 mlo.archetype_name,
             )
         )
-
     return issues
