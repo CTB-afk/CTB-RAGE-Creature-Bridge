@@ -3,7 +3,7 @@
 CTB MLO Studio is a Blender 5.2 extension focused on production workflow,
 QA and profiling for GTA V / FiveM MLO work.
 
-## Version 0.2.1 — Room Manager
+## Version 0.3.0 — Room Context + Performance Analyzer
 
 - Non-invasive Sollumz integration; CTB does not modify Sollumz.
 - Selected-MLO scanner for rooms, portals, entities, entity sets and collision materials.
@@ -16,22 +16,33 @@ QA and profiling for GTA V / FiveM MLO work.
   - twenty heaviest meshes.
 - Room Manager actions:
   - **Select** all linked room objects;
-  - **Isolate** a room from every other scene object while keeping required
-    parent objects visible;
+  - **Entities Only** isolates linked entities for asset-level inspection;
+  - **Room + Shell** adds scene geometry whose world-space bounds intersect the
+    selected Sollumz room bounds;
   - **Frame** the room in the 3D View;
   - **Restore Previous Visibility** without exposing objects that were hidden before isolation.
+- Configurable context padding around room bounds.
 - Heaviest-room ranking and clickable heavy-object list.
+- Performance Analyzer:
+  - material-slot count as a transparent draw-call proxy;
+  - 4K-or-larger texture count;
+  - textures shared across rooms versus exclusive to one room;
+  - room-overlapping light count using Sollumz/Blender cutoff distance;
+  - unique mesh-data and reused-mesh counts;
+  - LOW / MEDIUM / HIGH / CRITICAL room risk score;
+  - actionable room-specific optimization recommendations.
 - Portal graph connectivity warning.
 - RSC7-aware collision checks.
 - Limbo count is now an explicit Sollumz editor guideline warning, not a claimed engine error.
 
-### 0.2.1 isolation fix
+### Room Context behavior
 
-Version 0.2.0 isolated only objects linked to other MLO entities. Large working
-scenes could therefore leave unlinked shell, helper and imported objects
-visible. Version 0.2.1 backs up the visibility of every scene object, hides
-everything outside the selected room (except required ancestors), and restores
-the exact previous object visibility when requested.
+Sollumz stores room bounds relative to the selected MLO archetype asset.
+CTB transforms all eight bound corners through the asset world matrix, then
+tests scene-object world AABBs against the resulting room AABB. This avoids
+assuming that the MLO is placed at the world origin. Objects spanning multiple
+rooms can appear in more than one room context; CTB never splits or modifies
+their geometry.
 
 ## Install
 
@@ -60,6 +71,5 @@ appear in more than one room.
 
 ## Next milestone
 
-Version 0.3 will deepen performance analysis: shared-vs-unique texture cost,
-material/draw-call pressure, overlapping light ranges and smarter split
-recommendations.
+Version 0.4 will focus on portal and collision QA, including stronger spatial
+checks and room/collision mismatch reporting.
