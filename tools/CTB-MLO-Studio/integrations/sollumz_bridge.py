@@ -39,7 +39,6 @@ def get_selected_mlo_archetype(context: bpy.types.Context):
 
     ytyps = context.scene.ytyps
     ytyp_index = getattr(context.scene, "ytyp_index", -1)
-
     if ytyp_index < 0 or ytyp_index >= len(ytyps):
         return None
 
@@ -47,17 +46,64 @@ def get_selected_mlo_archetype(context: bpy.types.Context):
     archetype = getattr(ytyp, "selected_archetype", None)
     if archetype is None:
         return None
-
     if not hasattr(archetype, "rooms") or not hasattr(archetype, "portals"):
         return None
-
     return archetype
+
+
+def _entity_room_id(entity) -> int:
+    return _safe_int(getattr(entity, "attached_room_id", -1))
+
+
+def _entity_linked_object(entity):
+    obj = getattr(entity, "linked_object", None)
+    return obj if isinstance(obj, bpy.types.Object) else None
+
+
+def _object_tree(root: bpy.types.Object) -> set[bpy.types.Object]:
+    objects = {root}
+    try:
+        objects.update(root.children_recursive)
+    except (AttributeError, ReferenceError):
+        stack = list(getattr(root, "children", ()))
+        while stack:
+            obj = stack.pop()
+            if obj in objects:
+                continue
+            objects.add(obj)
+            stack.extend(getattr(obj, "children", ()))
+    return objects
+
+
+def get_room_object_map(context: bpy.types.Context) -> dict[int, set[bpy.types.Object]]:
+    """Return linked entity objects plus their descendants, grouped by MLO room."""
+    archetype = get_selected_mlo_archetype(context)
+    if archetype is None:
+        return {}
+
+    scene_objects = set(context.scene.objects)
+    result: dict[int, set[bpy.types.Object]] = {}
+    for entity in getattr(archetype, "entities", ()):
+        obj = _entity_linked_object(entity)
+        if obj is None:
+            continue
+        room_id = _entity_room_id(entity)
+        room_objects = result.setdefault(room_id, set())
+        room_objects.update(item for item in _object_tree(obj) if item in scene_objects)
+    return result
+
+
+def get_all_mlo_objects(context: bpy.types.Context) -> set[bpy.types.Object]:
+    result: set[bpy.types.Object] = set()
+    for objects in get_room_object_map(context).values():
+        result.update(objects)
+    return result
 
 
 def _count_entities_by_room(archetype) -> dict[int, int]:
     counts: dict[int, int] = {}
     for entity in getattr(archetype, "entities", ()):
-        room_id = _safe_int(getattr(entity, "attached_room_id", -1))
+        room_id = _entity_room_id(entity)
         if room_id >= 0:
             counts[room_id] = counts.get(room_id, 0) + 1
     return counts
@@ -65,15 +111,12 @@ def _count_entities_by_room(archetype) -> dict[int, int]:
 
 def read_collision_materials() -> list[CollisionMaterialRecord]:
     result: list[CollisionMaterialRecord] = []
-
     for material in bpy.data.materials:
         if _enum_value(getattr(material, "sollum_type", "")) != COLLISION_MATERIAL_TYPE:
             continue
-
         props = getattr(material, "collision_properties", None)
         if props is None:
             continue
-
         result.append(
             CollisionMaterialRecord(
                 name=material.name,
@@ -82,7 +125,6 @@ def read_collision_materials() -> list[CollisionMaterialRecord]:
                 collision_index=int(getattr(props, "collision_index", 0)),
             )
         )
-
     return result
 
 
@@ -92,7 +134,6 @@ def read_selected_mlo(context: bpy.types.Context) -> MLORecord | None:
         return None
 
     entities_by_room = _count_entities_by_room(archetype)
-
     rooms: list[RoomRecord] = []
     for room in archetype.rooms:
         room_id = int(getattr(room, "id", -1))
