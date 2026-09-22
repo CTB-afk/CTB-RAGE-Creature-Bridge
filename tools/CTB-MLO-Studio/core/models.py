@@ -32,9 +32,18 @@ class RoomRecord:
     mesh_object_count: int = 0
     triangle_count: int = 0
     material_count: int = 0
+    material_slot_count: int = 0
     texture_count: int = 0
+    shared_texture_count: int = 0
+    exclusive_texture_count: int = 0
+    large_texture_count: int = 0
     light_count: int = 0
+    overlapping_light_count: int = 0
+    context_object_count: int = 0
     estimated_texture_bytes: int = 0
+    performance_score: int = 0
+    performance_risk: str = "LOW"
+    recommendation: str = ""
     portal_count: int = 0
     connected_room_ids: list[int] = field(default_factory=list)
     object_names: list[str] = field(default_factory=list)
@@ -87,8 +96,12 @@ class SceneSnapshot:
     mesh_object_count: int
     triangle_count: int
     material_count: int
+    material_slot_count: int
     texture_count: int
+    large_texture_count: int
     light_count: int
+    unique_mesh_data_count: int
+    instanced_mesh_object_count: int
     estimated_texture_bytes: int
     heavy_meshes: list[tuple[str, int]] = field(default_factory=list)
 
