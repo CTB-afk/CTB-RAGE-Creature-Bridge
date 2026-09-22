@@ -1,0 +1,14 @@
+schema_version = "1.0.0"
+
+id = "ctb_mlo_studio"
+version = "0.1.0"
+name = "CTB MLO Studio"
+tagline = "Production, QA and profiling tools for GTA V MLO authoring"
+maintainer = "CTB-afk"
+type = "add-on"
+
+tags = ["3D View", "Import-Export"]
+blender_version_min = "5.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 CTB-afk"]
