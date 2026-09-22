@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import bpy
+from mathutils import Vector
 
 from ..core.models import (
     CollisionMaterialRecord,
@@ -98,6 +99,118 @@ def get_all_mlo_objects(context: bpy.types.Context) -> set[bpy.types.Object]:
     for objects in get_room_object_map(context).values():
         result.update(objects)
     return result
+
+
+def get_room_world_bounds(
+    context: bpy.types.Context, room_id: int
+) -> tuple[tuple[float, float, float], tuple[float, float, float]] | None:
+    """Return a room AABB in world space.
+
+    Sollumz stores MLO room bounds relative to the selected archetype asset.
+    Transforming all eight corners keeps this valid when the asset is rotated
+    or scaled.
+    """
+    archetype = get_selected_mlo_archetype(context)
+    if archetype is None:
+        return None
+
+    room = next(
+        (item for item in getattr(archetype, "rooms", ()) if _safe_int(item.id) == room_id),
+        None,
+    )
+    if room is None:
+        return None
+
+    bb_min = Vector(getattr(room, "bb_min", (0.0, 0.0, 0.0)))
+    bb_max = Vector(getattr(room, "bb_max", (0.0, 0.0, 0.0)))
+    corners = [
+        Vector((x, y, z))
+        for x in (bb_min.x, bb_max.x)
+        for y in (bb_min.y, bb_max.y)
+        for z in (bb_min.z, bb_max.z)
+    ]
+
+    asset = getattr(archetype, "asset", None)
+    matrix = getattr(asset, "matrix_world", None)
+    if matrix is not None:
+        corners = [matrix @ corner for corner in corners]
+
+    world_min = tuple(min(corner[i] for corner in corners) for i in range(3))
+    world_max = tuple(max(corner[i] for corner in corners) for i in range(3))
+    return world_min, world_max
+
+
+def _object_world_bounds(
+    obj: bpy.types.Object,
+) -> tuple[tuple[float, float, float], tuple[float, float, float]] | None:
+    try:
+        corners = [obj.matrix_world @ Vector(corner) for corner in obj.bound_box]
+    except (AttributeError, ReferenceError, TypeError):
+        try:
+            point = tuple(float(value) for value in obj.matrix_world.translation)
+            return point, point
+        except (AttributeError, ReferenceError, TypeError):
+            return None
+
+    if not corners:
+        return None
+    bb_min = tuple(min(corner[i] for corner in corners) for i in range(3))
+    bb_max = tuple(max(corner[i] for corner in corners) for i in range(3))
+    return bb_min, bb_max
+
+
+def _bounds_intersect(a_min, a_max, b_min, b_max) -> bool:
+    return all(a_min[i] <= b_max[i] and a_max[i] >= b_min[i] for i in range(3))
+
+
+def get_room_context_objects(
+    context: bpy.types.Context, room_id: int, padding: float = 0.15
+) -> set[bpy.types.Object]:
+    """Return room entities plus visible scene geometry intersecting its bounds."""
+    linked = get_room_object_map(context).get(room_id, set())
+    bounds = get_room_world_bounds(context, room_id)
+    if bounds is None:
+        return set(linked)
+
+    room_min, room_max = bounds
+    room_min = tuple(value - padding for value in room_min)
+    room_max = tuple(value + padding for value in room_max)
+    result = set(linked)
+
+    spatial_types = {"MESH", "CURVE", "SURFACE", "META", "FONT", "LIGHT"}
+    for obj in context.scene.objects:
+        if obj.type not in spatial_types:
+            continue
+        obj_bounds = _object_world_bounds(obj)
+        if obj_bounds is None:
+            continue
+        if _bounds_intersect(room_min, room_max, obj_bounds[0], obj_bounds[1]):
+            result.add(obj)
+    return result
+
+
+def count_lights_overlapping_room(context: bpy.types.Context, room_id: int) -> int:
+    """Conservative light-overlap proxy using Blender/Sollumz cutoff distance."""
+    bounds = get_room_world_bounds(context, room_id)
+    if bounds is None:
+        return 0
+    bb_min, bb_max = bounds
+    count = 0
+    for obj in context.scene.objects:
+        if obj.type != "LIGHT" or obj.data is None:
+            continue
+        position = obj.matrix_world.translation
+        radius = max(0.0, float(getattr(obj.data, "cutoff_distance", 0.0)))
+        distance_sq = 0.0
+        for axis in range(3):
+            value = position[axis]
+            if value < bb_min[axis]:
+                distance_sq += (bb_min[axis] - value) ** 2
+            elif value > bb_max[axis]:
+                distance_sq += (value - bb_max[axis]) ** 2
+        if distance_sq <= radius * radius:
+            count += 1
+    return count
 
 
 def _count_entities_by_room(archetype) -> dict[int, int]:
