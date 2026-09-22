@@ -1,41 +1,56 @@
 # CTB MLO Studio
 
-CTB MLO Studio is a Blender 5.2 add-on focused on production workflow, QA and profiling for GTA V / FiveM MLO work.
+CTB MLO Studio is a Blender 5.2 extension focused on production workflow,
+QA and profiling for GTA V / FiveM MLO work.
 
-Version 0.1.0 is the foundation milestone.
+## Version 0.2.0 — Room Manager
 
-Current features:
-- Blender 5.2 Extension manifest.
-- Non-invasive Sollumz detection.
-- Selected MLO bridge using Blender-exposed Sollumz data.
-- Scene profiling: objects, meshes, triangles, materials, textures and lights.
-- Approximate uncompressed texture-memory upper estimate.
-- Room, portal, entity, entity-set and collision-material discovery.
-- Baseline MLO validation.
-- RSC7-aware collision checks:
-  - collision Room ID must fit the 5-bit RSC7 field;
-  - Ped Density must fit the 3-bit RSC7 field;
-  - collision Room ID must reference an existing zero-based MLO room index.
-- Portal checks for missing rooms, same-room links, degenerate area, opacity and audio-occlusion ranges.
-- Limbo room entity-limit check.
+- Non-invasive Sollumz integration; CTB does not modify Sollumz.
+- Selected-MLO scanner for rooms, portals, entities, entity sets and collision materials.
+- Full-scene profile for objects, meshes, triangles, materials, textures and lights.
+- Per-room profile:
+  - linked objects and descendant meshes;
+  - triangles, materials, unique textures and lights;
+  - texture-memory upper estimate;
+  - portal count and connected-room names;
+  - twenty heaviest meshes.
+- Room Manager actions:
+  - **Select** all linked room objects;
+  - **Isolate** a room from other MLO objects;
+  - **Frame** the room in the 3D View;
+  - **Restore Previous Visibility** without exposing objects that were hidden before isolation.
+- Heaviest-room ranking and clickable heavy-object list.
+- Portal graph connectivity warning.
+- RSC7-aware collision checks.
+- Limbo count is now an explicit Sollumz editor guideline warning, not a claimed engine error.
 
-Design rules:
+## Install
+
+1. Zip the contents of `tools/CTB-MLO-Studio` so `blender_manifest.toml`
+   is at the ZIP root.
+2. In Blender 5.2 use **Edit > Preferences > Get Extensions / Add-ons >
+   Install from Disk**.
+3. Enable Sollumz.
+4. Open **3D View > N-panel > CTB MLO**.
+5. Select the target YTYP/MLO in Sollumz and click **Scan MLO Project**.
+
+## Profiling interpretation
+
+Texture memory is an uncompressed source-image upper estimate including a full
+mip chain. It is not the final DDS or YTD file size. Per-room texture totals
+count each unique image once inside that room; shared textures can therefore
+appear in more than one room.
+
+## Design rules
+
 - Do not replace Sollumz.
 - Do not copy upstream implementation code into CTB.
-- Read stable Blender data exposed by Sollumz where possible.
-- Use the repository Ref sources as engineering references and validation evidence.
+- Read Blender data exposed by Sollumz through a narrow integration adapter.
 - Keep GTA resource authoring/export owned by Sollumz.
-- Keep CTB focused on production management, QA, performance and workflow automation.
+- Keep CTB focused on project management, QA, performance and workflow automation.
 
-Install during development:
-1. Zip the contents of tools/CTB-MLO-Studio so blender_manifest.toml is at the ZIP root.
-2. In Blender 5.2, use Install from Disk in Extensions/Add-ons.
-3. Enable Sollumz.
-4. Open 3D View > N-panel > CTB MLO.
-5. Select the target YTYP/MLO in Sollumz and click Scan MLO Project.
+## Next milestone
 
-Next milestone (v0.2):
-- Room Manager with isolate/select workflow.
-- Per-room geometry/material/light stats.
-- Heavy object list with viewport selection.
-- Portal graph and stronger portal topology validation.
+Version 0.3 will deepen performance analysis: shared-vs-unique texture cost,
+material/draw-call pressure, overlapping light ranges and smarter split
+recommendations.
