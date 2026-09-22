@@ -21,9 +21,18 @@ class CTBMLORoomItem(bpy.types.PropertyGroup):
     mesh_object_count: bpy.props.IntProperty(default=0)
     triangle_count: bpy.props.IntProperty(default=0)
     material_count: bpy.props.IntProperty(default=0)
+    material_slot_count: bpy.props.IntProperty(default=0)
     texture_count: bpy.props.IntProperty(default=0)
+    shared_texture_count: bpy.props.IntProperty(default=0)
+    exclusive_texture_count: bpy.props.IntProperty(default=0)
+    large_texture_count: bpy.props.IntProperty(default=0)
     light_count: bpy.props.IntProperty(default=0)
+    overlapping_light_count: bpy.props.IntProperty(default=0)
+    context_object_count: bpy.props.IntProperty(default=0)
     estimated_texture_mb: bpy.props.FloatProperty(default=0.0)
+    performance_score: bpy.props.IntProperty(default=0)
+    performance_risk: bpy.props.StringProperty(default="LOW")
+    recommendation: bpy.props.StringProperty(default="")
     portal_count: bpy.props.IntProperty(default=0)
     connected_rooms: bpy.props.StringProperty(default="")
 
@@ -50,8 +59,12 @@ class CTBMLOState(bpy.types.PropertyGroup):
     mesh_object_count: bpy.props.IntProperty(default=0)
     triangle_count: bpy.props.IntProperty(default=0)
     material_count: bpy.props.IntProperty(default=0)
+    material_slot_count: bpy.props.IntProperty(default=0)
     texture_count: bpy.props.IntProperty(default=0)
+    large_texture_count: bpy.props.IntProperty(default=0)
     light_count: bpy.props.IntProperty(default=0)
+    unique_mesh_data_count: bpy.props.IntProperty(default=0)
+    instanced_mesh_object_count: bpy.props.IntProperty(default=0)
     estimated_texture_mb: bpy.props.FloatProperty(default=0.0)
     room_count: bpy.props.IntProperty(default=0)
     portal_count: bpy.props.IntProperty(default=0)
@@ -62,6 +75,14 @@ class CTBMLOState(bpy.types.PropertyGroup):
     issue_count_warning: bpy.props.IntProperty(default=0)
     issue_count_info: bpy.props.IntProperty(default=0)
     room_index: bpy.props.IntProperty(default=0, min=0)
+    room_context_padding: bpy.props.FloatProperty(
+        name="Context Padding",
+        description="Extra world-space distance around room bounds for context isolation",
+        default=0.15,
+        min=0.0,
+        max=5.0,
+        subtype="DISTANCE",
+    )
     isolation_active: bpy.props.BoolProperty(default=False)
     rooms: bpy.props.CollectionProperty(type=CTBMLORoomItem)
     heavy_objects: bpy.props.CollectionProperty(type=CTBMLOHeavyObjectItem)
