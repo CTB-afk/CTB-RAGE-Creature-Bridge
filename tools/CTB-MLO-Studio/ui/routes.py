@@ -35,6 +35,17 @@ class CTB_UL_route_systems(bpy.types.UIList):
         row.prop(item, "auto_update", text="", icon="FILE_REFRESH")
 
 
+class CTB_UL_route_modules(bpy.types.UIList):
+    def draw_item(
+        self, context, layout, data, item, icon, active_data, active_propname, index
+    ):
+        row = layout.row(align=True)
+        row.prop(item, "enabled", text="")
+        row.label(text=item.name or f"Module {index + 1}", icon="MESH_CUBE")
+        row.label(text=item.role.replace("_", " ").title())
+        row.label(text=f"{item.socket_count} sockets")
+
+
 class CTB_PT_route_builder(bpy.types.Panel):
     bl_label = "CTB Route Builder"
     bl_idname = "CTB_PT_route_builder"
@@ -68,18 +79,51 @@ class CTB_PT_route_builder(bpy.types.Panel):
         if state.kits and state.kit_index < len(state.kits):
             kit = state.kits[state.kit_index]
             kit_box.prop(kit, "name")
-            modules = kit_box.column(align=True)
-            modules.label(text="Assign Modular Objects")
-            modules.prop(kit, "straight")
-            row = modules.row(align=True)
-            row.prop(kit, "elbow_45")
-            row.prop(kit, "elbow_90")
-            row = modules.row(align=True)
-            row.prop(kit, "tee")
-            row.prop(kit, "cross")
-            row = modules.row(align=True)
-            row.prop(kit, "end_cap")
-            row.prop(kit, "clamp")
+            modules_header = kit_box.row(align=True)
+            modules_header.label(text="Modular Pieces", icon="MESH_CUBE")
+            modules_header.operator(
+                "ctb_route.add_selected_modules", text="Add Selected Pieces", icon="ADD"
+            )
+            modules_header.operator("ctb_route.remove_module", text="", icon="REMOVE")
+            kit_box.template_list(
+                "CTB_UL_route_modules",
+                "",
+                kit,
+                "modules",
+                kit,
+                "module_index",
+                rows=6,
+            )
+            if kit.modules and kit.module_index < len(kit.modules):
+                module = kit.modules[kit.module_index]
+                module_box = kit_box.box()
+                module_box.prop(module, "object")
+                module_box.prop(module, "name")
+                module_box.prop(module, "role")
+                module_box.prop(module, "enabled")
+                select_row = module_box.row(align=True)
+                select_row.operator(
+                    "ctb_route.select_module", text="Select Piece", icon="RESTRICT_SELECT_OFF"
+                )
+                select_row.operator(
+                    "ctb_route.select_module_sockets", text="Select Sockets", icon="EMPTY_ARROWS"
+                )
+                module_box.label(
+                    text=f"Sockets: {module.socket_count} — {module.calibration_status}",
+                    icon="SNAP_ON",
+                )
+                sockets = module_box.row(align=True)
+                if module.role == "STRAIGHT":
+                    sockets.operator(
+                        "ctb_route.auto_straight_sockets",
+                        text="Auto IN / OUT",
+                        icon="DRIVER_DISTANCE",
+                    )
+                sockets.operator("ctb_route.add_socket", text="Add Socket", icon="EMPTY_ARROWS")
+                sockets.operator(
+                    "ctb_route.remove_selected_sockets", text="Remove Socket", icon="TRASH"
+                )
+                module_box.label(text="Socket local +X must point outward from the piece.")
 
             axes = kit_box.row(align=True)
             axes.prop(kit, "forward_axis")
@@ -92,12 +136,11 @@ class CTB_PT_route_builder(bpy.types.Panel):
             calibrate = kit_box.row()
             calibrate.scale_y = 1.2
             calibrate.operator("ctb_route.calibrate_kit", icon="DRIVER_DISTANCE")
-            dimensions = kit_box.grid_flow(columns=3, align=True)
+            dimensions = kit_box.grid_flow(columns=2, align=True)
             dimensions.prop(kit, "module_length")
             dimensions.prop(kit, "nominal_radius")
-            dimensions.prop(kit, "junction_clearance")
         else:
-            kit_box.label(text="Add a kit, then assign at least a Straight mesh.")
+            kit_box.label(text="Add a kit, select all modular pieces, then Add Selected Pieces.")
 
         route_box = layout.box()
         header = route_box.row(align=True)
@@ -149,9 +192,12 @@ class CTB_PT_route_builder(bpy.types.Panel):
         generation = route_box.box()
         generation.label(text="Generation Settings", icon="PREFERENCES")
         row = generation.row(align=True)
-        row.prop(route, "fit_mode")
+        if assigned is not None and assigned.modules:
+            row.label(text="Connector Assembly: Exact Modules", icon="SNAP_ON")
+        else:
+            row.prop(route, "fit_mode")
         row.prop(route, "route_scale")
-        if route.fit_mode == "REPEAT":
+        if (assigned is None or not assigned.modules) and route.fit_mode == "REPEAT":
             generation.prop(route, "fill_remainder")
         row = generation.row(align=True)
         row.prop(route, "add_end_caps")
@@ -208,7 +254,12 @@ class CTB_PT_route_builder(bpy.types.Panel):
                 issues.label(text=f"+ {len(state.issues) - 10} more issues")
 
 
-_CLASSES = (CTB_UL_route_kits, CTB_UL_route_systems, CTB_PT_route_builder)
+_CLASSES = (
+    CTB_UL_route_kits,
+    CTB_UL_route_systems,
+    CTB_UL_route_modules,
+    CTB_PT_route_builder,
+)
 
 
 def register():
