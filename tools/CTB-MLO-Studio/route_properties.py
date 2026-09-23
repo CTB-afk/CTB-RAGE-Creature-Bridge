@@ -82,15 +82,20 @@ class CTBRouteSystemItem(bpy.types.PropertyGroup):
     auto_update: bpy.props.BoolProperty(
         name="Live Update",
         description="Rebuild this route after its Curve or Mesh skeleton changes",
-        default=False,
+        default=True,
     )
     fit_mode: bpy.props.EnumProperty(
-        name="Straight Fit",
+        name="Module Placement",
         items=(
-            ("FIT", "Fit Segments", "Slightly stretch straight modules to close every span"),
-            ("FIXED", "Fixed Length", "Keep module length fixed and center modules in the span"),
+            ("REPEAT", "Repeat Exact", "Repeat full-size modules end-to-end and optionally fit only the final remainder"),
+            ("FIT", "Fit Entire Span", "Slightly scale every module so the complete span closes evenly"),
         ),
-        default="FIT",
+        default="REPEAT",
+    )
+    fill_remainder: bpy.props.BoolProperty(
+        name="Fill Final Gap",
+        description="Add one forward-scaled final module for the remaining distance; disable to use full-size modules only",
+        default=True,
     )
     route_scale: bpy.props.FloatProperty(
         name="Route Scale", default=1.0, min=0.001, soft_max=10.0
