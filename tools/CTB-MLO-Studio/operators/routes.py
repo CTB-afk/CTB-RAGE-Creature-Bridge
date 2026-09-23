@@ -89,6 +89,23 @@ def _ensure_default_kit(state):
     return kit
 
 
+def _build_if_ready(context, state, route, kit):
+    if kit is None or kit.straight is None or not kit.calibrated:
+        route.status = "Assign modules and Calibrate Kit"
+        return False
+    graph, problems = builder.validate_route(route, kit)
+    _set_issues(state, problems)
+    if any(problem.severity == "ERROR" for problem in problems):
+        route.status = "Route needs attention — run Audit"
+        return False
+    try:
+        builder.build_route(context, route, kit)
+    except (ValueError, RuntimeError) as error:
+        route.status = f"Build failed: {error}"
+        return False
+    return True
+
+
 class CTB_OT_route_add_kit(bpy.types.Operator):
     bl_idname = "ctb_route.add_kit"
     bl_label = "Add Route Kit"
@@ -141,6 +158,9 @@ class CTB_OT_route_calibrate_kit(bpy.types.Operator):
             self.report({"WARNING"}, "Add a route kit first.")
             return {"CANCELLED"}
         success, message = builder.calibrate_kit(kit)
+        route = active_route(state)
+        if success and route is not None and route.kit_index == state.kit_index:
+            _build_if_ready(context, state, route, kit)
         self.report({"INFO"} if success else {"ERROR"}, message)
         return {"FINISHED"} if success else {"CANCELLED"}
 
@@ -158,6 +178,7 @@ class CTB_OT_route_assign_active_kit(bpy.types.Operator):
             return {"CANCELLED"}
         route.kit_index = min(state.kit_index, len(state.kits) - 1)
         route.status = f"Assigned kit: {state.kits[route.kit_index].name}"
+        _build_if_ready(context, state, route, state.kits[route.kit_index])
         self.report({"INFO"}, route.status)
         return {"FINISHED"}
 
@@ -175,8 +196,8 @@ def _register_source(state, source):
 
 class CTB_OT_route_register_selected(bpy.types.Operator):
     bl_idname = "ctb_route.register_selected"
-    bl_label = "Use Selected Skeleton"
-    bl_description = "Register the active Curve or Mesh edges as a non-destructive route system"
+    bl_label = "Add Route System"
+    bl_description = "Attach the active calibrated kit to the selected Curve or Mesh edge skeleton"
     bl_options = {"REGISTER", "UNDO"}
 
     @classmethod
@@ -196,8 +217,11 @@ class CTB_OT_route_register_selected(bpy.types.Operator):
                 self.report({"INFO"}, f"{source.name} is already a route system.")
                 return {"FINISHED"}
         route = _register_source(state, source)
-        route.status = "Registered — assign kit modules and build"
-        self.report({"INFO"}, f"Registered route: {source.name}")
+        built = _build_if_ready(context, state, route, active_kit(state, route))
+        self.report(
+            {"INFO"},
+            f"Route system added: {source.name}" + (" (live output built)" if built else ""),
+        )
         return {"FINISHED"}
 
 
@@ -224,9 +248,9 @@ class CTB_OT_route_add_curve(bpy.types.Operator):
         source.select_set(True)
         context.view_layer.objects.active = source
         route = _register_source(state, source)
-        route.status = "Edit the Curve, then Build Route"
+        _build_if_ready(context, state, route, active_kit(state, route))
         bpy.ops.object.mode_set(mode="EDIT")
-        self.report({"INFO"}, "Route Curve created. Move or extrude its points, then build.")
+        self.report({"INFO"}, "Live Route Curve created. Move or extrude points to extend it.")
         return {"FINISHED"}
 
 
