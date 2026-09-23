@@ -20,6 +20,12 @@ def active_route(state):
     return state.routes[min(max(0, state.route_index), len(state.routes) - 1)]
 
 
+def active_module(kit):
+    if kit is None or not kit.modules:
+        return None
+    return kit.modules[min(max(0, kit.module_index), len(kit.modules) - 1)]
+
+
 def _set_issues(state, problems):
     state.issues.clear()
     state.issue_count_error = 0
@@ -157,12 +163,190 @@ class CTB_OT_route_calibrate_kit(bpy.types.Operator):
         if kit is None:
             self.report({"WARNING"}, "Add a route kit first.")
             return {"CANCELLED"}
-        success, message = builder.calibrate_kit(kit)
+        success, message = builder.calibrate_kit(context, kit)
         route = active_route(state)
         if success and route is not None and route.kit_index == state.kit_index:
             _build_if_ready(context, state, route, kit)
         self.report({"INFO"} if success else {"ERROR"}, message)
         return {"FINISHED"} if success else {"CANCELLED"}
+
+
+class CTB_OT_route_add_selected_modules(bpy.types.Operator):
+    bl_idname = "ctb_route.add_selected_modules"
+    bl_label = "Add Selected Pieces"
+    bl_description = "Add every selected Mesh object as a reusable module and detect its role from its name"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        kit = active_kit(state) or _ensure_default_kit(state)
+        existing = {item.object for item in kit.modules if item.object is not None}
+        added = 0
+        for obj in context.selected_objects:
+            if obj.type != "MESH" or obj in existing or obj.get("ctb_route_generated"):
+                continue
+            item = kit.modules.add()
+            item.name = obj.name
+            item.object = obj
+            item.role = builder.detect_module_role(obj.name)
+            existing.add(obj)
+            added += 1
+        if added:
+            kit.module_index = len(kit.modules) - 1
+            kit.calibrated = False
+        self.report({"INFO"}, f"Added {added} modular piece(s) to {kit.name}.")
+        return {"FINISHED"}
+
+
+class CTB_OT_route_remove_module(bpy.types.Operator):
+    bl_idname = "ctb_route.remove_module"
+    bl_label = "Remove Module"
+    bl_description = "Remove the active piece from the kit without deleting its Blender object"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        kit = active_kit(context.scene.ctb_route_builder)
+        if kit is None or not kit.modules:
+            return {"CANCELLED"}
+        index = min(kit.module_index, len(kit.modules) - 1)
+        kit.modules.remove(index)
+        kit.module_index = min(index, max(0, len(kit.modules) - 1))
+        kit.calibrated = False
+        return {"FINISHED"}
+
+
+class CTB_OT_route_select_module(bpy.types.Operator):
+    bl_idname = "ctb_route.select_module"
+    bl_label = "Select Piece"
+    bl_description = "Select the active kit module in the 3D View"
+
+    def execute(self, context):
+        kit = active_kit(context.scene.ctb_route_builder)
+        item = active_module(kit)
+        template = item.object if item is not None else None
+        if template is None:
+            return {"CANCELLED"}
+        if context.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.ops.object.select_all(action="DESELECT")
+        template.hide_set(False)
+        template.select_set(True)
+        context.view_layer.objects.active = template
+        return {"FINISHED"}
+
+
+class CTB_OT_route_select_module_sockets(bpy.types.Operator):
+    bl_idname = "ctb_route.select_module_sockets"
+    bl_label = "Select Sockets"
+    bl_description = "Select every connector Empty belonging to the active module"
+
+    def execute(self, context):
+        kit = active_kit(context.scene.ctb_route_builder)
+        item = active_module(kit)
+        template = item.object if item is not None else None
+        if template is None:
+            return {"CANCELLED"}
+        if context.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.ops.object.select_all(action="DESELECT")
+        sockets = builder.socket_objects(template)
+        for socket in sockets:
+            socket.hide_set(False)
+            socket.select_set(True)
+        if sockets:
+            context.view_layer.objects.active = sockets[0]
+        self.report({"INFO"}, f"Selected {len(sockets)} socket(s).")
+        return {"FINISHED"}
+
+
+class CTB_OT_route_auto_straight_sockets(bpy.types.Operator):
+    bl_idname = "ctb_route.auto_straight_sockets"
+    bl_label = "Auto Straight Sockets"
+    bl_description = "Create two outward-facing connector sockets at the Straight module bounds"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        kit = active_kit(context.scene.ctb_route_builder)
+        item = active_module(kit)
+        if item is None or item.object is None:
+            return {"CANCELLED"}
+        if item.role != "STRAIGHT":
+            self.report({"ERROR"}, "Set the active module role to Straight first.")
+            return {"CANCELLED"}
+        sockets = builder.auto_straight_sockets(
+            context, item.object, kit, replace_existing=True
+        )
+        item.socket_count = len(sockets)
+        kit.calibrated = False
+        self.report({"INFO"}, "Straight IN/OUT sockets created. Calibrate the kit.")
+        return {"FINISHED"}
+
+
+class CTB_OT_route_add_socket(bpy.types.Operator):
+    bl_idname = "ctb_route.add_socket"
+    bl_label = "Add Socket"
+    bl_description = "Add a connector at selected mesh geometry, or at the 3D Cursor in Object Mode; local +X points outward"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        kit = active_kit(context.scene.ctb_route_builder)
+        item = active_module(kit)
+        template = item.object if item is not None else None
+        if template is None:
+            return {"CANCELLED"}
+
+        local_position = template.matrix_world.inverted_safe() @ context.scene.cursor.location
+        local_direction = builder._AXIS_VECTORS[kit.forward_axis].copy()
+        if template.mode == "EDIT":
+            try:
+                import bmesh
+
+                mesh = bmesh.from_edit_mesh(template.data)
+                selected_vertices = [vertex for vertex in mesh.verts if vertex.select]
+                if selected_vertices:
+                    local_position = sum(
+                        (vertex.co for vertex in selected_vertices),
+                        template.data.vertices[0].co.copy() * 0.0,
+                    ) / len(selected_vertices)
+                    local_direction = sum(
+                        (vertex.normal for vertex in selected_vertices),
+                        template.data.vertices[0].co.copy() * 0.0,
+                    )
+                    if local_direction.length_squared <= 1.0e-10:
+                        local_direction = builder._AXIS_VECTORS[kit.forward_axis].copy()
+            except (ImportError, RuntimeError, IndexError):
+                pass
+        socket = builder._new_socket_empty(
+            context, template, local_position, local_direction
+        )
+        item.socket_count = len(builder.socket_objects(template))
+        kit.calibrated = False
+        if template.mode == "EDIT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.ops.object.select_all(action="DESELECT")
+        socket.select_set(True)
+        context.view_layer.objects.active = socket
+        self.report({"INFO"}, "Socket added. Rotate it so local +X points outward from the module.")
+        return {"FINISHED"}
+
+
+class CTB_OT_route_remove_selected_sockets(bpy.types.Operator):
+    bl_idname = "ctb_route.remove_selected_sockets"
+    bl_label = "Remove Selected Sockets"
+    bl_description = "Delete selected CTB connector empties only"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        removed = 0
+        for obj in list(context.selected_objects):
+            if obj.type == "EMPTY" and obj.get("ctb_route_socket"):
+                bpy.data.objects.remove(obj, do_unlink=True)
+                removed += 1
+        kit = active_kit(context.scene.ctb_route_builder)
+        if kit is not None:
+            kit.calibrated = False
+        self.report({"INFO"}, f"Removed {removed} connector socket(s).")
+        return {"FINISHED"}
 
 
 class CTB_OT_route_assign_active_kit(bpy.types.Operator):
@@ -437,6 +621,13 @@ _CLASSES = (
     CTB_OT_route_add_kit,
     CTB_OT_route_remove_kit,
     CTB_OT_route_calibrate_kit,
+    CTB_OT_route_add_selected_modules,
+    CTB_OT_route_remove_module,
+    CTB_OT_route_select_module,
+    CTB_OT_route_select_module_sockets,
+    CTB_OT_route_auto_straight_sockets,
+    CTB_OT_route_add_socket,
+    CTB_OT_route_remove_selected_sockets,
     CTB_OT_route_assign_active_kit,
     CTB_OT_route_register_selected,
     CTB_OT_route_add_curve,
