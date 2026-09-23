@@ -10,6 +10,17 @@ _AXIS_ITEMS = (
     ("NEG_Z", "-Z", "Local negative Z axis"),
 )
 
+_MODULE_ROLE_ITEMS = (
+    ("UNKNOWN", "Unassigned", "Set the purpose of this modular piece"),
+    ("STRAIGHT", "Straight", "Repeatable straight module; multiple lengths are supported"),
+    ("ELBOW_45", "45° Elbow", "Two-socket 45 degree bend"),
+    ("ELBOW_90", "90° Elbow", "Two-socket 90 degree bend"),
+    ("TEE", "T-Junction", "Three-socket branch fitting"),
+    ("CROSS", "Cross", "Four-socket branch fitting"),
+    ("END_CAP", "End Cap", "One-socket route termination"),
+    ("CLAMP", "Clamp / Support", "Decoration placed along straight spans"),
+)
+
 
 class CTBRouteIssueItem(bpy.types.PropertyGroup):
     severity: bpy.props.EnumProperty(
@@ -22,8 +33,22 @@ class CTBRouteIssueItem(bpy.types.PropertyGroup):
     subject: bpy.props.StringProperty(name="Subject")
 
 
+class CTBRouteModuleItem(bpy.types.PropertyGroup):
+    name: bpy.props.StringProperty(name="Module Name", default="Module")
+    object: bpy.props.PointerProperty(name="Object", type=bpy.types.Object)
+    role: bpy.props.EnumProperty(name="Role", items=_MODULE_ROLE_ITEMS, default="UNKNOWN")
+    enabled: bpy.props.BoolProperty(name="Enabled", default=True)
+    socket_count: bpy.props.IntProperty(name="Sockets", default=0, min=0)
+    calibrated_length: bpy.props.FloatProperty(
+        name="Socket Length", default=0.0, min=0.0, subtype="DISTANCE"
+    )
+    calibration_status: bpy.props.StringProperty(default="Not calibrated")
+
+
 class CTBRouteKitItem(bpy.types.PropertyGroup):
     name: bpy.props.StringProperty(name="Kit Name", default="Route Kit")
+    modules: bpy.props.CollectionProperty(type=CTBRouteModuleItem)
+    module_index: bpy.props.IntProperty(default=0, min=0)
     straight: bpy.props.PointerProperty(name="Straight", type=bpy.types.Object)
     elbow_45: bpy.props.PointerProperty(name="45° Elbow", type=bpy.types.Object)
     elbow_90: bpy.props.PointerProperty(name="90° Elbow", type=bpy.types.Object)
@@ -181,6 +206,7 @@ class CTBRouteBuilderState(bpy.types.PropertyGroup):
 
 _CLASSES = (
     CTBRouteIssueItem,
+    CTBRouteModuleItem,
     CTBRouteKitItem,
     CTBRouteSystemItem,
     CTBRouteBuilderState,
