@@ -206,7 +206,8 @@ def plan_edge_modules(
     analyses: dict[int, NodeAnalysis],
     module_length: float,
     junction_clearance: float,
-    fit_mode: str = "FIT",
+    fit_mode: str = "REPEAT",
+    fill_remainder: bool = True,
 ) -> list[ModulePlacement]:
     a, b = edge
     start = graph.points[a]
@@ -227,19 +228,28 @@ def plan_edge_modules(
     if usable <= 1.0e-6:
         return []
 
-    if fit_mode == "FIXED":
-        count = max(1, int(math.floor(usable / module_length)))
-        piece_length = module_length
-        occupied = count * piece_length
-        cursor = start_clearance + max(0.0, (usable - occupied) * 0.5)
+    piece_lengths: list[float]
+    if fit_mode in {"REPEAT", "FIXED"}:
+        count = int(math.floor((usable + 1.0e-9) / module_length))
+        piece_lengths = [module_length] * count
+        remainder = max(0.0, usable - count * module_length)
+        if fill_remainder and remainder > module_length * 0.01:
+            piece_lengths.append(remainder)
+        if not piece_lengths and fill_remainder:
+            piece_lengths = [usable]
+        occupied = sum(piece_lengths)
+        cursor = start_clearance
+        if not fill_remainder:
+            cursor += max(0.0, (usable - occupied) * 0.5)
     else:
         count = max(1, int(round(usable / module_length)))
         piece_length = usable / count
+        piece_lengths = [piece_length] * count
         cursor = start_clearance
 
     placements = []
-    for piece_index in range(count):
-        center_distance = cursor + (piece_index + 0.5) * piece_length
+    for piece_length in piece_lengths:
+        center_distance = cursor + piece_length * 0.5
         placements.append(
             ModulePlacement(
                 edge=edge,
@@ -249,6 +259,7 @@ def plan_edge_modules(
                 stretch=piece_length / module_length,
             )
         )
+        cursor += piece_length
     return placements
 
 
@@ -257,7 +268,8 @@ def plan_all_modules(
     analyses: dict[int, NodeAnalysis],
     module_length: float,
     junction_clearance: float,
-    fit_mode: str = "FIT",
+    fit_mode: str = "REPEAT",
+    fill_remainder: bool = True,
 ) -> list[ModulePlacement]:
     result: list[ModulePlacement] = []
     for edge in graph.edges:
@@ -269,6 +281,7 @@ def plan_all_modules(
                 module_length,
                 junction_clearance,
                 fit_mode,
+                fill_remainder,
             )
         )
     return result
