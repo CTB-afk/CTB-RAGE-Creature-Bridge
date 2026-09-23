@@ -3,11 +3,18 @@
 CTB MLO Studio is a Blender 5.2 extension focused on production workflow,
 QA and profiling for GTA V / FiveM MLO work.
 
-## Version 0.4.0 — Modular Route Builder
+## Version 0.4.1 — Live Modular Route Builder
 
-Version 0.4 adds a non-destructive modular routing workflow for pipes, vents,
+Version 0.4.1 adds a non-destructive modular routing workflow for pipes, vents,
 electrical conduit, cable trays, sewers, sprinklers and similar environment
 details.
+
+The default workflow is kit-first and fully live: assign and calibrate modules
+once, select a skeleton, click **Add Route System**, then extend or edit the
+skeleton. Full-size Straight modules repeat end-to-end automatically as the
+route length grows. Only the final remainder module is scaled when **Fill Final
+Gap** is enabled; the complete module chain is never evenly stretched unless
+**Fit Entire Span** is selected explicitly.
 
 ### Route Builder workflow
 
@@ -19,10 +26,11 @@ details.
 3. Click **New Route Curve**, or select a Curve / Mesh skeleton and use
    **Use Selected Skeleton**. In Mesh Edit Mode, selected edges are used; when
    no edges are selected, the full mesh edge graph is used.
-4. Click **Build / Rebuild**. CTB creates linked module objects inside a
-   dedicated `CTB_ROUTE_*` collection. The source skeleton stays editable.
-5. Enable **Live Update** to rebuild after skeleton edits, or leave it off for
-   very large networks and rebuild manually.
+4. Click **Add Route System**. CTB immediately creates linked module objects
+   inside a dedicated `CTB_ROUTE_*` collection. The source skeleton stays editable.
+5. **Live Route** is enabled by default. Extending a segment repeats additional
+   full-size modules automatically. Disable it only for very large networks and
+   use **Rebuild Now** manually.
 6. Run **Audit** before baking. CTB reports missing fitting types, short spans,
    disconnected components, invalid kit axes and GTA-oriented piece, triangle
    and material-slot risks.
@@ -33,9 +41,11 @@ details.
 ### Route behavior and conventions
 
 - Straight modules are tiled along every skeleton edge.
-- **Fit Segments** makes a small forward-axis scale adjustment so each span
-  closes exactly. **Fixed Length** preserves the calibrated module length and
-  centers the modules in the available span.
+- **Repeat Exact** preserves the calibrated module length and places copies
+  end-to-end. **Fill Final Gap** scales only one final copy when the remaining
+  span is shorter than a full module.
+- **Fit Entire Span** is an optional mode that slightly scales all copies so a
+  segment closes evenly.
 - Degree-one nodes receive End Caps; two-edge bends select 45° or 90° Elbows;
   degree-three nodes receive T-Junctions; nodes with four or more connections
   receive Cross fittings.
