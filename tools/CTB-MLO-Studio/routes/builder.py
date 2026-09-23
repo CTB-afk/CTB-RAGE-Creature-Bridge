@@ -336,6 +336,7 @@ def _route_signature(graph: RouteGraph, route, kit) -> str:
         ],
         "settings": [
             route.fit_mode,
+            route.fill_remainder,
             route.route_scale,
             route.merge_distance,
             route.straight_tolerance,
@@ -547,6 +548,7 @@ def build_route(context, route, kit) -> BuildResult:
         module_length,
         clearance,
         route.fit_mode,
+        route.fill_remainder,
     )
     fitting_nodes = [
         analysis
