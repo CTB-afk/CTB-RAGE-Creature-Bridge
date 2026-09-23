@@ -48,7 +48,7 @@ class CTB_PT_route_builder(bpy.types.Panel):
 
         intro = layout.box()
         intro.label(text="Modular Pipes, Vents, Conduits & Cable Trays", icon="MOD_CURVE")
-        intro.label(text="Skeleton stays editable; generated modules are non-destructive.")
+        intro.label(text="Assign modules once, then extend the skeleton to repeat them live.")
 
         kit_box = layout.box()
         header = kit_box.row(align=True)
@@ -102,9 +102,13 @@ class CTB_PT_route_builder(bpy.types.Panel):
         route_box = layout.box()
         header = route_box.row(align=True)
         header.label(text="2. Route Systems", icon="CURVE_DATA")
-        header.operator("ctb_route.add_curve", text="", icon="ADD")
-        header.operator("ctb_route.register_selected", text="", icon="IMPORT")
         header.operator("ctb_route.remove", text="", icon="REMOVE")
+        create = route_box.row(align=True)
+        create.scale_y = 1.25
+        create.operator("ctb_route.add_curve", text="New Route Curve", icon="ADD")
+        create.operator(
+            "ctb_route.register_selected", text="Add Route System", icon="MOD_CURVE"
+        )
         route_box.template_list(
             "CTB_UL_route_systems",
             "",
@@ -116,8 +120,8 @@ class CTB_PT_route_builder(bpy.types.Panel):
         )
 
         if not state.routes or state.route_index >= len(state.routes):
-            route_box.label(text="Create a Curve or select Curve / Mesh edges.")
-            route_box.label(text="New Curve: Edit Mode > move or extrude points.")
+            route_box.label(text="Select a Curve / Mesh skeleton, then Add Route System.")
+            route_box.label(text="Or create a new Curve and extrude points in Edit Mode.")
             return
 
         route = state.routes[state.route_index]
@@ -132,19 +136,23 @@ class CTB_PT_route_builder(bpy.types.Panel):
 
         primary = route_box.row(align=True)
         primary.scale_y = 1.3
-        primary.operator("ctb_route.build", text="Build / Rebuild", icon="FILE_REFRESH")
+        primary.prop(route, "auto_update", text="Live Route", toggle=True, icon="REC")
+        primary.operator("ctb_route.build", text="Rebuild Now", icon="FILE_REFRESH")
         primary.operator("ctb_route.validate", text="Audit", icon="CHECKMARK")
         live = route_box.row(align=True)
-        live.prop(route, "auto_update", toggle=True, icon="REC")
         live.operator("ctb_route.select_source", text="Skeleton", icon="RESTRICT_SELECT_OFF")
         live.operator("ctb_route.select_output", text="Output", icon="OUTLINER_COLLECTION")
         route_box.label(text=route.status, icon="INFO")
+        if route.auto_update:
+            route_box.label(text="Edit skeleton length or branches: modules update automatically.", icon="PLAY")
 
         generation = route_box.box()
         generation.label(text="Generation Settings", icon="PREFERENCES")
         row = generation.row(align=True)
         row.prop(route, "fit_mode")
         row.prop(route, "route_scale")
+        if route.fit_mode == "REPEAT":
+            generation.prop(route, "fill_remainder")
         row = generation.row(align=True)
         row.prop(route, "add_end_caps")
         row.prop(route, "add_clamps")
