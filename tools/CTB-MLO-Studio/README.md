@@ -3,7 +3,55 @@
 CTB MLO Studio is a Blender 5.2 extension focused on production workflow,
 QA and profiling for GTA V / FiveM MLO work.
 
-## Version 0.3.0 — Room Context + Performance Analyzer
+## Version 0.4.0 — Modular Route Builder
+
+Version 0.4 adds a non-destructive modular routing workflow for pipes, vents,
+electrical conduit, cable trays, sewers, sprinklers and similar environment
+details.
+
+### Route Builder workflow
+
+1. Create a **Route Kit** and assign reusable Blender mesh objects:
+   Straight, 45° Elbow, 90° Elbow, T-Junction, Cross, End Cap and Clamp.
+2. Set the mesh-local Forward and Up axes, then click **Calibrate Kit**.
+   Calibration measures the straight module, its nominal radius and fitting
+   clearance without modifying the source meshes.
+3. Click **New Route Curve**, or select a Curve / Mesh skeleton and use
+   **Use Selected Skeleton**. In Mesh Edit Mode, selected edges are used; when
+   no edges are selected, the full mesh edge graph is used.
+4. Click **Build / Rebuild**. CTB creates linked module objects inside a
+   dedicated `CTB_ROUTE_*` collection. The source skeleton stays editable.
+5. Enable **Live Update** to rebuild after skeleton edits, or leave it off for
+   very large networks and rebuild manually.
+6. Run **Audit** before baking. CTB reports missing fitting types, short spans,
+   disconnected components, invalid kit axes and GTA-oriented piece, triangle
+   and material-slot risks.
+7. Use **Bake Optimized Mesh** to realize linked pieces into exportable meshes.
+   Baking can join the result, hide the skeleton and optionally clear only the
+   live output. Kit source objects and the route skeleton are preserved.
+
+### Route behavior and conventions
+
+- Straight modules are tiled along every skeleton edge.
+- **Fit Segments** makes a small forward-axis scale adjustment so each span
+  closes exactly. **Fixed Length** preserves the calibrated module length and
+  centers the modules in the available span.
+- Degree-one nodes receive End Caps; two-edge bends select 45° or 90° Elbows;
+  degree-three nodes receive T-Junctions; nodes with four or more connections
+  receive Cross fittings.
+- Curves may contain multiple splines. Endpoints closer than Merge Distance are
+  welded, allowing separately drawn splines to form junctions.
+- Mesh skeletons support true branches and are the recommended authoring method
+  for complex networks.
+- Fitting meshes should use the configured Forward axis for the primary leg and
+  Up axis as the fitting-plane normal. Applying transforms before kit
+  calibration gives the most predictable result.
+- Generated objects are linked duplicates of the kit meshes during authoring;
+  the Route Profile reports their expanded export triangle cost.
+- The Safety Piece Limit prevents accidental generation of thousands of pieces
+  from a tiny module or over-sampled curve.
+
+## MLO Manager — Room Context + Performance Analyzer
 
 - Non-invasive Sollumz integration; CTB does not modify Sollumz.
 - Selected-MLO scanner for rooms, portals, entities, entity sets and collision materials.
@@ -54,6 +102,9 @@ their geometry.
 4. Open **3D View > N-panel > CTB MLO**.
 5. Select the target YTYP/MLO in Sollumz and click **Scan MLO Project**.
 
+Sollumz is required for MLO scanning, but Route Builder itself can be used in a
+regular Blender scene without a selected MLO.
+
 ## Profiling interpretation
 
 Texture memory is an uncompressed source-image upper estimate including a full
@@ -71,5 +122,5 @@ appear in more than one room.
 
 ## Next milestone
 
-Version 0.4 will focus on portal and collision QA, including stronger spatial
-checks and room/collision mismatch reporting.
+The next milestone will add reusable kit import/export presets, room-aware route
+splitting and stronger portal/collision QA.
