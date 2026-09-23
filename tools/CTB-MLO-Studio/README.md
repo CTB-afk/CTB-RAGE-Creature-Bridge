@@ -3,59 +3,52 @@
 CTB MLO Studio is a Blender 5.2 extension focused on production workflow,
 QA and profiling for GTA V / FiveM MLO work.
 
-## Version 0.4.1 — Live Modular Route Builder
+## Version 0.5.0 — Connector Kit Route Builder
 
-Version 0.4.1 adds a non-destructive modular routing workflow for pipes, vents,
-electrical conduit, cable trays, sewers, sprinklers and similar environment
-details.
-
-The default workflow is kit-first and fully live: assign and calibrate modules
-once, select a skeleton, click **Add Route System**, then extend or edit the
-skeleton. Full-size Straight modules repeat end-to-end automatically as the
-route length grows. Only the final remainder module is scaled when **Fill Final
-Gap** is enabled; the complete module chain is never evenly stretched unless
-**Fit Entire Span** is selected explicitly.
+Version 0.5 replaces bounds-only routing with connector-based modular assembly.
+Creators can select an entire set of separate vent, pipe, conduit or cable-tray
+pieces and add them to one Route Kit. Every fitting uses explicit socket points,
+so CTB aligns the real connection faces rather than guessing from an object's
+origin or deforming its shape.
 
 ### Route Builder workflow
 
-1. Create a **Route Kit** and assign reusable Blender mesh objects:
-   Straight, 45° Elbow, 90° Elbow, T-Junction, Cross, End Cap and Clamp.
-2. Set the mesh-local Forward and Up axes, then click **Calibrate Kit**.
-   Calibration measures the straight module, its nominal radius and fitting
-   clearance without modifying the source meshes.
-3. Click **New Route Curve**, or select a Curve / Mesh skeleton and use
-   **Use Selected Skeleton**. In Mesh Edit Mode, selected edges are used; when
-   no edges are selected, the full mesh edge graph is used.
-4. Click **Add Route System**. CTB immediately creates linked module objects
-   inside a dedicated `CTB_ROUTE_*` collection. The source skeleton stays editable.
-5. **Live Route** is enabled by default. Extending a segment repeats additional
-   full-size modules automatically. Disable it only for very large networks and
-   use **Rebuild Now** manually.
-6. Run **Audit** before baking. CTB reports missing fitting types, short spans,
-   disconnected components, invalid kit axes and GTA-oriented piece, triangle
-   and material-slot risks.
-7. Use **Bake Optimized Mesh** to realize linked pieces into exportable meshes.
+1. Create a **Route Kit**, select all separate modular Mesh objects, then click
+   **Add Selected Pieces**.
+2. Assign each module role: Straight, 45° Elbow, 90° Elbow, T-Junction, Cross,
+   End Cap or Clamp. CTB detects common role names automatically; ambiguous
+   pieces remain Unassigned until confirmed.
+3. Straight pieces can use **Auto IN / OUT**. For other fittings, select the
+   module's connection-face vertices and click **Add Socket**. The new Arrow
+   Empty is placed at the face center; rotate it only when necessary so local
+   +X points outward from the piece. Required socket counts are 2 for Straight
+   and Elbows, 3 for Tee, 4 for Cross and 1 for End Cap.
+4. Click **Calibrate Kit**. CTB validates every module and measures every
+   Straight length variant between its sockets.
+5. Create a new Route Curve, or select a Curve / Mesh edge skeleton and click
+   **Add Route System**. In Mesh Edit Mode, selected edges are used; when no
+   edges are selected, the complete edge graph is used.
+6. **Live Route** is enabled by default. Editing route length or branches
+   rebuilds linked module instances automatically.
+7. Run **Audit**, then use **Bake Optimized Mesh** to realize linked pieces.
    Baking can join the result, hide the skeleton and optionally clear only the
    live output. Kit source objects and the route skeleton are preserved.
 
 ### Route behavior and conventions
 
-- Straight modules are tiled along every skeleton edge.
-- **Repeat Exact** preserves the calibrated module length and places copies
-  end-to-end. **Fill Final Gap** scales only one final copy when the remaining
-  span is shorter than a full module.
-- **Fit Entire Span** is an optional mode that slightly scales all copies so a
-  segment closes evenly.
+- Module meshes are never stretched in Connector mode.
+- Straight length variants are packed longest-first between fitting sockets.
+  If a span cannot close exactly, the status reports the unmatched length so a
+  shorter Straight variant can be added to the kit.
 - Degree-one nodes receive End Caps; two-edge bends select 45° or 90° Elbows;
-  degree-three nodes receive T-Junctions; nodes with four or more connections
-  receive Cross fittings.
+  degree-three nodes receive T-Junctions; four-edge nodes receive Cross fittings.
+- Fitting orientation is solved from its socket directions and the route's
+  outgoing branches. Fitting clearance comes from the real socket positions.
 - Curves may contain multiple splines. Endpoints closer than Merge Distance are
   welded, allowing separately drawn splines to form junctions.
 - Mesh skeletons support true branches and are the recommended authoring method
   for complex networks.
-- Fitting meshes should use the configured Forward axis for the primary leg and
-  Up axis as the fitting-plane normal. Applying transforms before kit
-  calibration gives the most predictable result.
+- Apply transforms before socket authoring for the most predictable result.
 - Generated objects are linked duplicates of the kit meshes during authoring;
   the Route Profile reports their expanded export triangle cost.
 - The Safety Piece Limit prevents accidental generation of thousands of pieces
