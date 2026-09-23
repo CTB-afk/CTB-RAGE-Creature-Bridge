@@ -1,9 +1,9 @@
 schema_version = "1.0.0"
 
 id = "ctb_mlo_studio"
-version = "0.3.0"
+version = "0.4.0"
 name = "CTB MLO Studio"
-tagline = "Production, QA and profiling tools for GTA V MLO authoring"
+tagline = "MLO profiling and modular route tools for GTA V creators"
 maintainer = "CTB-afk"
 type = "add-on"
 
