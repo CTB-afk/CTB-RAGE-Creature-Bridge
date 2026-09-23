@@ -1,0 +1,436 @@
+from __future__ import annotations
+
+import uuid
+
+import bpy
+
+from ..routes import builder
+
+
+def active_kit(state, route=None):
+    if not state.kits:
+        return None
+    index = route.kit_index if route is not None else state.kit_index
+    return state.kits[min(max(0, index), len(state.kits) - 1)]
+
+
+def active_route(state):
+    if not state.routes:
+        return None
+    return state.routes[min(max(0, state.route_index), len(state.routes) - 1)]
+
+
+def _set_issues(state, problems):
+    state.issues.clear()
+    state.issue_count_error = 0
+    state.issue_count_warning = 0
+    state.issue_count_info = 0
+    for problem in problems:
+        item = state.issues.add()
+        item.severity = problem.severity
+        item.code = problem.code
+        item.message = problem.message
+        item.subject = problem.subject
+        if problem.severity == "ERROR":
+            state.issue_count_error += 1
+        elif problem.severity == "WARNING":
+            state.issue_count_warning += 1
+        else:
+            state.issue_count_info += 1
+
+
+def _performance_problems(route):
+    problems = []
+    if route.generated_piece_count >= 1000:
+        problems.append(
+            builder.RouteProblem(
+                "WARNING",
+                "HIGH_PIECE_COUNT",
+                f"Live output contains {route.generated_piece_count:,} objects. Bake only after splitting the route into practical GTA drawable groups.",
+                route.name,
+            )
+        )
+    elif route.generated_piece_count >= 400:
+        problems.append(
+            builder.RouteProblem(
+                "INFO",
+                "PIECE_COUNT",
+                f"Live output contains {route.generated_piece_count:,} linked objects. This is efficient for editing but should be baked for export.",
+                route.name,
+            )
+        )
+    if route.generated_triangle_count >= 250_000:
+        problems.append(
+            builder.RouteProblem(
+                "WARNING",
+                "ROUTE_TRIANGLE_BUDGET",
+                f"The generated route is approximately {route.generated_triangle_count:,} triangles. Split it by room or streaming area before export.",
+                route.name,
+            )
+        )
+    if route.generated_material_slot_count >= 200:
+        problems.append(
+            builder.RouteProblem(
+                "WARNING",
+                "ROUTE_MATERIAL_SLOTS",
+                f"Generated pieces expose {route.generated_material_slot_count:,} material slots before joining. Keep the kit on a small shared material set.",
+                route.name,
+            )
+        )
+    return problems
+
+
+def _ensure_default_kit(state):
+    if state.kits:
+        return state.kits[min(state.kit_index, len(state.kits) - 1)]
+    kit = state.kits.add()
+    kit.name = "New Route Kit"
+    state.kit_index = 0
+    return kit
+
+
+class CTB_OT_route_add_kit(bpy.types.Operator):
+    bl_idname = "ctb_route.add_kit"
+    bl_label = "Add Route Kit"
+    bl_description = "Create a reusable modular pipe, vent or cable route kit"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        kit = state.kits.add()
+        kit.name = f"Route Kit {len(state.kits)}"
+        state.kit_index = len(state.kits) - 1
+        return {"FINISHED"}
+
+
+class CTB_OT_route_remove_kit(bpy.types.Operator):
+    bl_idname = "ctb_route.remove_kit"
+    bl_label = "Remove Route Kit"
+    bl_description = "Remove the active kit without deleting source mesh objects"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        state = getattr(context.scene, "ctb_route_builder", None)
+        return state is not None and bool(state.kits)
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        index = min(state.kit_index, len(state.kits) - 1)
+        state.kits.remove(index)
+        for route in state.routes:
+            if route.kit_index > index:
+                route.kit_index -= 1
+            elif route.kit_index == index:
+                route.kit_index = 0
+                route.status = "Kit removed — assign another kit"
+        state.kit_index = min(index, max(0, len(state.kits) - 1))
+        return {"FINISHED"}
+
+
+class CTB_OT_route_calibrate_kit(bpy.types.Operator):
+    bl_idname = "ctb_route.calibrate_kit"
+    bl_label = "Calibrate Kit"
+    bl_description = "Measure the Straight module and derive route dimensions from the chosen local axes"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        kit = active_kit(state)
+        if kit is None:
+            self.report({"WARNING"}, "Add a route kit first.")
+            return {"CANCELLED"}
+        success, message = builder.calibrate_kit(kit)
+        self.report({"INFO"} if success else {"ERROR"}, message)
+        return {"FINISHED"} if success else {"CANCELLED"}
+
+
+class CTB_OT_route_assign_active_kit(bpy.types.Operator):
+    bl_idname = "ctb_route.assign_active_kit"
+    bl_label = "Assign Active Kit"
+    bl_description = "Use the kit selected above for the active route system"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        route = active_route(state)
+        if route is None or not state.kits:
+            return {"CANCELLED"}
+        route.kit_index = min(state.kit_index, len(state.kits) - 1)
+        route.status = f"Assigned kit: {state.kits[route.kit_index].name}"
+        self.report({"INFO"}, route.status)
+        return {"FINISHED"}
+
+
+def _register_source(state, source):
+    route = state.routes.add()
+    route.uid = uuid.uuid4().hex
+    route.name = source.name
+    route.source_object = source
+    route.kit_index = min(state.kit_index, max(0, len(state.kits) - 1))
+    source["ctb_route_uid"] = route.uid
+    state.route_index = len(state.routes) - 1
+    return route
+
+
+class CTB_OT_route_register_selected(bpy.types.Operator):
+    bl_idname = "ctb_route.register_selected"
+    bl_label = "Use Selected Skeleton"
+    bl_description = "Register the active Curve or Mesh edges as a non-destructive route system"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.active_object is not None
+
+    def execute(self, context):
+        source = context.active_object
+        if source.type not in {"CURVE", "MESH"}:
+            self.report({"ERROR"}, "Select a Curve or Mesh object.")
+            return {"CANCELLED"}
+        state = context.scene.ctb_route_builder
+        _ensure_default_kit(state)
+        for index, route in enumerate(state.routes):
+            if route.source_object == source:
+                state.route_index = index
+                self.report({"INFO"}, f"{source.name} is already a route system.")
+                return {"FINISHED"}
+        route = _register_source(state, source)
+        route.status = "Registered — assign kit modules and build"
+        self.report({"INFO"}, f"Registered route: {source.name}")
+        return {"FINISHED"}
+
+
+class CTB_OT_route_add_curve(bpy.types.Operator):
+    bl_idname = "ctb_route.add_curve"
+    bl_label = "New Route Curve"
+    bl_description = "Create and register a two-point 3D Curve skeleton at the cursor"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        _ensure_default_kit(state)
+        curve = bpy.data.curves.new("CTB_RouteSkeleton", type="CURVE")
+        curve.dimensions = "3D"
+        curve.resolution_u = 4
+        spline = curve.splines.new("POLY")
+        spline.points.add(1)
+        spline.points[0].co = (0.0, 0.0, 0.0, 1.0)
+        spline.points[1].co = (2.0, 0.0, 0.0, 1.0)
+        source = bpy.data.objects.new("CTB_Route", curve)
+        source.location = context.scene.cursor.location
+        context.collection.objects.link(source)
+        bpy.ops.object.select_all(action="DESELECT")
+        source.select_set(True)
+        context.view_layer.objects.active = source
+        route = _register_source(state, source)
+        route.status = "Edit the Curve, then Build Route"
+        bpy.ops.object.mode_set(mode="EDIT")
+        self.report({"INFO"}, "Route Curve created. Move or extrude its points, then build.")
+        return {"FINISHED"}
+
+
+class CTB_OT_route_remove(bpy.types.Operator):
+    bl_idname = "ctb_route.remove"
+    bl_label = "Remove Route System"
+    bl_description = "Remove the active route system and its generated output; keep the skeleton and kit source objects"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        state = getattr(context.scene, "ctb_route_builder", None)
+        return state is not None and bool(state.routes)
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        index = min(state.route_index, len(state.routes) - 1)
+        route = state.routes[index]
+        source = route.source_object
+        builder.clear_generated(route, remove_collection=True)
+        if source is not None and source.get("ctb_route_uid") == route.uid:
+            del source["ctb_route_uid"]
+        state.routes.remove(index)
+        state.route_index = min(index, max(0, len(state.routes) - 1))
+        state.issues.clear()
+        self.report({"INFO"}, "Route system removed; skeleton preserved.")
+        return {"FINISHED"}
+
+
+class CTB_OT_route_validate(bpy.types.Operator):
+    bl_idname = "ctb_route.validate"
+    bl_label = "Audit Route"
+    bl_description = "Check skeleton topology, missing modules, short spans and GTA-oriented performance risks"
+    bl_options = {"REGISTER"}
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        route = active_route(state)
+        if route is None:
+            self.report({"WARNING"}, "Add or register a route first.")
+            return {"CANCELLED"}
+        kit = active_kit(state, route)
+        graph, problems = builder.validate_route(route, kit)
+        route.point_count = len(graph.points)
+        route.segment_count = len(graph.edges)
+        route.component_count = len(graph.components) if graph.points else 0
+        route.total_length = graph.total_length
+        problems.extend(_performance_problems(route))
+        if not problems:
+            problems.append(
+                builder.RouteProblem(
+                    "INFO", "ROUTE_OK", "Route topology and kit assignment passed the audit.", route.name
+                )
+            )
+        _set_issues(state, problems)
+        route.status = (
+            f"Audit: {state.issue_count_error} errors, {state.issue_count_warning} warnings"
+        )
+        level = {"ERROR"} if state.issue_count_error else {"INFO"}
+        self.report(level, route.status)
+        return {"FINISHED"}
+
+
+class CTB_OT_route_build(bpy.types.Operator):
+    bl_idname = "ctb_route.build"
+    bl_label = "Build Route"
+    bl_description = "Rebuild linked modular pieces from the current skeleton"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        route = active_route(state)
+        if route is None:
+            self.report({"WARNING"}, "Add or register a route first.")
+            return {"CANCELLED"}
+        kit = active_kit(state, route)
+        graph, problems = builder.validate_route(route, kit)
+        _set_issues(state, problems)
+        if any(problem.severity == "ERROR" for problem in problems):
+            self.report({"ERROR"}, problems[0].message)
+            return {"CANCELLED"}
+        try:
+            result = builder.build_route(context, route, kit)
+        except (ValueError, RuntimeError) as error:
+            self.report({"ERROR"}, str(error))
+            route.status = f"Build failed: {error}"
+            return {"CANCELLED"}
+        problems.extend(_performance_problems(route))
+        _set_issues(state, problems)
+        self.report(
+            {"INFO"},
+            f"Built {result.piece_count:,} pieces / {result.triangle_count:,} triangles.",
+        )
+        return {"FINISHED"}
+
+
+class CTB_OT_route_clear(bpy.types.Operator):
+    bl_idname = "ctb_route.clear"
+    bl_label = "Clear Live Output"
+    bl_description = "Delete only the generated linked pieces and preserve the skeleton"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        route = active_route(context.scene.ctb_route_builder)
+        if route is None:
+            return {"CANCELLED"}
+        removed = builder.clear_generated(route)
+        self.report({"INFO"}, f"Removed {removed:,} generated pieces.")
+        return {"FINISHED"}
+
+
+class CTB_OT_route_bake(bpy.types.Operator):
+    bl_idname = "ctb_route.bake"
+    bl_label = "Bake Optimized Mesh"
+    bl_description = "Realize linked route pieces into exportable mesh objects while preserving the route system"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        route = active_route(context.scene.ctb_route_builder)
+        if route is None:
+            return {"CANCELLED"}
+        try:
+            baked = builder.bake_route(context, route)
+        except (ValueError, RuntimeError) as error:
+            self.report({"ERROR"}, str(error))
+            return {"CANCELLED"}
+        bpy.ops.object.select_all(action="DESELECT")
+        for obj in baked:
+            obj.select_set(True)
+        if baked:
+            context.view_layer.objects.active = baked[0]
+        self.report({"INFO"}, f"Baked route to {len(baked)} mesh object(s).")
+        return {"FINISHED"}
+
+
+class CTB_OT_route_select_source(bpy.types.Operator):
+    bl_idname = "ctb_route.select_source"
+    bl_label = "Select Skeleton"
+    bl_description = "Select and frame the active route skeleton"
+
+    def execute(self, context):
+        route = active_route(context.scene.ctb_route_builder)
+        source = route.source_object if route is not None else None
+        if source is None:
+            return {"CANCELLED"}
+        if context.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.ops.object.select_all(action="DESELECT")
+        source.hide_set(False)
+        source.select_set(True)
+        context.view_layer.objects.active = source
+        try:
+            bpy.ops.view3d.view_selected(use_all_regions=False)
+        except RuntimeError:
+            pass
+        return {"FINISHED"}
+
+
+class CTB_OT_route_select_output(bpy.types.Operator):
+    bl_idname = "ctb_route.select_output"
+    bl_label = "Select Output"
+    bl_description = "Select every generated piece for the active route"
+
+    def execute(self, context):
+        route = active_route(context.scene.ctb_route_builder)
+        collection = route.generated_collection if route is not None else None
+        if collection is None:
+            return {"CANCELLED"}
+        if context.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+        bpy.ops.object.select_all(action="DESELECT")
+        selected = []
+        for obj in collection.objects:
+            if obj.get("ctb_route_generated") == route.uid:
+                obj.select_set(True)
+                selected.append(obj)
+        if selected:
+            context.view_layer.objects.active = selected[0]
+        self.report({"INFO"}, f"Selected {len(selected):,} generated pieces.")
+        return {"FINISHED"}
+
+
+_CLASSES = (
+    CTB_OT_route_add_kit,
+    CTB_OT_route_remove_kit,
+    CTB_OT_route_calibrate_kit,
+    CTB_OT_route_assign_active_kit,
+    CTB_OT_route_register_selected,
+    CTB_OT_route_add_curve,
+    CTB_OT_route_remove,
+    CTB_OT_route_validate,
+    CTB_OT_route_build,
+    CTB_OT_route_clear,
+    CTB_OT_route_bake,
+    CTB_OT_route_select_source,
+    CTB_OT_route_select_output,
+)
+
+
+def register():
+    for cls in _CLASSES:
+        bpy.utils.register_class(cls)
+
+
+def unregister():
+    for cls in reversed(_CLASSES):
+        bpy.utils.unregister_class(cls)
