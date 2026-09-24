@@ -87,6 +87,7 @@ def axes_are_valid(kit) -> bool:
 
 
 def detect_module_role(name: str) -> str:
+    """Return a role only when the object name carries a strong semantic hint."""
     value = name.lower().replace("-", "_").replace(" ", "_")
     if any(token in value for token in ("cross", "4way", "4_way", "joint_x", "pipe_joint_x")):
         return "CROSS"
@@ -104,9 +105,6 @@ def detect_module_role(name: str) -> str:
             "y_joint",
         )
     ):
-        # Y fittings are still three-socket junctions. Connector orientation
-        # is solved from the sockets, so the same route role can represent
-        # both a classic T and a Y fitting.
         return "TEE"
     if any(token in value for token in ("cap", "end", "sucker", "terminal")):
         return "END_CAP"
@@ -116,9 +114,9 @@ def detect_module_role(name: str) -> str:
         return "ELBOW_45"
     if any(token in value for token in ("turn_small", "bend_small", "soft_turn", "soft_corner")):
         return "ELBOW_45"
-    if any(word in value for word in ("elbow", "bend", "turn", "corner")):
+    if any(word in value for word in ("elbow", "bend", "turn", "corner", "turn_big")):
         return "ELBOW_90"
-    if any(word in value for word in ("straight", "pipe", "duct", "vent", "tube", "tray", "conduit")):
+    if any(token in value for token in ("straight", "straight_pipe", "straight_duct", "segment_straight")):
         return "STRAIGHT"
     return "UNKNOWN"
 
@@ -251,35 +249,20 @@ def auto_straight_sockets(context, template, kit, replace_existing: bool = False
     ]
 
 
-def auto_boundary_sockets(context, template, role: str, replace_existing: bool = False) -> list:
-    """Detect open mesh ends and create connector sockets.
+def _boundary_opening_candidates(template, max_candidates: int = 8):
+    """Return likely open connection ends as (score, center, direction, perimeter, vertices).
 
-    The detector uses connected boundary loops instead of object origins. This works
-    well for imported modular ducts, pipes and trays whose open connection faces are
-    real mesh boundaries. If the mesh is closed or ambiguous, no destructive guess
-    is made and the user can place sockets manually from Advanced.
+    Boundary loops are grouped, ranked by perimeter and distance from the mesh
+    center, then de-duplicated by direction. This lets imported modular assets
+    be classified even when their Rockstar names are opaque.
     """
-    required = {
-        "STRAIGHT": 2,
-        "ELBOW_45": 2,
-        "ELBOW_90": 2,
-        "TEE": 3,
-        "CROSS": 4,
-        "END_CAP": 1,
-    }.get(role, 0)
-    if required <= 0 or template is None or template.type != "MESH":
-        return socket_objects(template)
-
-    existing = socket_objects(template)
-    if len(existing) == required and not replace_existing:
-        return existing
-    if existing and not replace_existing:
-        return existing
+    if template is None or template.type != "MESH" or template.data is None:
+        return []
 
     try:
         import bmesh
     except ImportError:
-        return existing
+        return []
 
     bm = bmesh.new()
     try:
@@ -288,7 +271,7 @@ def auto_boundary_sockets(context, template, role: str, replace_existing: bool =
         bm.verts.index_update()
         boundary_edges = [edge for edge in bm.edges if edge.is_boundary]
         if not boundary_edges:
-            return existing
+            return []
 
         adjacency: dict[int, set[int]] = {}
         edge_lookup: dict[tuple[int, int], object] = {}
@@ -325,36 +308,37 @@ def auto_boundary_sockets(context, template, role: str, replace_existing: bool =
             components.append((center, perimeter, len(vertices)))
 
         if not components:
-            return existing
+            return []
 
         all_points = [vertex.co.copy() for vertex in bm.verts]
-        mesh_center = (
-            sum(all_points, Vector((0.0, 0.0, 0.0))) / len(all_points)
-            if all_points
-            else Vector((0.0, 0.0, 0.0))
-        )
+        if not all_points:
+            return []
+        mesh_center = sum(all_points, Vector((0.0, 0.0, 0.0))) / len(all_points)
 
-        candidates = []
+        raw = []
         for center, perimeter, vertex_count in components:
             direction = center - mesh_center
             distance_from_center = direction.length
-            if distance_from_center <= 1.0e-6:
+            if distance_from_center <= 1.0e-6 or perimeter <= 1.0e-6:
                 continue
             direction.normalize()
-            # Large loops far from the body center are most likely connection ends.
-            score = max(perimeter, 1.0e-6) * max(distance_from_center, 1.0e-6)
-            candidates.append(
-                (score, center, direction, perimeter, vertex_count)
-            )
+            score = perimeter * distance_from_center
+            raw.append((score, center, direction, perimeter, vertex_count))
 
-        candidates.sort(key=lambda value: value[0], reverse=True)
+        raw.sort(key=lambda value: value[0], reverse=True)
+        if not raw:
+            return []
+
+        # Ignore tiny decorative holes relative to the dominant route opening.
+        minimum_score = raw[0][0] * 0.20
         chosen = []
-        for candidate in candidates:
-            _, center, direction, _, _ = candidate
-            # Avoid selecting inner/outer duplicate loops from the same open end.
+        for candidate in raw:
+            score, center, direction, _, _ = candidate
+            if score < minimum_score:
+                continue
             duplicate = False
             for _, other_center, other_direction, _, _ in chosen:
-                if direction.dot(other_direction) > 0.92:
+                if direction.dot(other_direction) > 0.94:
                     duplicate = True
                     break
                 if (center - other_center).length <= 1.0e-4:
@@ -363,22 +347,102 @@ def auto_boundary_sockets(context, template, role: str, replace_existing: bool =
             if duplicate:
                 continue
             chosen.append(candidate)
-            if len(chosen) >= required:
+            if len(chosen) >= max_candidates:
                 break
-
-        if len(chosen) < required:
-            return existing
-
-        if replace_existing:
-            for socket in existing:
-                bpy.data.objects.remove(socket, do_unlink=True)
-
-        sockets = []
-        for _, center, direction, _, _ in chosen[:required]:
-            sockets.append(_new_socket_empty(context, template, center, direction))
-        return sockets
+        return chosen
     finally:
         bm.free()
+
+
+def infer_module_role(template) -> tuple[str, float, str]:
+    """Infer module role from explicit naming first, then from mesh openings."""
+    if template is None or template.type != "MESH":
+        return "UNKNOWN", 0.0, "not a mesh"
+
+    named = detect_module_role(template.name)
+    if named != "UNKNOWN":
+        return named, 1.0, "name"
+
+    openings = _boundary_opening_candidates(template, max_candidates=6)
+    count = min(len(openings), 4)
+    if count == 1:
+        return "END_CAP", 0.78, "1 open connector"
+    if count == 2:
+        first = openings[0][2]
+        second = openings[1][2]
+        dot_value = max(-1.0, min(1.0, first.dot(second)))
+        if dot_value <= -0.90:
+            return "STRAIGHT", 0.92, "2 opposite connectors"
+        if dot_value <= -0.45:
+            return "ELBOW_45", 0.82, "2 gentle-turn connectors"
+        return "ELBOW_90", 0.86, "2 corner connectors"
+    if count == 3:
+        return "TEE", 0.90, "3 connectors"
+    if count >= 4:
+        return "CROSS", 0.90, "4 connectors"
+
+    # Closed straight modules still have a useful geometric signature.
+    corners = [Vector(corner) for corner in template.bound_box]
+    if corners:
+        extents = []
+        for axis in range(3):
+            extent = max(point[axis] for point in corners) - min(point[axis] for point in corners)
+            extent *= abs(float(template.scale[axis]))
+            extents.append(extent)
+        ordered = sorted(extents, reverse=True)
+        if len(ordered) >= 2 and ordered[1] > 1.0e-6 and ordered[0] / ordered[1] >= 2.25:
+            return "STRAIGHT", 0.52, "elongated bounds"
+
+    return "UNKNOWN", 0.0, "no reliable connector pattern"
+
+
+def infer_kit_axes(template) -> tuple[str, str]:
+    """Choose a practical Forward/Up pair from the primary Straight module."""
+    if template is None or template.type != "MESH":
+        return "POS_X", "POS_Z"
+    corners = [Vector(corner) for corner in template.bound_box]
+    extents = []
+    for axis in range(3):
+        extent = max(point[axis] for point in corners) - min(point[axis] for point in corners)
+        extent *= abs(float(template.scale[axis]))
+        extents.append(extent)
+    forward_index = max(range(3), key=lambda index: extents[index])
+    forward = ("POS_X", "POS_Y", "POS_Z")[forward_index]
+    up = "POS_Z" if forward_index != 2 else "POS_Y"
+    return forward, up
+
+
+def auto_boundary_sockets(context, template, role: str, replace_existing: bool = False) -> list:
+    """Create connector sockets from detected open mesh boundaries."""
+    required = {
+        "STRAIGHT": 2,
+        "ELBOW_45": 2,
+        "ELBOW_90": 2,
+        "TEE": 3,
+        "CROSS": 4,
+        "END_CAP": 1,
+    }.get(role, 0)
+    if required <= 0 or template is None or template.type != "MESH":
+        return socket_objects(template)
+
+    existing = socket_objects(template)
+    if len(existing) == required and not replace_existing:
+        return existing
+    if existing and not replace_existing:
+        return existing
+
+    candidates = _boundary_opening_candidates(template, max_candidates=max(6, required))
+    if len(candidates) < required:
+        return existing
+
+    if replace_existing:
+        for socket in existing:
+            bpy.data.objects.remove(socket, do_unlink=True)
+
+    sockets = []
+    for _, center, direction, _, _ in candidates[:required]:
+        sockets.append(_new_socket_empty(context, template, center, direction))
+    return sockets
 
 
 def _tuple(vector) -> tuple[float, float, float]:
@@ -703,7 +767,7 @@ def migrate_legacy_modules(kit):
         ("CLAMP", kit.clamp),
     )
     for role, template in legacy:
-        if template is None or template in existing:
+        if template is None or template.type != "MESH" or template in existing:
             continue
         item = kit.modules.add()
         item.name = template.name
@@ -731,6 +795,11 @@ def calibrate_kit(context, kit) -> tuple[bool, str]:
     errors = []
     straight_records = []
     for item in kit.modules:
+        if not item.enabled:
+            item.calibration_status = "Ignored"
+            item.socket_count = 0
+            item.calibrated_length = 0.0
+            continue
         template = item.object
         if template is None or template.type != "MESH":
             item.calibration_status = "Mesh object required"
