@@ -60,7 +60,7 @@ class CTB_PT_route_builder(bpy.types.Panel):
         # The default workflow intentionally hides connector internals:
         # assign a kit -> analyze once -> draw a route -> live rebuild -> bake.
         title = layout.box()
-        title.label(text="Draw the route. CTB assembles the modular kit.", icon="MOD_CURVE")
+        title.label(text="Select pieces -> Auto Setup -> Draw route -> Bake.", icon="MOD_CURVE")
 
         kit_box = layout.box()
         header = kit_box.row(align=True)
@@ -69,10 +69,14 @@ class CTB_PT_route_builder(bpy.types.Panel):
         header.operator("ctb_route.remove_kit", text="", icon="REMOVE")
 
         if not state.kits:
-            kit_box.label(text="Select your modular Mesh pieces, then click Analyze Kit.")
+            kit_box.label(text="Select ALL modular Mesh pieces in the viewport.")
             action = kit_box.row()
-            action.scale_y = 1.35
-            action.operator("ctb_route.analyze_kit", text="Analyze Selected Kit", icon="DRIVER_DISTANCE")
+            action.scale_y = 1.45
+            action.operator(
+                "ctb_route.analyze_kit",
+                text="Auto Setup Selected Pieces",
+                icon="DRIVER_DISTANCE",
+            )
         else:
             kit = state.kits[min(state.kit_index, len(state.kits) - 1)]
 
@@ -88,33 +92,46 @@ class CTB_PT_route_builder(bpy.types.Panel):
                 )
 
             kit_box.prop(kit, "name", text="Name")
-
-            modules = kit_box.column(align=True)
-            modules.label(text="Main Modules")
-            modules.prop(kit, "straight", text="Straight")
-            row = modules.row(align=True)
-            row.prop(kit, "elbow_90", text="Corner")
-            row.prop(kit, "elbow_45", text="Soft Corner")
-            row = modules.row(align=True)
-            row.prop(kit, "tee", text="3-Way")
-            row.prop(kit, "cross", text="4-Way")
-            row = modules.row(align=True)
-            row.prop(kit, "end_cap", text="End")
-            row.prop(kit, "clamp", text="Support / Detail")
-
-            selected = kit_box.row(align=True)
-            selected.operator(
-                "ctb_route.add_selected_modules",
-                text="Add Selected Variants",
-                icon="ADD",
+            kit_box.label(
+                text="Select all kit Mesh pieces. CTB detects their roles and connectors.",
+                icon="INFO",
             )
+
             analyze = kit_box.row()
-            analyze.scale_y = 1.35
+            analyze.scale_y = 1.45
             analyze.operator(
                 "ctb_route.analyze_kit",
-                text="Analyze Kit" if not kit.calibrated else "Re-Analyze Kit",
+                text="Auto Setup Selected Pieces",
                 icon="DRIVER_DISTANCE",
             )
+
+            counts = {}
+            ignored = 0
+            for item in kit.modules:
+                if item.enabled:
+                    counts[item.role] = counts.get(item.role, 0) + 1
+                else:
+                    ignored += 1
+
+            if counts:
+                detected = kit_box.box()
+                detected.label(text="Detected Modules", icon="CHECKMARK")
+                role_labels = (
+                    ("STRAIGHT", "Straight"),
+                    ("ELBOW_90", "Corner"),
+                    ("ELBOW_45", "Soft Corner"),
+                    ("TEE", "3-Way"),
+                    ("CROSS", "4-Way"),
+                    ("END_CAP", "End"),
+                    ("CLAMP", "Support / Detail"),
+                )
+                grid = detected.grid_flow(columns=2, align=True)
+                for role, label in role_labels:
+                    count = counts.get(role, 0)
+                    if count:
+                        grid.label(text=f"{label}: {count}")
+                if ignored:
+                    grid.label(text=f"Needs review: {ignored}")
 
             status = kit_box.row()
             status.alert = not kit.calibrated
@@ -228,6 +245,20 @@ class CTB_PT_route_builder(bpy.types.Panel):
 
             if state.kits:
                 kit = state.kits[min(state.kit_index, len(state.kits) - 1)]
+
+                manual = advanced.box()
+                manual.label(text="Manual Role Overrides", icon="HAND")
+                manual.prop(kit, "straight", text="Straight")
+                row = manual.row(align=True)
+                row.prop(kit, "elbow_90", text="Corner")
+                row.prop(kit, "elbow_45", text="Soft Corner")
+                row = manual.row(align=True)
+                row.prop(kit, "tee", text="3-Way")
+                row.prop(kit, "cross", text="4-Way")
+                row = manual.row(align=True)
+                row.prop(kit, "end_cap", text="End")
+                row.prop(kit, "clamp", text="Support / Detail")
+
                 modules_header = advanced.row(align=True)
                 modules_header.label(text="Module Variants", icon="MESH_CUBE")
                 modules_header.operator(
