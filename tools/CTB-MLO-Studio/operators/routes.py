@@ -95,6 +95,45 @@ def _ensure_default_kit(state):
     return kit
 
 
+_ROLE_TO_SLOT = {
+    "STRAIGHT": "straight",
+    "ELBOW_45": "elbow_45",
+    "ELBOW_90": "elbow_90",
+    "TEE": "tee",
+    "CROSS": "cross",
+    "END_CAP": "end_cap",
+    "CLAMP": "clamp",
+}
+
+
+def _sync_simple_kit_slots(kit):
+    """Expose the first module of each role in the simple Kit UI."""
+    for item in kit.modules:
+        if not item.enabled or item.object is None:
+            continue
+        slot = _ROLE_TO_SLOT.get(item.role)
+        if slot and getattr(kit, slot) is None:
+            setattr(kit, slot, item.object)
+
+
+def _add_selected_meshes_to_kit(context, kit) -> int:
+    existing = {item.object for item in kit.modules if item.object is not None}
+    added = 0
+    for obj in context.selected_objects:
+        if obj.type != "MESH" or obj in existing or obj.get("ctb_route_generated"):
+            continue
+        item = kit.modules.add()
+        item.name = obj.name
+        item.object = obj
+        item.role = builder.detect_module_role(obj.name)
+        existing.add(obj)
+        added += 1
+    if added:
+        kit.module_index = len(kit.modules) - 1
+        kit.calibrated = False
+    return added
+
+
 def _build_if_ready(context, state, route, kit):
     if kit is None or kit.straight is None or not kit.calibrated:
         route.status = "Assign modules and Calibrate Kit"
@@ -151,6 +190,64 @@ class CTB_OT_route_remove_kit(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class CTB_OT_route_analyze_kit(bpy.types.Operator):
+    bl_idname = "ctb_route.analyze_kit"
+    bl_label = "Analyze Kit"
+    bl_description = (
+        "Add selected mesh pieces, detect common module roles, create Straight sockets "
+        "automatically and calibrate the active kit"
+    )
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        kit = active_kit(state) or _ensure_default_kit(state)
+
+        added = _add_selected_meshes_to_kit(context, kit)
+        builder.migrate_legacy_modules(kit)
+
+        detected = 0
+        auto_socketed = 0
+        for item in kit.modules:
+            if item.object is None:
+                continue
+            if item.role == "UNKNOWN":
+                role = builder.detect_module_role(item.object.name)
+                if role != "UNKNOWN":
+                    item.role = role
+                    detected += 1
+            if item.role == "STRAIGHT" and len(builder.socket_objects(item.object)) < 2:
+                sockets = builder.auto_straight_sockets(
+                    context, item.object, kit, replace_existing=True
+                )
+                item.socket_count = len(sockets)
+                auto_socketed += 1
+
+        _sync_simple_kit_slots(kit)
+        success, message = builder.calibrate_kit(context, kit)
+
+        route = active_route(state)
+        if route is not None and route.kit_index == state.kit_index:
+            if success:
+                _build_if_ready(context, state, route, kit)
+            else:
+                route.status = message
+
+        prefix = []
+        if added:
+            prefix.append(f"{added} added")
+        if detected:
+            prefix.append(f"{detected} roles detected")
+        if auto_socketed:
+            prefix.append(f"{auto_socketed} Straight connector pair(s) created")
+        detail = ", ".join(prefix)
+        final_message = f"{detail}. {message}" if detail else message
+
+        self.report({"INFO"} if success else {"WARNING"}, final_message)
+        # Keep the detected assignments even when a fitting still needs manual sockets.
+        return {"FINISHED"}
+
+
 class CTB_OT_route_calibrate_kit(bpy.types.Operator):
     bl_idname = "ctb_route.calibrate_kit"
     bl_label = "Calibrate Kit"
@@ -180,20 +277,8 @@ class CTB_OT_route_add_selected_modules(bpy.types.Operator):
     def execute(self, context):
         state = context.scene.ctb_route_builder
         kit = active_kit(state) or _ensure_default_kit(state)
-        existing = {item.object for item in kit.modules if item.object is not None}
-        added = 0
-        for obj in context.selected_objects:
-            if obj.type != "MESH" or obj in existing or obj.get("ctb_route_generated"):
-                continue
-            item = kit.modules.add()
-            item.name = obj.name
-            item.object = obj
-            item.role = builder.detect_module_role(obj.name)
-            existing.add(obj)
-            added += 1
-        if added:
-            kit.module_index = len(kit.modules) - 1
-            kit.calibrated = False
+        added = _add_selected_meshes_to_kit(context, kit)
+        _sync_simple_kit_slots(kit)
         self.report({"INFO"}, f"Added {added} modular piece(s) to {kit.name}.")
         return {"FINISHED"}
 
@@ -620,6 +705,7 @@ class CTB_OT_route_select_output(bpy.types.Operator):
 _CLASSES = (
     CTB_OT_route_add_kit,
     CTB_OT_route_remove_kit,
+    CTB_OT_route_analyze_kit,
     CTB_OT_route_calibrate_kit,
     CTB_OT_route_add_selected_modules,
     CTB_OT_route_remove_module,
