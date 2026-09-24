@@ -3,6 +3,27 @@
 CTB MLO Studio is a Blender 5.2 extension focused on production workflow,
 QA and profiling for GTA V / FiveM MLO work.
 
+## Version 0.6.1 — Automatic Kit Detection
+
+Version 0.6.1 removes the need to manually fill Straight / Corner / T / Cross
+slots for normal use.
+
+1. Select all modular **Mesh** pieces in the viewport.
+2. Click **Auto Setup Selected Pieces**.
+3. CTB classifies modules from explicit names when available, then falls back to
+   real mesh boundary/opening geometry for opaque Rockstar asset names.
+4. CTB infers Straight / 45° / 90° / 3-Way / 4-Way / End roles, chooses a
+   practical Forward/Up axis pair, creates connector sockets, and calibrates the
+   kit automatically.
+5. Optional pieces that cannot be solved confidently are ignored instead of
+   blocking the entire kit. They remain visible under **Advanced** for manual
+   correction.
+6. Once the status becomes **Kit Ready**, create or select a route and edit the
+   path with Live Rebuild enabled.
+
+The compact UI now focuses on one automatic setup button plus a detected-module
+summary. Manual role overrides and connector tools remain under **Advanced**.
+
 ## Version 0.6.0 — Easy Route Workflow
 
 Version 0.6 keeps the connector-based solver from 0.5, but moves the technical
