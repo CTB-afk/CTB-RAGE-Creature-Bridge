@@ -904,6 +904,8 @@ class CTB_OT_route_build(bpy.types.Operator):
         if any(problem.severity == "ERROR" for problem in problems):
             self.report({"ERROR"}, problems[0].message)
             return {"CANCELLED"}
+        geometry_nodes.clear_preview(route.uid)
+        route.engine_mode = "LEGACY"
         try:
             result = builder.build_route(context, route, kit)
         except (ValueError, RuntimeError) as error:
