@@ -247,7 +247,7 @@ class CTB_PT_route_builder(bpy.types.Panel):
                 kit = state.kits[min(state.kit_index, len(state.kits) - 1)]
 
                 manual = advanced.box()
-                manual.label(text="Manual Role Overrides", icon="HAND")
+                manual.label(text="Manual Role Overrides", icon="PREFERENCES")
                 manual.prop(kit, "straight", text="Straight")
                 row = manual.row(align=True)
                 row.prop(kit, "elbow_90", text="Corner")
