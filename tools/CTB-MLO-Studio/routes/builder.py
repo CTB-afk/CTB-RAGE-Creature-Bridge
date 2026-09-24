@@ -88,19 +88,37 @@ def axes_are_valid(kit) -> bool:
 
 def detect_module_role(name: str) -> str:
     value = name.lower().replace("-", "_").replace(" ", "_")
-    if "cross" in value or "4way" in value or "4_way" in value:
+    if any(token in value for token in ("cross", "4way", "4_way", "joint_x", "pipe_joint_x")):
         return "CROSS"
-    if "tee" in value or "t_piece" in value or "t_joint" in value or "3way" in value:
+    if any(
+        token in value
+        for token in (
+            "tee",
+            "t_piece",
+            "t_joint",
+            "joint_t",
+            "3way",
+            "3_way",
+            "joint_y",
+            "y_piece",
+            "y_joint",
+        )
+    ):
+        # Y fittings are still three-socket junctions. Connector orientation
+        # is solved from the sockets, so the same route role can represent
+        # both a classic T and a Y fitting.
         return "TEE"
-    if "cap" in value or "end" in value or "sucker" in value:
+    if any(token in value for token in ("cap", "end", "sucker", "terminal")):
         return "END_CAP"
-    if "clamp" in value or "support" in value or "hanger" in value:
+    if any(token in value for token in ("clamp", "support", "hanger", "mount", "bracket")):
         return "CLAMP"
     if "45" in value and any(word in value for word in ("elbow", "bend", "turn", "corner")):
         return "ELBOW_45"
+    if any(token in value for token in ("turn_small", "bend_small", "soft_turn", "soft_corner")):
+        return "ELBOW_45"
     if any(word in value for word in ("elbow", "bend", "turn", "corner")):
         return "ELBOW_90"
-    if any(word in value for word in ("straight", "pipe", "duct", "vent", "tube")):
+    if any(word in value for word in ("straight", "pipe", "duct", "vent", "tube", "tray", "conduit")):
         return "STRAIGHT"
     return "UNKNOWN"
 
