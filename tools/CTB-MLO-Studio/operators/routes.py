@@ -5,6 +5,7 @@ import uuid
 import bpy
 
 from ..routes import builder
+from ..routes import geometry_nodes
 
 
 def active_kit(state, route=None):
@@ -164,6 +165,8 @@ def _build_if_ready(context, state, route, kit):
     if any(problem.severity == "ERROR" for problem in problems):
         route.status = "Route needs attention — run Audit"
         return False
+    route.engine_mode = "LEGACY"
+    geometry_nodes.clear_preview(route.uid)
     try:
         builder.build_route(context, route, kit)
     except (ValueError, RuntimeError) as error:
@@ -617,6 +620,7 @@ def _remove_previous_test_routes(state):
         if source is None or not source.get("ctb_route_test"):
             continue
         builder.clear_generated(route, remove_collection=True)
+        geometry_nodes.clear_preview(route.uid)
         if source.name in bpy.data.objects:
             bpy.data.objects.remove(source, do_unlink=True)
         state.routes.remove(index)
@@ -838,6 +842,7 @@ class CTB_OT_route_remove(bpy.types.Operator):
         route = state.routes[index]
         source = route.source_object
         builder.clear_generated(route, remove_collection=True)
+        geometry_nodes.clear_preview(route.uid)
         if source is not None and source.get("ctb_route_uid") == route.uid:
             del source["ctb_route_uid"]
         state.routes.remove(index)
@@ -914,6 +919,51 @@ class CTB_OT_route_build(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class CTB_OT_route_build_gn_preview(bpy.types.Operator):
+    bl_idname = "ctb_route.build_gn_preview"
+    bl_label = "Build GN Preview"
+    bl_description = (
+        "Build the v0.7 Geometry Nodes live preview using exact Straight instances; "
+        "path edits update procedurally without rebuilding Blender objects"
+    )
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        route = active_route(state)
+        if route is None:
+            self.report({"WARNING"}, "Add or register a route first.")
+            return {"CANCELLED"}
+        kit = active_kit(state, route)
+        if kit is None or not kit.calibrated:
+            self.report({"WARNING"}, "Run Auto Setup Selected Pieces first.")
+            return {"CANCELLED"}
+
+        builder.clear_generated(route)
+        try:
+            preview = geometry_nodes.build_straight_preview(context, route, kit)
+        except (ValueError, RuntimeError, KeyError) as error:
+            route.engine_mode = "LEGACY"
+            route.status = f"GN preview failed: {error}"
+            self.report({"ERROR"}, str(error))
+            return {"CANCELLED"}
+
+        if context.mode != "OBJECT":
+            try:
+                bpy.ops.object.mode_set(mode="OBJECT")
+            except RuntimeError:
+                pass
+        bpy.ops.object.select_all(action="DESELECT")
+        preview.hide_set(False)
+        preview.select_set(True)
+        context.view_layer.objects.active = preview
+        self.report(
+            {"INFO"},
+            f"GN v0.7 preview ready: {route.generated_piece_count:,} exact Straight instances.",
+        )
+        return {"FINISHED"}
+
+
 class CTB_OT_route_clear(bpy.types.Operator):
     bl_idname = "ctb_route.clear"
     bl_label = "Clear Live Output"
@@ -925,20 +975,39 @@ class CTB_OT_route_clear(bpy.types.Operator):
         if route is None:
             return {"CANCELLED"}
         removed = builder.clear_generated(route)
-        self.report({"INFO"}, f"Removed {removed:,} generated pieces.")
+        removed += geometry_nodes.clear_preview(route.uid)
+        route.engine_mode = "LEGACY"
+        route.status = "Output cleared"
+        self.report({"INFO"}, f"Removed {removed:,} generated route object(s).")
         return {"FINISHED"}
 
 
 class CTB_OT_route_bake(bpy.types.Operator):
     bl_idname = "ctb_route.bake"
     bl_label = "Bake Optimized Mesh"
-    bl_description = "Realize linked route pieces into exportable mesh objects while preserving the route system"
+    bl_description = "Bake the active Python or Geometry Nodes route into exportable mesh output"
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
         route = active_route(context.scene.ctb_route_builder)
         if route is None:
             return {"CANCELLED"}
+
+        if route.engine_mode == "GEOMETRY_NODES":
+            try:
+                baked_object = geometry_nodes.bake_preview(context, route)
+            except (ValueError, RuntimeError) as error:
+                self.report({"ERROR"}, str(error))
+                return {"CANCELLED"}
+            bpy.ops.object.select_all(action="DESELECT")
+            baked_object.select_set(True)
+            context.view_layer.objects.active = baked_object
+            if route.hide_source_after_bake and route.source_object is not None:
+                route.source_object.hide_set(True)
+            route.status = f"GN baked: {len(baked_object.data.vertices):,} vertices"
+            self.report({"INFO"}, f"Geometry Nodes route baked to {baked_object.name}.")
+            return {"FINISHED"}
+
         try:
             baked = builder.bake_route(context, route)
         except (ValueError, RuntimeError) as error:
@@ -979,16 +1048,30 @@ class CTB_OT_route_select_source(bpy.types.Operator):
 class CTB_OT_route_select_output(bpy.types.Operator):
     bl_idname = "ctb_route.select_output"
     bl_label = "Select Output"
-    bl_description = "Select every generated piece for the active route"
+    bl_description = "Select the active generated route preview or generated pieces"
 
     def execute(self, context):
         route = active_route(context.scene.ctb_route_builder)
-        collection = route.generated_collection if route is not None else None
-        if collection is None:
+        if route is None:
             return {"CANCELLED"}
+
         if context.mode != "OBJECT":
             bpy.ops.object.mode_set(mode="OBJECT")
         bpy.ops.object.select_all(action="DESELECT")
+
+        if route.engine_mode == "GEOMETRY_NODES":
+            preview = geometry_nodes.preview_object(route.uid)
+            if preview is None:
+                return {"CANCELLED"}
+            preview.hide_set(False)
+            preview.select_set(True)
+            context.view_layer.objects.active = preview
+            self.report({"INFO"}, "Selected Geometry Nodes route preview.")
+            return {"FINISHED"}
+
+        collection = route.generated_collection
+        if collection is None:
+            return {"CANCELLED"}
         selected = []
         for obj in collection.objects:
             if obj.get("ctb_route_generated") == route.uid:
@@ -1019,6 +1102,7 @@ _CLASSES = (
     CTB_OT_route_remove,
     CTB_OT_route_validate,
     CTB_OT_route_build,
+    CTB_OT_route_build_gn_preview,
     CTB_OT_route_clear,
     CTB_OT_route_bake,
     CTB_OT_route_select_source,
