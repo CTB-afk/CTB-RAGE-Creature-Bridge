@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "ctb_mlo_studio"
-version = "0.6.0"
+version = "0.6.1"
 name = "CTB MLO Studio"
 tagline = "MLO profiling and modular route tools for GTA V creators"
 maintainer = "CTB-afk"
