@@ -609,6 +609,189 @@ class CTB_OT_route_register_selected(bpy.types.Operator):
         return {"FINISHED"}
 
 
+def _remove_previous_test_routes(state):
+    """Remove CTB-generated test routes without touching user-authored routes."""
+    for index in reversed(range(len(state.routes))):
+        route = state.routes[index]
+        source = route.source_object
+        if source is None or not source.get("ctb_route_test"):
+            continue
+        builder.clear_generated(route, remove_collection=True)
+        if source.name in bpy.data.objects:
+            bpy.data.objects.remove(source, do_unlink=True)
+        state.routes.remove(index)
+    state.route_index = min(state.route_index, max(0, len(state.routes) - 1))
+
+
+def _append_polyline(vertices, edges, points):
+    start = len(vertices)
+    vertices.extend(points)
+    edges.extend(
+        (start + index, start + index + 1)
+        for index in range(len(points) - 1)
+    )
+
+
+def _test_route_geometry(kit):
+    """Create an adaptive diagnostic graph using only fitting types the kit owns."""
+    length = max(float(kit.module_length) * 4.0, 2.0)
+    diag = length * 0.7071067811865476
+    vertices = []
+    edges = []
+    tests = ["Straight"]
+
+    has_45 = bool(builder.kit_module_records(kit, "ELBOW_45"))
+    has_90 = bool(builder.kit_module_records(kit, "ELBOW_90"))
+    has_tee = bool(builder.kit_module_records(kit, "TEE"))
+    has_cross = bool(builder.kit_module_records(kit, "CROSS"))
+
+    if has_45 and has_90:
+        _append_polyline(
+            vertices,
+            edges,
+            [
+                (0.0, 0.0, 0.0),
+                (length, 0.0, 0.0),
+                (length, length, 0.0),
+                (length + diag, length + diag, 0.0),
+                (length + diag * 2.0, length, 0.0),
+                (length + diag * 2.0 + length, length, 0.0),
+            ],
+        )
+        tests.extend(["90 Corner", "45 Corner"])
+    elif has_90:
+        _append_polyline(
+            vertices,
+            edges,
+            [
+                (0.0, 0.0, 0.0),
+                (length, 0.0, 0.0),
+                (length, length, 0.0),
+                (length * 2.0, length, 0.0),
+            ],
+        )
+        tests.append("90 Corner")
+    elif has_45:
+        _append_polyline(
+            vertices,
+            edges,
+            [
+                (0.0, 0.0, 0.0),
+                (length, 0.0, 0.0),
+                (length + diag, diag, 0.0),
+                (length + diag + length, diag, 0.0),
+            ],
+        )
+        tests.append("45 Corner")
+    else:
+        _append_polyline(
+            vertices,
+            edges,
+            [(0.0, 0.0, 0.0), (length * 3.0, 0.0, 0.0)],
+        )
+
+    if has_tee:
+        y = -length * 2.5
+        start = len(vertices)
+        vertices.extend(
+            [
+                (-length, y, 0.0),
+                (0.0, y, 0.0),
+                (length, y, 0.0),
+                (0.0, y + length, 0.0),
+            ]
+        )
+        edges.extend(((start, start + 1), (start + 1, start + 2), (start + 1, start + 3)))
+        tests.append("3-Way")
+
+    if has_cross:
+        y = -length * 5.5
+        start = len(vertices)
+        vertices.extend(
+            [
+                (0.0, y, 0.0),
+                (-length, y, 0.0),
+                (length, y, 0.0),
+                (0.0, y + length, 0.0),
+                (0.0, y - length, 0.0),
+            ]
+        )
+        edges.extend(
+            (
+                (start, start + 1),
+                (start, start + 2),
+                (start, start + 3),
+                (start, start + 4),
+            )
+        )
+        tests.append("4-Way")
+
+    if kit.end_cap is not None:
+        tests.append("End Caps")
+    if kit.clamp is not None:
+        tests.append("Supports")
+    return vertices, edges, tests
+
+
+class CTB_OT_route_create_test(bpy.types.Operator):
+    bl_idname = "ctb_route.create_test"
+    bl_label = "Generate Auto Test Route"
+    bl_description = (
+        "Create and build a diagnostic route automatically from the detected kit "
+        "so Straight, corners and available junctions can be checked immediately"
+    )
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        state = getattr(context.scene, "ctb_route_builder", None)
+        kit = active_kit(state) if state is not None else None
+        return kit is not None and kit.calibrated and kit.straight is not None
+
+    def execute(self, context):
+        state = context.scene.ctb_route_builder
+        kit = active_kit(state)
+        if kit is None or not kit.calibrated:
+            self.report({"WARNING"}, "Run Auto Setup Selected Pieces first.")
+            return {"CANCELLED"}
+
+        if context.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")
+
+        _remove_previous_test_routes(state)
+        vertices, edges, tests = _test_route_geometry(kit)
+
+        mesh = bpy.data.meshes.new("CTB_AutoTestRoute_Mesh")
+        mesh.from_pydata(vertices, edges, [])
+        mesh.update()
+
+        source = bpy.data.objects.new("CTB_AutoTestRoute", mesh)
+        source.location = context.scene.cursor.location
+        source["ctb_route_test"] = True
+        source.display_type = "WIRE"
+        source.show_in_front = True
+        context.collection.objects.link(source)
+
+        bpy.ops.object.select_all(action="DESELECT")
+        source.select_set(True)
+        context.view_layer.objects.active = source
+
+        route = _register_source(state, source)
+        route.name = "CTB Auto Test"
+        route.auto_update = False
+        built = _build_if_ready(context, state, route, kit)
+        if not built:
+            self.report({"WARNING"}, f"Test route created, but build paused: {route.status}")
+            return {"FINISHED"}
+
+        route.status = "Auto Test: " + " / ".join(tests)
+        self.report(
+            {"INFO"},
+            f"Auto test built: {route.generated_piece_count} pieces — " + ", ".join(tests),
+        )
+        return {"FINISHED"}
+
+
 class CTB_OT_route_add_curve(bpy.types.Operator):
     bl_idname = "ctb_route.add_curve"
     bl_label = "New Route Curve"
@@ -831,6 +1014,7 @@ _CLASSES = (
     CTB_OT_route_remove_selected_sockets,
     CTB_OT_route_assign_active_kit,
     CTB_OT_route_register_selected,
+    CTB_OT_route_create_test,
     CTB_OT_route_add_curve,
     CTB_OT_route_remove,
     CTB_OT_route_validate,
