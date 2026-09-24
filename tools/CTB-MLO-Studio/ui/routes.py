@@ -150,6 +150,15 @@ class CTB_PT_route_builder(bpy.types.Panel):
         create.operator("ctb_route.add_curve", text="New Route", icon="ADD")
         create.operator("ctb_route.register_selected", text="Use Selected", icon="MOD_CURVE")
 
+        test = route_box.row()
+        test.scale_y = 1.25
+        test.enabled = bool(state.kits and state.kits[min(state.kit_index, len(state.kits) - 1)].calibrated)
+        test.operator(
+            "ctb_route.create_test",
+            text="Generate Auto Test Route",
+            icon="PLAY",
+        )
+
         if state.routes:
             route_box.template_list(
                 "CTB_UL_route_systems",
