@@ -1,5 +1,18 @@
 # Changelog
 
+## CTB MLO Studio v0.6.0 — Easy Route Workflow
+
+- Reworked **CTB Route Builder** around a four-step Kit → Route → Style → Output flow.
+- Added one-click **Analyze Kit** for selected modules and direct Simple UI assignments.
+- Expanded automatic role detection for `turn_small`, `joint_t`, `joint_x`,
+  `joint_y`, `sucker`, `mount`, tray and conduit naming.
+- Added non-destructive socket detection from real open mesh boundary loops.
+- Straight IN/OUT sockets continue to be generated automatically.
+- Moved manual socket editing, solver settings and detailed module controls under
+  a collapsed **Advanced** section.
+- Preserved connector-based exact modular placement, live path rebuild, route QA
+  and bake-to-mesh output.
+
 All versions are research/alpha checkpoints. **Verified** means a real local build/test result was observed. Source packages can exist before verification.
 
 For exact pass/fail history see `docs/EXECUTION_LOG.md`.
