@@ -107,26 +107,34 @@ _ROLE_TO_SLOT = {
 
 
 def _sync_simple_kit_slots(kit):
-    """Expose the first module of each role in the simple Kit UI."""
-    for item in kit.modules:
-        if not item.enabled or item.object is None:
-            continue
-        slot = _ROLE_TO_SLOT.get(item.role)
-        if slot and getattr(kit, slot) is None:
-            setattr(kit, slot, item.object)
+    """Expose the first enabled module of each role in the compact UI."""
+    for slot in _ROLE_TO_SLOT.values():
+        current = getattr(kit, slot)
+        if current is not None and current.type != "MESH":
+            setattr(kit, slot, None)
 
-
-def _apply_simple_kit_slots(kit):
-    """Treat explicit Simple UI assignments as authoritative role hints."""
     for role, slot in _ROLE_TO_SLOT.items():
-        template = getattr(kit, slot)
-        if template is None:
+        if getattr(kit, slot) is not None:
             continue
         for item in kit.modules:
-            if item.object == template:
-                item.role = role
-                item.name = template.name
+            if item.enabled and item.object is not None and item.role == role:
+                setattr(kit, slot, item.object)
                 break
+
+
+def _rebuild_simple_kit_slots(kit):
+    """Rebuild compact role slots from the auto-classified module registry."""
+    for slot in _ROLE_TO_SLOT.values():
+        setattr(kit, slot, None)
+    _sync_simple_kit_slots(kit)
+
+
+def _object_long_extent(obj) -> float:
+    if obj is None or obj.type != "MESH":
+        return 0.0
+    return max((abs(float(value)) for value in obj.dimensions), default=0.0)
+
+
 
 
 def _add_selected_meshes_to_kit(context, kit) -> int:
@@ -138,7 +146,7 @@ def _add_selected_meshes_to_kit(context, kit) -> int:
         item = kit.modules.add()
         item.name = obj.name
         item.object = obj
-        item.role = builder.detect_module_role(obj.name)
+        item.role = builder.infer_module_role(obj)[0]
         existing.add(obj)
         added += 1
     if added:
@@ -205,10 +213,10 @@ class CTB_OT_route_remove_kit(bpy.types.Operator):
 
 class CTB_OT_route_analyze_kit(bpy.types.Operator):
     bl_idname = "ctb_route.analyze_kit"
-    bl_label = "Analyze Kit"
+    bl_label = "Auto Setup Selected Kit"
     bl_description = (
-        "Add selected mesh pieces, detect common module roles, create Straight sockets "
-        "automatically and calibrate the active kit"
+        "Select the modular Mesh pieces and let CTB detect Straight, corners, junctions, "
+        "ends, axes and connector sockets automatically"
     )
     bl_options = {"REGISTER", "UNDO"}
 
@@ -218,36 +226,116 @@ class CTB_OT_route_analyze_kit(bpy.types.Operator):
 
         added = _add_selected_meshes_to_kit(context, kit)
         builder.migrate_legacy_modules(kit)
-        _apply_simple_kit_slots(kit)
 
         detected = 0
-        auto_socketed = 0
+        ignored = 0
+        socketed = 0
+        reasons = {}
+        straight_items = []
+
+        # First pass: classify every Mesh from its real geometry. Explicit semantic
+        # names remain high-confidence hints, but opaque Rockstar names fall back
+        # to boundary/opening analysis.
         for item in kit.modules:
-            if item.object is None:
+            template = item.object
+            if template is None or template.type != "MESH":
+                item.enabled = False
+                item.calibration_status = "Ignored - Mesh object required"
+                ignored += 1
                 continue
-            if item.role == "UNKNOWN":
-                role = builder.detect_module_role(item.object.name)
-                if role != "UNKNOWN":
-                    item.role = role
-                    detected += 1
 
-            existing_sockets = builder.socket_objects(item.object)
-            if item.role == "STRAIGHT" and len(existing_sockets) < 2:
-                sockets = builder.auto_straight_sockets(
-                    context, item.object, kit, replace_existing=True
-                )
-                item.socket_count = len(sockets)
-                auto_socketed += 1
-            elif item.role in {"ELBOW_45", "ELBOW_90", "TEE", "CROSS", "END_CAP"} and not existing_sockets:
+            previous_role = item.role
+            role, confidence, reason = builder.infer_module_role(template)
+            if role != "UNKNOWN":
+                item.role = role
+                item.enabled = True
+                detected += 1
+                reasons[role] = reasons.get(role, 0) + 1
+            elif previous_role != "UNKNOWN":
+                # Preserve an explicit Advanced/manual role only when automatic
+                # geometry analysis cannot make a reliable decision.
+                item.enabled = True
+                role = previous_role
+                reason = "manual fallback"
+            else:
+                item.enabled = False
+                item.calibration_status = "Ignored - role not detected"
+                ignored += 1
+                continue
+
+            item.calibration_status = f"Auto: {reason}" if confidence > 0.0 else reason
+            if role == "STRAIGHT":
+                straight_items.append(item)
+
+        if not straight_items:
+            _rebuild_simple_kit_slots(kit)
+            kit.calibrated = False
+            self.report(
+                {"WARNING"},
+                "No Straight module was detected. Select the modular Mesh pieces and run Auto Setup again.",
+            )
+            return {"FINISHED"}
+
+        # The longest detected straight is the calibration reference. Axis setup
+        # is automatic so the user does not need Forward/Up controls.
+        primary_straight = max(
+            straight_items,
+            key=lambda item: _object_long_extent(item.object),
+        )
+        kit.forward_axis, kit.up_axis = builder.infer_kit_axes(primary_straight.object)
+
+        expected = {
+            "STRAIGHT": 2,
+            "ELBOW_45": 2,
+            "ELBOW_90": 2,
+            "TEE": 3,
+            "CROSS": 4,
+            "END_CAP": 1,
+        }
+
+        # Second pass: create real connector sockets from open mesh ends.
+        # Straight modules fall back to bounds if the source mesh is closed.
+        for item in kit.modules:
+            if not item.enabled or item.object is None:
+                continue
+            required = expected.get(item.role, 0)
+            if required <= 0:
+                item.socket_count = len(builder.socket_objects(item.object))
+                continue
+
+            existing = builder.socket_objects(item.object)
+            sockets = existing
+            if len(existing) != required:
                 sockets = builder.auto_boundary_sockets(
-                    context, item.object, item.role, replace_existing=False
+                    context,
+                    item.object,
+                    item.role,
+                    replace_existing=True,
                 )
-                item.socket_count = len(sockets)
-                if sockets:
-                    auto_socketed += 1
 
-        _sync_simple_kit_slots(kit)
+            if item.role == "STRAIGHT" and len(sockets) != 2:
+                sockets = builder.auto_straight_sockets(
+                    context,
+                    item.object,
+                    kit,
+                    replace_existing=True,
+                )
+
+            item.socket_count = len(sockets)
+            if len(sockets) == required:
+                socketed += 1
+            elif item.role != "STRAIGHT":
+                # Optional fitting could not be solved confidently. Do not block
+                # the whole kit: keep it visible in Advanced for manual repair.
+                item.enabled = False
+                item.calibration_status = (
+                    f"Ignored - expected {required} connectors, found {len(sockets)}"
+                )
+                ignored += 1
+
+        _rebuild_simple_kit_slots(kit)
         success, message = builder.calibrate_kit(context, kit)
+        _rebuild_simple_kit_slots(kit)
 
         route = active_route(state)
         if route is not None and route.kit_index == state.kit_index:
@@ -256,18 +344,22 @@ class CTB_OT_route_analyze_kit(bpy.types.Operator):
             else:
                 route.status = message
 
-        prefix = []
+        role_summary = ", ".join(
+            f"{role.replace('_', ' ').title()} {count}"
+            for role, count in sorted(reasons.items())
+        )
+        parts = []
         if added:
-            prefix.append(f"{added} added")
-        if detected:
-            prefix.append(f"{detected} roles detected")
-        if auto_socketed:
-            prefix.append(f"{auto_socketed} Straight connector pair(s) created")
-        detail = ", ".join(prefix)
-        final_message = f"{detail}. {message}" if detail else message
+            parts.append(f"{added} selected Mesh pieces added")
+        if role_summary:
+            parts.append(role_summary)
+        parts.append(f"{socketed} modules connected")
+        if ignored:
+            parts.append(f"{ignored} ignored/needs review")
+        parts.append(message)
+        final_message = " | ".join(parts)
 
         self.report({"INFO"} if success else {"WARNING"}, final_message)
-        # Keep the detected assignments even when a fitting still needs manual sockets.
         return {"FINISHED"}
 
 
