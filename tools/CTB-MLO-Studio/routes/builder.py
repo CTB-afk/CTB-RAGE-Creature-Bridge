@@ -88,36 +88,35 @@ def axes_are_valid(kit) -> bool:
 
 def detect_module_role(name: str) -> str:
     """Return a role only when the object name carries a strong semantic hint."""
-    value = name.lower().replace("-", "_").replace(" ", "_")
-    if any(token in value for token in ("cross", "4way", "4_way", "joint_x", "pipe_joint_x")):
+    value = name.lower().replace("-", "_").replace(" ", "_").replace(".", "_")
+    tokens = {token for token in value.split("_") if token}
+
+    if "cross" in tokens or "4way" in tokens or "joint_x" in value or "pipe_joint_x" in value:
         return "CROSS"
-    if any(
-        token in value
-        for token in (
-            "tee",
-            "t_piece",
-            "t_joint",
-            "joint_t",
-            "3way",
-            "3_way",
-            "joint_y",
-            "y_piece",
-            "y_joint",
-        )
+    if (
+        "tee" in tokens
+        or "3way" in tokens
+        or "t_piece" in value
+        or "t_joint" in value
+        or "joint_t" in value
+        or "joint_y" in value
+        or "y_piece" in value
+        or "y_joint" in value
     ):
         return "TEE"
-    if any(token in value for token in ("cap", "end", "sucker", "terminal")):
-        return "END_CAP"
-    if any(token in value for token in ("clamp", "support", "hanger", "mount", "bracket")):
+    if {"clamp", "support", "hanger", "mount", "bracket"} & tokens:
         return "CLAMP"
-    if "45" in value and any(word in value for word in ("elbow", "bend", "turn", "corner")):
-        return "ELBOW_45"
-    if any(token in value for token in ("turn_small", "bend_small", "soft_turn", "soft_corner")):
-        return "ELBOW_45"
-    if any(word in value for word in ("elbow", "bend", "turn", "corner", "turn_big")):
+
+    is_turn = bool({"elbow", "bend", "turn", "corner"} & tokens)
+    if is_turn:
+        if "45" in tokens or "small" in tokens or "soft" in tokens:
+            return "ELBOW_45"
         return "ELBOW_90"
-    if any(token in value for token in ("straight", "straight_pipe", "straight_duct", "segment_straight")):
+
+    if "straight" in tokens or "segment_straight" in value:
         return "STRAIGHT"
+    if {"cap", "endcap", "sucker", "terminal"} & tokens or "end_cap" in value:
+        return "END_CAP"
     return "UNKNOWN"
 
 
