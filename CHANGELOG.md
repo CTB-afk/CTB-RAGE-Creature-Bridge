@@ -1,5 +1,14 @@
 # Changelog
 
+## CTB MLO Studio v0.6.2 — Automatic Test Route
+
+- Added **Generate Auto Test Route** after Kit Ready.
+- Generates and builds a diagnostic Mesh skeleton automatically at the 3D Cursor.
+- Test geometry adapts to detected 45°, 90°, 3-Way and 4-Way modules.
+- Reuses detected End Caps and Supports when available.
+- Re-running replaces only the previous CTB-generated test route.
+- Keeps user-created routes untouched.
+
 ## CTB MLO Studio v0.6.1 — Automatic Route Kit Detection
 
 - Replaced manual default role assignment with **Auto Setup Selected Pieces**.
