@@ -57,201 +57,302 @@ class CTB_PT_route_builder(bpy.types.Panel):
         layout = self.layout
         state = context.scene.ctb_route_builder
 
-        intro = layout.box()
-        intro.label(text="Modular Pipes, Vents, Conduits & Cable Trays", icon="MOD_CURVE")
-        intro.label(text="Assign modules once, then extend the skeleton to repeat them live.")
+        # The default workflow intentionally hides connector internals:
+        # assign a kit -> analyze once -> draw a route -> live rebuild -> bake.
+        title = layout.box()
+        title.label(text="Draw the route. CTB assembles the modular kit.", icon="MOD_CURVE")
 
         kit_box = layout.box()
         header = kit_box.row(align=True)
-        header.label(text="1. Route Kit", icon="PACKAGE")
+        header.label(text="1. Kit", icon="PACKAGE")
         header.operator("ctb_route.add_kit", text="", icon="ADD")
         header.operator("ctb_route.remove_kit", text="", icon="REMOVE")
-        kit_box.template_list(
-            "CTB_UL_route_kits",
-            "",
-            state,
-            "kits",
-            state,
-            "kit_index",
-            rows=2,
-        )
 
-        if state.kits and state.kit_index < len(state.kits):
-            kit = state.kits[state.kit_index]
-            kit_box.prop(kit, "name")
-            modules_header = kit_box.row(align=True)
-            modules_header.label(text="Modular Pieces", icon="MESH_CUBE")
-            modules_header.operator(
-                "ctb_route.add_selected_modules", text="Add Selected Pieces", icon="ADD"
-            )
-            modules_header.operator("ctb_route.remove_module", text="", icon="REMOVE")
-            kit_box.template_list(
-                "CTB_UL_route_modules",
-                "",
-                kit,
-                "modules",
-                kit,
-                "module_index",
-                rows=6,
-            )
-            if kit.modules and kit.module_index < len(kit.modules):
-                module = kit.modules[kit.module_index]
-                module_box = kit_box.box()
-                module_box.prop(module, "object")
-                module_box.prop(module, "name")
-                module_box.prop(module, "role")
-                module_box.prop(module, "enabled")
-                select_row = module_box.row(align=True)
-                select_row.operator(
-                    "ctb_route.select_module", text="Select Piece", icon="RESTRICT_SELECT_OFF"
-                )
-                select_row.operator(
-                    "ctb_route.select_module_sockets", text="Select Sockets", icon="EMPTY_ARROWS"
-                )
-                module_box.label(
-                    text=f"Sockets: {module.socket_count} — {module.calibration_status}",
-                    icon="SNAP_ON",
-                )
-                sockets = module_box.row(align=True)
-                if module.role == "STRAIGHT":
-                    sockets.operator(
-                        "ctb_route.auto_straight_sockets",
-                        text="Auto IN / OUT",
-                        icon="DRIVER_DISTANCE",
-                    )
-                sockets.operator("ctb_route.add_socket", text="Add Socket", icon="EMPTY_ARROWS")
-                sockets.operator(
-                    "ctb_route.remove_selected_sockets", text="Remove Socket", icon="TRASH"
-                )
-                module_box.label(text="Socket local +X must point outward from the piece.")
-
-            axes = kit_box.row(align=True)
-            axes.prop(kit, "forward_axis")
-            axes.prop(kit, "up_axis")
-            if kit.forward_axis[-1] == kit.up_axis[-1]:
-                warning = kit_box.row()
-                warning.alert = True
-                warning.label(text="Forward and Up must use different axes.", icon="ERROR")
-
-            calibrate = kit_box.row()
-            calibrate.scale_y = 1.2
-            calibrate.operator("ctb_route.calibrate_kit", icon="DRIVER_DISTANCE")
-            dimensions = kit_box.grid_flow(columns=2, align=True)
-            dimensions.prop(kit, "module_length")
-            dimensions.prop(kit, "nominal_radius")
+        if not state.kits:
+            kit_box.label(text="Select your modular Mesh pieces, then click Analyze Kit.")
+            action = kit_box.row()
+            action.scale_y = 1.35
+            action.operator("ctb_route.analyze_kit", text="Analyze Selected Kit", icon="DRIVER_DISTANCE")
         else:
-            kit_box.label(text="Add a kit, select all modular pieces, then Add Selected Pieces.")
+            kit = state.kits[min(state.kit_index, len(state.kits) - 1)]
+
+            if len(state.kits) > 1:
+                kit_box.template_list(
+                    "CTB_UL_route_kits",
+                    "",
+                    state,
+                    "kits",
+                    state,
+                    "kit_index",
+                    rows=2,
+                )
+
+            kit_box.prop(kit, "name", text="Name")
+
+            modules = kit_box.column(align=True)
+            modules.label(text="Main Modules")
+            modules.prop(kit, "straight", text="Straight")
+            row = modules.row(align=True)
+            row.prop(kit, "elbow_90", text="Corner")
+            row.prop(kit, "elbow_45", text="Soft Corner")
+            row = modules.row(align=True)
+            row.prop(kit, "tee", text="3-Way")
+            row.prop(kit, "cross", text="4-Way")
+            row = modules.row(align=True)
+            row.prop(kit, "end_cap", text="End")
+            row.prop(kit, "clamp", text="Support / Detail")
+
+            selected = kit_box.row(align=True)
+            selected.operator(
+                "ctb_route.add_selected_modules",
+                text="Add Selected Variants",
+                icon="ADD",
+            )
+            analyze = kit_box.row()
+            analyze.scale_y = 1.35
+            analyze.operator(
+                "ctb_route.analyze_kit",
+                text="Analyze Kit" if not kit.calibrated else "Re-Analyze Kit",
+                icon="DRIVER_DISTANCE",
+            )
+
+            status = kit_box.row()
+            status.alert = not kit.calibrated
+            status.label(
+                text="Kit Ready" if kit.calibrated else "Setup Required",
+                icon="CHECKMARK" if kit.calibrated else "INFO",
+            )
+            if kit.calibrated:
+                status.label(text=f"Base length {kit.module_length:.3f} m")
 
         route_box = layout.box()
-        header = route_box.row(align=True)
-        header.label(text="2. Route Systems", icon="CURVE_DATA")
-        header.operator("ctb_route.remove", text="", icon="REMOVE")
+        route_box.label(text="2. Route", icon="CURVE_DATA")
+
         create = route_box.row(align=True)
         create.scale_y = 1.25
-        create.operator("ctb_route.add_curve", text="New Route Curve", icon="ADD")
-        create.operator(
-            "ctb_route.register_selected", text="Add Route System", icon="MOD_CURVE"
-        )
-        route_box.template_list(
-            "CTB_UL_route_systems",
-            "",
-            state,
-            "routes",
-            state,
-            "route_index",
-            rows=3,
-        )
+        create.operator("ctb_route.add_curve", text="New Route", icon="ADD")
+        create.operator("ctb_route.register_selected", text="Use Selected", icon="MOD_CURVE")
 
-        if not state.routes or state.route_index >= len(state.routes):
-            route_box.label(text="Select a Curve / Mesh skeleton, then Add Route System.")
-            route_box.label(text="Or create a new Curve and extrude points in Edit Mode.")
-            return
+        if state.routes:
+            route_box.template_list(
+                "CTB_UL_route_systems",
+                "",
+                state,
+                "routes",
+                state,
+                "route_index",
+                rows=2,
+            )
+            route = state.routes[min(state.route_index, len(state.routes) - 1)]
+            route_box.prop(route, "source_object", text="Path")
 
-        route = state.routes[state.route_index]
-        route_box.prop(route, "name")
-        route_box.prop(route, "source_object")
-        assigned = None
-        if state.kits:
-            assigned = state.kits[min(route.kit_index, len(state.kits) - 1)]
-        assigned_row = route_box.row(align=True)
-        assigned_row.label(text=f"Assigned Kit: {assigned.name if assigned else 'None'}")
-        assigned_row.operator("ctb_route.assign_active_kit", text="Use Active Kit", icon="LINKED")
+            if state.kits:
+                assigned = state.kits[min(route.kit_index, len(state.kits) - 1)]
+                row = route_box.row(align=True)
+                row.label(text=f"Kit: {assigned.name}", icon="PACKAGE")
+                row.operator(
+                    "ctb_route.assign_active_kit",
+                    text="Use Active Kit",
+                    icon="LINKED",
+                )
 
-        primary = route_box.row(align=True)
-        primary.scale_y = 1.3
-        primary.prop(route, "auto_update", text="Live Route", toggle=True, icon="REC")
-        primary.operator("ctb_route.build", text="Rebuild Now", icon="FILE_REFRESH")
-        primary.operator("ctb_route.validate", text="Audit", icon="CHECKMARK")
-        live = route_box.row(align=True)
-        live.operator("ctb_route.select_source", text="Skeleton", icon="RESTRICT_SELECT_OFF")
-        live.operator("ctb_route.select_output", text="Output", icon="OUTLINER_COLLECTION")
-        route_box.label(text=route.status, icon="INFO")
-        if route.auto_update:
-            route_box.label(text="Edit skeleton length or branches: modules update automatically.", icon="PLAY")
+            live = route_box.row(align=True)
+            live.scale_y = 1.3
+            live.prop(
+                route,
+                "auto_update",
+                text="Live Rebuild",
+                toggle=True,
+                icon="FILE_REFRESH",
+            )
+            live.operator(
+                "ctb_route.build",
+                text="Build / Rebuild",
+                icon="MOD_CURVE",
+            )
 
-        generation = route_box.box()
-        generation.label(text="Generation Settings", icon="PREFERENCES")
-        row = generation.row(align=True)
-        if assigned is not None and assigned.modules:
-            row.label(text="Connector Assembly: Exact Modules", icon="SNAP_ON")
+            controls = route_box.row(align=True)
+            controls.operator(
+                "ctb_route.select_source",
+                text="Edit Path",
+                icon="RESTRICT_SELECT_OFF",
+            )
+            controls.operator(
+                "ctb_route.select_output",
+                text="Select Output",
+                icon="OUTLINER_COLLECTION",
+            )
+            controls.operator("ctb_route.validate", text="Audit", icon="CHECKMARK")
+
+            status = route_box.row()
+            status.label(text=route.status, icon="INFO")
+            if route.auto_update:
+                route_box.label(
+                    text="Move or extrude path points; the route rebuilds automatically.",
+                    icon="PLAY",
+                )
+
+            style = layout.box()
+            style.label(text="3. Style", icon="PREFERENCES")
+            row = style.row(align=True)
+            row.prop(route, "route_scale", text="Scale")
+            row.prop(route, "straight_tolerance", text="Gentle Angle")
+            row = style.row(align=True)
+            row.prop(route, "add_end_caps", text="End Caps")
+            row.prop(route, "add_clamps", text="Supports / Details")
+            if route.add_clamps:
+                row = style.row(align=True)
+                row.prop(route, "clamp_spacing", text="Spacing")
+                row.prop(route, "clamp_margin", text="End Margin")
+
+            profile = style.row(align=True)
+            profile.label(text=f"{_format_int(route.generated_piece_count)} pieces")
+            profile.label(text=f"{route.total_length:.2f} m")
+            profile.label(text=f"{_format_int(route.generated_triangle_count)} tris")
         else:
-            row.prop(route, "fit_mode")
-        row.prop(route, "route_scale")
-        if (assigned is None or not assigned.modules) and route.fit_mode == "REPEAT":
-            generation.prop(route, "fill_remainder")
-        row = generation.row(align=True)
-        row.prop(route, "add_end_caps")
-        row.prop(route, "add_clamps")
-        if route.add_clamps:
-            row = generation.row(align=True)
-            row.prop(route, "clamp_spacing")
-            row.prop(route, "clamp_margin")
-        row = generation.row(align=True)
-        row.prop(route, "up_mode")
-        row.prop(route, "straight_tolerance")
-        row = generation.row(align=True)
-        row.prop(route, "merge_distance")
-        row.prop(route, "max_pieces")
+            route = None
+            route_box.label(text="Create a Route or select a Curve / Mesh path.")
 
-        stats = route_box.box()
-        stats.label(text="Route Profile", icon="GRAPH")
-        grid = stats.grid_flow(columns=2, align=True)
-        grid.label(text=f"Points: {_format_int(route.point_count)}")
-        grid.label(text=f"Segments: {_format_int(route.segment_count)}")
-        grid.label(text=f"Components: {_format_int(route.component_count)}")
-        grid.label(text=f"Length: {route.total_length:.2f} m")
-        grid.label(text=f"Pieces: {_format_int(route.generated_piece_count)}")
-        grid.label(text=f"Triangles: {_format_int(route.generated_triangle_count)}")
-        grid.label(text=f"Material Slots: {_format_int(route.generated_material_slot_count)}")
+        advanced_header = layout.row(align=True)
+        advanced_header.prop(
+            state,
+            "show_advanced",
+            text="Advanced",
+            toggle=True,
+            icon="TRIA_DOWN" if state.show_advanced else "TRIA_RIGHT",
+        )
 
-        bake = route_box.box()
-        bake.label(text="3. Bake for Export", icon="MESH_DATA")
-        row = bake.row(align=True)
-        row.prop(route, "bake_join")
-        row.prop(route, "hide_source_after_bake")
-        bake.prop(route, "clear_generated_after_bake")
-        actions = bake.row(align=True)
-        actions.scale_y = 1.2
-        actions.operator("ctb_route.bake", icon="CHECKMARK")
-        actions.operator("ctb_route.clear", icon="TRASH")
+        if state.show_advanced:
+            advanced = layout.box()
+            advanced.label(text="Advanced Kit / Connector Setup", icon="TOOL_SETTINGS")
+
+            if state.kits:
+                kit = state.kits[min(state.kit_index, len(state.kits) - 1)]
+                modules_header = advanced.row(align=True)
+                modules_header.label(text="Module Variants", icon="MESH_CUBE")
+                modules_header.operator(
+                    "ctb_route.add_selected_modules",
+                    text="Add Selected",
+                    icon="ADD",
+                )
+                modules_header.operator(
+                    "ctb_route.remove_module",
+                    text="",
+                    icon="REMOVE",
+                )
+
+                advanced.template_list(
+                    "CTB_UL_route_modules",
+                    "",
+                    kit,
+                    "modules",
+                    kit,
+                    "module_index",
+                    rows=5,
+                )
+
+                if kit.modules and kit.module_index < len(kit.modules):
+                    module = kit.modules[kit.module_index]
+                    module_box = advanced.box()
+                    module_box.prop(module, "object")
+                    module_box.prop(module, "role")
+                    module_box.prop(module, "enabled")
+                    row = module_box.row(align=True)
+                    row.operator(
+                        "ctb_route.select_module",
+                        text="Select Piece",
+                        icon="RESTRICT_SELECT_OFF",
+                    )
+                    row.operator(
+                        "ctb_route.select_module_sockets",
+                        text="Sockets",
+                        icon="EMPTY_ARROWS",
+                    )
+                    row = module_box.row(align=True)
+                    if module.role == "STRAIGHT":
+                        row.operator(
+                            "ctb_route.auto_straight_sockets",
+                            text="Auto IN / OUT",
+                            icon="DRIVER_DISTANCE",
+                        )
+                    row.operator(
+                        "ctb_route.add_socket",
+                        text="Add Socket",
+                        icon="ADD",
+                    )
+                    row.operator(
+                        "ctb_route.remove_selected_sockets",
+                        text="Remove Socket",
+                        icon="TRASH",
+                    )
+                    module_box.label(
+                        text=f"{module.socket_count} sockets — {module.calibration_status}",
+                        icon="SNAP_ON",
+                    )
+
+                axes = advanced.row(align=True)
+                axes.prop(kit, "forward_axis")
+                axes.prop(kit, "up_axis")
+                if kit.forward_axis[-1] == kit.up_axis[-1]:
+                    warning = advanced.row()
+                    warning.alert = True
+                    warning.label(
+                        text="Forward and Up must use different axes.",
+                        icon="ERROR",
+                    )
+                advanced.operator(
+                    "ctb_route.calibrate_kit",
+                    text="Calibrate Connectors",
+                    icon="DRIVER_DISTANCE",
+                )
+
+            if route is not None:
+                settings = advanced.box()
+                settings.label(text="Route Solver", icon="SETTINGS")
+                row = settings.row(align=True)
+                row.prop(route, "up_mode")
+                row.prop(route, "merge_distance")
+                row = settings.row(align=True)
+                row.prop(route, "fit_mode")
+                row.prop(route, "fill_remainder")
+                settings.prop(route, "max_pieces")
+
+                stats = settings.grid_flow(columns=2, align=True)
+                stats.label(text=f"Points: {_format_int(route.point_count)}")
+                stats.label(text=f"Segments: {_format_int(route.segment_count)}")
+                stats.label(text=f"Components: {_format_int(route.component_count)}")
+                stats.label(text=f"Material slots: {_format_int(route.generated_material_slot_count)}")
+
+        if route is not None:
+            output = layout.box()
+            output.label(text="4. Output", icon="MESH_DATA")
+            row = output.row(align=True)
+            row.prop(route, "bake_join", text="Join")
+            row.prop(route, "hide_source_after_bake", text="Hide Path")
+            actions = output.row(align=True)
+            actions.scale_y = 1.25
+            actions.operator("ctb_route.bake", text="Bake to Mesh", icon="CHECKMARK")
+            actions.operator("ctb_route.clear", text="Clear Live", icon="TRASH")
 
         if state.issues:
             issues = layout.box()
             issues.label(
                 text=(
-                    f"Route QA: {state.issue_count_error} errors / "
+                    f"QA: {state.issue_count_error} errors / "
                     f"{state.issue_count_warning} warnings / {state.issue_count_info} info"
                 ),
                 icon="ERROR" if state.issue_count_error else "CHECKMARK",
             )
-            for issue in state.issues[:10]:
+            for issue in state.issues[:6]:
                 row = issues.row()
                 row.alert = issue.severity == "ERROR"
-                icon = "ERROR" if issue.severity == "ERROR" else "INFO"
-                row.label(text=f"{issue.code} — {issue.subject}", icon=icon)
+                row.label(
+                    text=f"{issue.code} — {issue.subject}",
+                    icon="ERROR" if issue.severity == "ERROR" else "INFO",
+                )
                 _draw_wrapped(issues, issue.message)
-            if len(state.issues) > 10:
-                issues.label(text=f"+ {len(state.issues) - 10} more issues")
+            if len(state.issues) > 6:
+                issues.label(text=f"+ {len(state.issues) - 6} more issues")
 
 
 _CLASSES = (
