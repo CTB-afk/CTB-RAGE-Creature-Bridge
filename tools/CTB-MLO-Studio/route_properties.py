@@ -202,6 +202,11 @@ class CTBRouteBuilderState(bpy.types.PropertyGroup):
     issue_count_error: bpy.props.IntProperty(default=0)
     issue_count_warning: bpy.props.IntProperty(default=0)
     issue_count_info: bpy.props.IntProperty(default=0)
+    show_advanced: bpy.props.BoolProperty(
+        name="Advanced",
+        description="Show connector, socket and diagnostic controls",
+        default=False,
+    )
 
 
 _CLASSES = (
