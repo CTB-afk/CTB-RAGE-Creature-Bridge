@@ -1,5 +1,22 @@
 # Changelog
 
+## CTB MLO Studio v0.7.0 — Geometry Nodes Core Foundation
+
+- Added a hybrid Geometry Nodes route backend without removing the Python
+  connector builder.
+- Added **Build GN Live Preview** and a clear engine indicator in the Route UI.
+- Added one preview object per route instead of object-per-piece live output.
+- Added exact Straight sampling from calibrated connector span.
+- Added path-distance sampling with tangent/normal based orientation.
+- Added support for Curve and Mesh-edge path sources.
+- Added private normalized Straight proxy meshes; kit source objects remain
+  untouched.
+- Geometry Nodes routes bypass the Python depsgraph rebuild loop and update
+  natively when the route path changes.
+- Added GN-aware Select Output, Clear Live, route removal and Bake to Mesh.
+- Added route engine state so Legacy and GN outputs remain isolated.
+- Added the v0.7 architecture/roadmap document.
+
 ## CTB MLO Studio v0.6.2 — Automatic Test Route
 
 - Added **Generate Auto Test Route** after Kit Ready.
