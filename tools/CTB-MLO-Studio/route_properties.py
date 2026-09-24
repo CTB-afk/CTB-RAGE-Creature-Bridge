@@ -104,6 +104,19 @@ class CTBRouteSystemItem(bpy.types.PropertyGroup):
     )
     kit_index: bpy.props.IntProperty(name="Kit", default=0, min=0)
     enabled: bpy.props.BoolProperty(name="Enabled", default=True)
+    engine_mode: bpy.props.EnumProperty(
+        name="Route Engine",
+        description="Generation backend used by this route",
+        items=(
+            ("LEGACY", "Python Connector", "Existing connector/object builder"),
+            (
+                "GEOMETRY_NODES",
+                "Geometry Nodes",
+                "v0.7 live procedural instance preview",
+            ),
+        ),
+        default="LEGACY",
+    )
     auto_update: bpy.props.BoolProperty(
         name="Live Update",
         description="Rebuild this route after its Curve or Mesh skeleton changes",
