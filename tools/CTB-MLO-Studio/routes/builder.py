@@ -251,6 +251,135 @@ def auto_straight_sockets(context, template, kit, replace_existing: bool = False
     ]
 
 
+def auto_boundary_sockets(context, template, role: str, replace_existing: bool = False) -> list:
+    """Detect open mesh ends and create connector sockets.
+
+    The detector uses connected boundary loops instead of object origins. This works
+    well for imported modular ducts, pipes and trays whose open connection faces are
+    real mesh boundaries. If the mesh is closed or ambiguous, no destructive guess
+    is made and the user can place sockets manually from Advanced.
+    """
+    required = {
+        "STRAIGHT": 2,
+        "ELBOW_45": 2,
+        "ELBOW_90": 2,
+        "TEE": 3,
+        "CROSS": 4,
+        "END_CAP": 1,
+    }.get(role, 0)
+    if required <= 0 or template is None or template.type != "MESH":
+        return socket_objects(template)
+
+    existing = socket_objects(template)
+    if len(existing) == required and not replace_existing:
+        return existing
+    if existing and not replace_existing:
+        return existing
+
+    try:
+        import bmesh
+    except ImportError:
+        return existing
+
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(template.data)
+        bm.verts.ensure_lookup_table()
+        boundary_edges = [edge for edge in bm.edges if edge.is_boundary]
+        if not boundary_edges:
+            return existing
+
+        adjacency: dict[int, set[int]] = {}
+        edge_lookup: dict[tuple[int, int], object] = {}
+        for edge in boundary_edges:
+            a = edge.verts[0].index
+            b = edge.verts[1].index
+            adjacency.setdefault(a, set()).add(b)
+            adjacency.setdefault(b, set()).add(a)
+            edge_lookup[(min(a, b), max(a, b))] = edge
+
+        components = []
+        visited: set[int] = set()
+        for start in adjacency:
+            if start in visited:
+                continue
+            stack = [start]
+            vertices = set()
+            while stack:
+                index = stack.pop()
+                if index in visited:
+                    continue
+                visited.add(index)
+                vertices.add(index)
+                stack.extend(adjacency.get(index, ()))
+
+            if len(vertices) < 3:
+                continue
+            points = [bm.verts[index].co.copy() for index in vertices]
+            center = sum(points, Vector((0.0, 0.0, 0.0))) / len(points)
+            perimeter = 0.0
+            for (a, b), edge in edge_lookup.items():
+                if a in vertices and b in vertices:
+                    perimeter += edge.calc_length()
+            components.append((center, perimeter, len(vertices)))
+
+        if not components:
+            return existing
+
+        all_points = [vertex.co.copy() for vertex in bm.verts]
+        mesh_center = (
+            sum(all_points, Vector((0.0, 0.0, 0.0))) / len(all_points)
+            if all_points
+            else Vector((0.0, 0.0, 0.0))
+        )
+
+        candidates = []
+        for center, perimeter, vertex_count in components:
+            direction = center - mesh_center
+            distance_from_center = direction.length
+            if distance_from_center <= 1.0e-6:
+                continue
+            direction.normalize()
+            # Large loops far from the body center are most likely connection ends.
+            score = max(perimeter, 1.0e-6) * max(distance_from_center, 1.0e-6)
+            candidates.append(
+                (score, center, direction, perimeter, vertex_count)
+            )
+
+        candidates.sort(key=lambda value: value[0], reverse=True)
+        chosen = []
+        for candidate in candidates:
+            _, center, direction, _, _ = candidate
+            # Avoid selecting inner/outer duplicate loops from the same open end.
+            duplicate = False
+            for _, other_center, other_direction, _, _ in chosen:
+                if direction.dot(other_direction) > 0.92:
+                    duplicate = True
+                    break
+                if (center - other_center).length <= 1.0e-4:
+                    duplicate = True
+                    break
+            if duplicate:
+                continue
+            chosen.append(candidate)
+            if len(chosen) >= required:
+                break
+
+        if len(chosen) < required:
+            return existing
+
+        if replace_existing:
+            for socket in existing:
+                bpy.data.objects.remove(socket, do_unlink=True)
+
+        sockets = []
+        for _, center, direction, _, _ in chosen[:required]:
+            sockets.append(_new_socket_empty(context, template, center, direction))
+        return sockets
+    finally:
+        bm.free()
+
+
 def _tuple(vector) -> tuple[float, float, float]:
     return (float(vector[0]), float(vector[1]), float(vector[2]))
 
