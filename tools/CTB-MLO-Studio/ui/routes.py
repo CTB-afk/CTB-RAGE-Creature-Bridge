@@ -308,7 +308,7 @@ class CTB_PT_route_builder(bpy.types.Panel):
 
             if route is not None:
                 settings = advanced.box()
-                settings.label(text="Route Solver", icon="SETTINGS")
+                settings.label(text="Route Solver", icon="PREFERENCES")
                 row = settings.row(align=True)
                 row.prop(route, "up_mode")
                 row.prop(route, "merge_distance")
