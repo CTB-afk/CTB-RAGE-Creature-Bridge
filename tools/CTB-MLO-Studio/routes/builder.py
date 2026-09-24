@@ -285,6 +285,7 @@ def auto_boundary_sockets(context, template, role: str, replace_existing: bool =
     try:
         bm.from_mesh(template.data)
         bm.verts.ensure_lookup_table()
+        bm.verts.index_update()
         boundary_edges = [edge for edge in bm.edges if edge.is_boundary]
         if not boundary_edges:
             return existing
