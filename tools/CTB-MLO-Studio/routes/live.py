@@ -36,7 +36,12 @@ def _flush_pending():
             if scene is None or bpy.context.scene != scene:
                 continue
             route, kit = _find_route(scene, uid)
-            if route is None or kit is None or not route.auto_update:
+            if (
+                route is None
+                or kit is None
+                or not route.auto_update
+                or route.engine_mode == "GEOMETRY_NODES"
+            ):
                 continue
             try:
                 builder.build_route(bpy.context, route, kit)
@@ -58,7 +63,12 @@ def depsgraph_update(scene, depsgraph):
     updated_ids = {getattr(update.id, "original", update.id) for update in depsgraph.updates}
     for route in state.routes:
         source = route.source_object
-        if source is None or not route.enabled or not route.auto_update:
+        if (
+            source is None
+            or not route.enabled
+            or not route.auto_update
+            or route.engine_mode == "GEOMETRY_NODES"
+        ):
             continue
         if source in updated_ids or source.data in updated_ids:
             _PENDING.add((scene.name, route.uid))
