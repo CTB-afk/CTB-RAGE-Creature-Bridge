@@ -182,20 +182,42 @@ class CTB_PT_route_builder(bpy.types.Panel):
                     icon="LINKED",
                 )
 
-            live = route_box.row(align=True)
-            live.scale_y = 1.3
-            live.prop(
-                route,
-                "auto_update",
-                text="Live Rebuild",
-                toggle=True,
-                icon="FILE_REFRESH",
+            engine = route_box.box()
+            engine.label(text="v0.7 Geometry Nodes Core", icon="NODETREE")
+            row = engine.row(align=True)
+            row.scale_y = 1.3
+            row.operator(
+                "ctb_route.build_gn_preview",
+                text="Build GN Live Preview",
+                icon="NODETREE",
             )
-            live.operator(
+            row.operator(
                 "ctb_route.build",
-                text="Build / Rebuild",
-                icon="MOD_CURVE",
+                text="Legacy Build",
+                icon="MODIFIER",
             )
+            engine.label(
+                text=(
+                    "Engine: Geometry Nodes (live instances)"
+                    if route.engine_mode == "GEOMETRY_NODES"
+                    else "Engine: Python Connector"
+                ),
+                icon="CHECKMARK" if route.engine_mode == "GEOMETRY_NODES" else "INFO",
+            )
+            if route.engine_mode == "GEOMETRY_NODES":
+                engine.label(
+                    text="Move/extrude the path: GN updates without Python rebuild.",
+                    icon="FILE_REFRESH",
+                )
+            else:
+                live = engine.row(align=True)
+                live.prop(
+                    route,
+                    "auto_update",
+                    text="Legacy Live Rebuild",
+                    toggle=True,
+                    icon="FILE_REFRESH",
+                )
 
             controls = route_box.row(align=True)
             controls.operator(
@@ -220,6 +242,11 @@ class CTB_PT_route_builder(bpy.types.Panel):
 
             style = layout.box()
             style.label(text="3. Style", icon="PREFERENCES")
+            if route.engine_mode == "GEOMETRY_NODES":
+                style.label(
+                    text="v0.7.0 Foundation: exact Straight instances first; corners follow next.",
+                    icon="INFO",
+                )
             row = style.row(align=True)
             row.prop(route, "route_scale", text="Scale")
             row.prop(route, "straight_tolerance", text="Gentle Angle")
