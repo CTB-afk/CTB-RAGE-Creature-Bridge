@@ -3,6 +3,30 @@
 CTB MLO Studio is a Blender 5.2 extension focused on production workflow,
 QA and profiling for GTA V / FiveM MLO work.
 
+## Version 0.6.0 — Easy Route Workflow
+
+Version 0.6 keeps the connector-based solver from 0.5, but moves the technical
+setup behind a much simpler authoring flow inspired by production route tools:
+
+1. Select modular Mesh pieces or assign the main Straight / Corner / 3-Way /
+   4-Way / End / Support objects in the **Kit** section.
+2. Click **Analyze Kit** once. CTB detects common Rockstar-style names such as
+   `pipe_straight`, `turn_big`, `turn_small`, `joint_t`, `joint_x`,
+   `joint_y`, `sucker` and `mount`.
+3. Straight connectors are generated automatically. For open fitting meshes,
+   CTB also detects large boundary loops and creates socket connectors from the
+   real open ends. Ambiguous or closed meshes are left untouched instead of
+   receiving a destructive guess.
+4. Create a **New Route** or use a selected Curve / Mesh path, then click
+   **Build / Rebuild**. **Live Rebuild** is enabled by default.
+5. Edit or extrude the path in the viewport; linked modular pieces update live.
+6. Use **Bake to Mesh** only when the route is ready for export.
+
+The default panel now exposes only Kit, Route, Style and Output. Connector
+roles, sockets, merge tolerance, solver controls and detailed diagnostics live
+under **Advanced**. The old multi-variant connector workflow remains available
+there and is still used internally by the builder.
+
 ## Version 0.5.0 — Connector Kit Route Builder
 
 Version 0.5 replaces bounds-only routing with connector-based modular assembly.
