@@ -1,5 +1,22 @@
 # CTB MLO Studio
 
+## Version 0.6.2 — Automatic Test Route
+
+After a kit reaches **Kit Ready**, the Route section now includes
+**Generate Auto Test Route**. CTB creates a temporary Mesh skeleton at the 3D
+Cursor and immediately builds it with the active kit.
+
+The diagnostic layout adapts to the pieces that were actually detected:
+- always exercises Straight modules;
+- adds 45° turns when a Soft Corner exists;
+- adds 90° turns when a Corner exists;
+- adds a separate 3-Way branch test when a T/Y module exists;
+- adds a separate 4-Way cross test when a Cross module exists;
+- includes End Caps and Supports when available.
+
+Running the command again removes only the previous CTB-generated test route and
+replaces it. User-authored routes are preserved.
+
 CTB MLO Studio is a Blender 5.2 extension focused on production workflow,
 QA and profiling for GTA V / FiveM MLO work.
 
