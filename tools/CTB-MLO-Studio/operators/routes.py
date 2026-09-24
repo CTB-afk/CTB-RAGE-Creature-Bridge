@@ -116,6 +116,19 @@ def _sync_simple_kit_slots(kit):
             setattr(kit, slot, item.object)
 
 
+def _apply_simple_kit_slots(kit):
+    """Treat explicit Simple UI assignments as authoritative role hints."""
+    for role, slot in _ROLE_TO_SLOT.items():
+        template = getattr(kit, slot)
+        if template is None:
+            continue
+        for item in kit.modules:
+            if item.object == template:
+                item.role = role
+                item.name = template.name
+                break
+
+
 def _add_selected_meshes_to_kit(context, kit) -> int:
     existing = {item.object for item in kit.modules if item.object is not None}
     added = 0
@@ -205,6 +218,7 @@ class CTB_OT_route_analyze_kit(bpy.types.Operator):
 
         added = _add_selected_meshes_to_kit(context, kit)
         builder.migrate_legacy_modules(kit)
+        _apply_simple_kit_slots(kit)
 
         detected = 0
         auto_socketed = 0
@@ -216,12 +230,21 @@ class CTB_OT_route_analyze_kit(bpy.types.Operator):
                 if role != "UNKNOWN":
                     item.role = role
                     detected += 1
-            if item.role == "STRAIGHT" and len(builder.socket_objects(item.object)) < 2:
+
+            existing_sockets = builder.socket_objects(item.object)
+            if item.role == "STRAIGHT" and len(existing_sockets) < 2:
                 sockets = builder.auto_straight_sockets(
                     context, item.object, kit, replace_existing=True
                 )
                 item.socket_count = len(sockets)
                 auto_socketed += 1
+            elif item.role in {"ELBOW_45", "ELBOW_90", "TEE", "CROSS", "END_CAP"} and not existing_sockets:
+                sockets = builder.auto_boundary_sockets(
+                    context, item.object, item.role, replace_existing=False
+                )
+                item.socket_count = len(sockets)
+                if sockets:
+                    auto_socketed += 1
 
         _sync_simple_kit_slots(kit)
         success, message = builder.calibrate_kit(context, kit)
