@@ -1,5 +1,34 @@
 # CTB MLO Studio
 
+## Version 0.7.0 — Geometry Nodes Core Foundation
+
+CTB Route Builder now includes the first hybrid Geometry Nodes engine while
+keeping the existing Python connector builder available for comparison and
+fallback.
+
+After a route is created or selected, click **Build GN Live Preview**:
+
+- CTB creates one procedural preview object instead of one Blender object per
+  Straight piece.
+- The calibrated Straight module is copied into a private route-owned proxy;
+  source kit meshes are not modified.
+- Pieces are sampled at exact connector-span intervals.
+- Orientation comes from the route tangent and normal using the kit's detected
+  Forward/Up axes.
+- Curve paths and Mesh edge paths are supported.
+- Editing the path updates the Geometry Nodes preview natively; the Python
+  depsgraph rebuild loop is bypassed for GN routes.
+- **Legacy Build** remains available beside the GN engine.
+- **Bake to Mesh** recognizes the active engine and can bake the GN preview into
+  ordinary mesh output.
+
+v0.7.0 deliberately validates Straight placement first. 45°/90° fitting
+placement, compatible module families, details and junctions are staged in the
+next v0.7 milestones.
+
+Architecture and acceptance gates:
+`docs/CTB_ROUTE_BUILDER_V0_7_ARCHITECTURE.md`
+
 ## Version 0.6.2 — Automatic Test Route
 
 After a kit reaches **Kit Ready**, the Route section now includes
