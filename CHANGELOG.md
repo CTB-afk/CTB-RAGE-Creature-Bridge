@@ -1,5 +1,22 @@
 # Changelog
 
+## CTB MLO Studio v0.6.1 — Automatic Route Kit Detection
+
+- Replaced manual default role assignment with **Auto Setup Selected Pieces**.
+- Added geometry-based module classification from open mesh boundaries for
+  opaque Rockstar/FiveM asset names.
+- Automatically distinguishes Straight, gentle/45° turns, 90° corners, 3-Way,
+  4-Way and End pieces from connector count and direction.
+- Automatically chooses practical Forward/Up axes from the primary Straight.
+- Automatically creates connector sockets from open ends, with a Straight
+  bounds fallback for closed source meshes.
+- Generic words such as `vent` and `pipe` no longer force a false Straight
+  classification.
+- Unsolved optional fittings are ignored instead of blocking kit calibration;
+  they remain available under Advanced for manual repair.
+- Moved manual role pointer fields to Advanced and added a compact detected-role
+  summary to the main Route Builder UI.
+
 ## CTB MLO Studio v0.6.0 — Easy Route Workflow
 
 - Reworked **CTB Route Builder** around a four-step Kit → Route → Style → Output flow.
