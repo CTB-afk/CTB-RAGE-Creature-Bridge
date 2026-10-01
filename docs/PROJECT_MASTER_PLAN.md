@@ -184,109 +184,174 @@ Purpose:
 
 ## 6. Animation research status
 
-### What is already proven
+### Proven animation/source state
 
-CodeX can read/evaluate real RSC8 animation channel data. The animation decoder probe has returned finite values from live RDR2 animation data.
+The project has progressed beyond basic decoder/source discovery.
 
-Observed RSC8 channel families include:
+Verified results now include:
 
-- QuantizeFloat
-- StaticVector3
-- CachedQuaternion1
-- CachedQuaternion2
-- StaticQuaternion
-- IncrementalFloat
-- StaticFloat
-- IndirectQuantizeFloat
+- real RSC8 YCD/YAD discovery and finite channel evaluation;
+- authoritative normal-deer locomotion metadata chain;
+- complete deer mega-resource identification for the canonical gait set;
+- **5/5 canonical gait mappings**;
+- **10/10 animation references**;
+- **7 unique canonical animations / 699 tracks**;
+- exact PED-linked Pose Matcher sample -> animation bridge;
+- direct-tag PointCloud calibration PASS in v0.7.52.
 
-### Important v0.6.3 lesson
+The body animation namespace currently contains:
 
-The first animation-discovery result resolved an interaction dictionary:
+```text
+150 IDs total
+46 direct known native tags
+104 alternate RSC8 animation BoneIds
+```
 
-`mech_skin@deer@pickup_body@lt.ycd`
+The 46 direct IDs are calibrated. The 104 alternates remain the production blocker.
 
-It contained pickup choreography and both deer (`mammal_q5`) and human (`biped_q5`) tracks. The decoder itself worked, but a low-track biped animation could score well simply because all of its bone tags matched.
+### Historical decoder lesson
 
-Conclusion: **decoder success is not locomotion-source success**.
+Early decoder work successfully evaluated interaction dictionaries such as deer pickup/skinning choreography. That established an important rule which still applies:
 
-### v0.6.4 compile blocker
+**decoder success is not proof of locomotion classification, and source identity is not proof of authoritative track mapping.**
 
-A local v0.6.4 build exposed:
+Historical v0.6.x discovery/compile failures are preserved in `EXECUTION_LOG.md` and `docs/checkpoints/`.
 
-`CS1628: Cannot use ref, out, or in parameter 'requestedHash' inside an anonymous method / lambda`
+### v0.7.50 structural bridge
 
-This was a source-level compile blocker in `Rdr2AnimationDiscoveryProbe.cs` and is recorded as fixed by the v0.6.5 source checkpoint.
+The exact PED-linked Pose Matcher sample resolver produced:
 
-### v0.6.5 verified lesson
+- 22 samples;
+- 20 exact ClipSet rows;
+- 19 exact YCD / typed clip / animation resolutions;
+- 0 ambiguous exact clip matches;
+- 19/19 successful rows containing direct anchors and alternate IDs;
+- 8 exact rows containing all **104/104** alternate IDs.
 
-Hash/collision-label handling was corrected, but a tested fallback could still select an interaction dictionary such as cougar/deer choreography rather than general deer locomotion.
+Classification: **A — exact sample -> animation bridge confirmed**.
 
-### Current source checkpoint: v0.6.6-alpha
+This created a typed structural context for later calibration without relying on loose/global hash matching.
 
-Status: **pending local CodeX compile + deer preflight validation**.
+### v0.7.52 verified direct-tag calibration
 
-The current task is to discover true deer locomotion sources deterministically rather than accepting synchronized interaction dictionaries.
+Golden Deer v0.7.52 passed the frozen direct-tag PointCloud gate:
 
-v0.6.6 direction:
+```text
+samples=22
+successful=19
+distinctSuccessfulClipSets=12
+orderedMappingWinsControls=19/19
+heldOutSimilarityPasses=16/19
+movingAnimationBeatsBind=15/19
+DirectCalibrationGatePass=YES
+decoderFailures=0
+```
 
-- bounded creature/mammal YCD discovery;
-- deer/buck/doe aliases;
-- idle/walk/trot/run/sprint scoring;
-- strong penalties for pickup/carry/skinning/carcass/cougar-prey/eat contexts;
-- full 311-bone skeleton-coverage scoring;
-- root-only helper penalty;
-- additional MetaPed motion/loco metadata capture;
-- separate decoder / locomotion / RSC7-bake readiness gates.
+Meaning: exact clip-time ordered Pose Matcher PointCloud semantics are supported on the known native direct-tag population.
+
+This does **not** map the 104 alternate BoneIds.
+
+### Current source checkpoint: v0.7.53-alpha
+
+Checkpoint: **Exact Sample Alternate Motion Census**
+
+Status: **SOURCE READY / PRE-BUILD GATE PENDING**.
+
+Purpose:
+
+- reuse only exact v0.7.50 Pose Matcher sample contexts;
+- use v0.7.52 exact clip-time / CachedQuaternion semantics;
+- sample 9 deterministic times over exact clip StartTime..EndTime;
+- measure Type0/Track0 local position motion;
+- measure Type1/Track1 local quaternion motion;
+- record recurrence across distinct ClipSets;
+- use direct tags as controls;
+- gather evidence only.
+
+Explicitly forbidden in v0.7.53:
+
+- alternate mapping promotion;
+- ordinal/index pairing;
+- numeric-nearest assignment;
+- Hungarian assignment;
+- arbitrary permutation search;
+- score-driven frame selection.
+
+Current production state:
+
+```text
+Rsc7TrackMapAuthoritative=false
+ReadyForRsc7Bake=NO
+ProductionRsc7Bake=BLOCKED
+```
+
+Canonical v0.7.53 patch SHA-256:
+
+`55412ef7f1c566011e12cc1fc758b718115873797bcf78582af4686f6087ceb2`
 
 ## 7. Immediate execution plan
 
-### Gate A — true locomotion source
+### Gate A — validate v0.7.53
 
-1. Build the current source checkpoint against the real local CodeX tree.
-2. Run the golden deer preflight.
-3. Inspect MetaPed movement/loco metadata.
-4. Rank bounded deer/mammal YCD candidates.
-5. Reject synchronized interaction dictionaries.
-6. Select at least one true deer idle/walk/trot/run candidate.
-7. Require successful decode and acceptable skeleton-tag coverage.
-8. Record exact source relationship so the result is deterministic and reproducible.
+1. Run `scripts/verify-v0753-delta.ps1`.
+2. Require pre-build gate PASS.
+3. Build against the owner's pinned real CodeX tree.
+4. Require `BUILD SUCCESS`.
+5. Run Golden Deer.
+6. Inspect `*.rsc8-pose-matcher-alternate-motion-census.json`.
+7. Classify the dynamic evidence before defining the next experiment.
 
-Exit condition: a verified locomotion animation source is known and reproducibly resolved.
+Exit condition: v0.7.53 has a real owner-side result and the alternate-motion population is characterized.
 
-### Gate B — first RDR2 -> GTA YCD bake
+### Gate B — authoritative 104-ID resolution
 
-1. Define `AnimationIR` channel model.
-2. Preserve original RDR bone/tag identity using the RDR-FULL skeleton manifest.
-3. Decode/sample source animation.
-4. Bake unsupported compression/channel types into a safe canonical representation.
-5. Preserve root-motion semantics explicitly.
-6. Encode GTA RSC7 animation dictionary/clip.
-7. Save YCD through the proven GTA writer path.
-8. Reopen the generated YCD.
-9. Apply it to the 311-bone RDR-FULL deer.
-10. Inspect animation visually for deformation, root drift and track loss.
+Use the v0.7.53 result to choose the next evidence-backed resolver.
 
-Exit condition: one real RDR deer motion plays correctly on the RDR-FULL candidate.
+Requirements:
 
-### Gate C — locomotion set
+- retain the 46 direct tags as mandatory controls;
+- use exact typed source relationships where available;
+- reject ambiguous relations rather than forcing a full assignment;
+- do not promote similarity-only or ordinal/numeric-nearest mappings;
+- produce a complete authoritative track map for every production-required animation track.
 
-After the first animation works:
+Exit condition:
+
+```text
+Rsc7TrackMapAuthoritative=true
+```
+
+### Gate C — first RDR2 -> GTA YCD bake
+
+Only after Gate B passes:
+
+1. finalize production `AnimationIR` channels;
+2. map RSC8 tracks through the authoritative RDR-FULL track map;
+3. preserve/handle root motion explicitly;
+4. bake unsupported RSC8 compression/channel forms into a safe canonical representation;
+5. encode GTA RSC7 animation dictionary/clip;
+6. save the YCD;
+7. reopen the generated YCD through CodeX/CodeWalker;
+8. apply it to the 311-bone RDR-FULL deer;
+9. inspect deformation, root drift and track loss.
+
+Exit condition: one real RDR2 deer animation plays correctly from a generated RSC7 YCD on the RDR-FULL candidate.
+
+### Gate D — locomotion / reaction set
+
+After the first validated RSC7 animation:
 
 - idle;
 - walk;
 - trot;
-- run/sprint;
+- run/canter;
+- sprint;
 - start/stop;
-- turn/strafe where required;
-- transitions/blends.
-
-Then expand to:
-
+- turn;
 - attack;
 - hit reaction;
 - injured movement;
-- death;
-- carcass interactions.
+- death.
 
 ## 8. Material / texture / fur plan
 
