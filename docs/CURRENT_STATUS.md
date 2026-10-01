@@ -222,3 +222,14 @@ Owner source gate is still pending:
 `scripts/verify-v0756a-runtime-source.ps1`
 
 GATE-3/GATE-4 remain NOT_RUN; v0.7.56B and production RSC7 remain locked.
+
+
+### Runtime source-gate first attempt
+
+The first owner attempt stopped before source verification because `$PSScriptRoot` was empty inside the wrapper parameter-default expression. No runtime kit was executed and no scientific gate ran.
+
+Classification: **INVALID BEFORE GATE / LAUNCHER-ONLY**.
+
+Both `verify-v0756a-runtime-source.ps1` and `prepare-v0756a-redm-runtime.ps1` now resolve `RepoRoot` in the script body via `$MyInvocation.MyCommand.Path`. The frozen kit SHA remains `ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79`.
+
+Owner source gate: **PENDING RETRY**. GATE-3/GATE-4 remain NOT_RUN.
