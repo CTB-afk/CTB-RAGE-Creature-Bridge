@@ -239,7 +239,7 @@ try {
 
         if ($Checkpoint -eq "v0.7.56A") {
             $incremental56ABytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.56A/creaturebridge.incremental.patch")
-            Assert-BytesSha256 $incremental56ABytes "04bd789344da78ec32b0c3ea9498f8c7cf160ddd599babdf1894d92ec0d3dd5b" "v0.7.56A canonical incremental patch"
+            Assert-BytesSha256 $incremental56ABytes "c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961" "v0.7.56A canonical incremental patch"
             $IncrementalPatch56A = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0756a-" + [Guid]::NewGuid().ToString("N") + ".patch")
             [System.IO.File]::WriteAllBytes($IncrementalPatch56A, $incremental56ABytes)
             git apply --check --whitespace=nowarn $IncrementalPatch56A
