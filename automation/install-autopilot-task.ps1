@@ -16,7 +16,7 @@ if ($EveryMinutes -lt 5) {
     throw "EveryMinutes must be at least 5."
 }
 
-$arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$Runner`""
+$arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Runner`""
 $action = New-ScheduledTaskAction `
     -Execute "powershell.exe" `
     -Argument $arguments `
