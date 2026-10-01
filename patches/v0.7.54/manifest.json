@@ -1,0 +1,62 @@
+{
+  "version": "v0.7.54-alpha",
+  "checkpoint": "Alternate Quaternion Raw-State / Quantization Discriminator",
+  "baseCheckpoint": "v0.7.53-alpha",
+  "preparedFromRepositoryHead": "10444d7ea685a0936426b636e4e913088f091794",
+  "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+  "patch": "patches/v0.7.54/creaturebridge.incremental.patch",
+  "patchSha256": "5c5892d2386a7dcd93ce6dfa6509045a079d6c0b71cec4b2985f90b195b33813",
+  "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
+  "purpose": [
+    "Determine whether the 13 tiny synchronized alternate quaternion signals verified in v0.7.53 correspond to real encoded source-state changes, quantization/compression steps, or decoder/interpolation floor behavior.",
+    "Preserve the exact v0.7.53 Pose Matcher context and nine-time sampling policy while exposing raw sequence/frame/channel state.",
+    "Use direct native tags as controls without assigning any alternate BoneId to a native/exported bone."
+  ],
+  "frozenTargets": [
+    "0x4A20",
+    "0x5D7A",
+    "0x5D7C",
+    "0x5DA0",
+    "0x5DAC",
+    "0x5DD1",
+    "0x5DD9",
+    "0x5DDE",
+    "0x5DEE",
+    "0x5DEF",
+    "0x5DF2",
+    "0x5DFF",
+    "0x5E00"
+  ],
+  "expectedDelta": {
+    "files": 7,
+    "functional": [
+      "BUILD_ENGINE.bat",
+      "CTB-CreatureBridge.EngineHost/Program.cs",
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs"
+    ],
+    "packagingDocs": [
+      "CodeX.Games.CreatureBridge/README.md",
+      "HOTFIX_v0.7.54_ALTERNATE_QUATERNION_RAW_STATE.txt",
+      "README.txt",
+      "VERSION.txt"
+    ]
+  },
+  "expectedOutput": "<rdrfull-prefix>.rsc8-pose-matcher-quaternion-raw-state.json",
+  "scientificRestrictions": {
+    "alternateMapping": false,
+    "ordinalIndexPairing": false,
+    "numericNearest": false,
+    "hungarianAssignment": false,
+    "arbitraryPermutationSearch": false,
+    "scoreDrivenFrameSelection": false,
+    "mappingPromotion": false,
+    "decoderSemanticsChange": false,
+    "samplingPolicyChange": false
+  },
+  "promotesMappings": false,
+  "readyForRsc7Bake": false,
+  "productionRsc7Bake": "BLOCKED",
+  "buildVerified": false,
+  "goldenDeerVerified": false,
+  "nextGate": "scripts/verify-v0754-delta.ps1"
+}
