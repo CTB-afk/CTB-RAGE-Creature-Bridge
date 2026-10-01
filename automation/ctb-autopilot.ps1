@@ -434,6 +434,30 @@ try {
         }
     }
 
+    if ($checkpoint -eq "v0.7.56A") {
+        if ($null -eq $artifactJson.Summary) {
+            throw "v0.7.56A artifact Summary is missing."
+        }
+        if ($artifactJson.Summary.OfflineGatePass -ne $true) {
+            throw "v0.7.56A offline semantic gate failed. Inspect expected artifact before any RedM work."
+        }
+        if ([int]$artifactJson.Summary.Trials -ne 30 -or [int]$artifactJson.Summary.GeneratedResources -ne 60) {
+            throw "v0.7.56A calibration cardinality mismatch; expected 30 trial pairs and 60 YCD resources."
+        }
+        if ($artifactJson.Summary.NormalizationGatePass -ne $true -or
+            $artifactJson.Summary.TargetOnlyDeltaGatePass -ne $true -or
+            $artifactJson.Summary.ReopenGatePass -ne $true) {
+            throw "v0.7.56A Gate-1/Gate-2/reopen verification is incomplete."
+        }
+        if ([string]$artifactJson.Summary.RuntimeCacheIdentityGate -ne "NOT_RUN" -or
+            [string]$artifactJson.Summary.TrueLocalRotationGate -ne "NOT_RUN") {
+            throw "v0.7.56A offline stage must not claim runtime cache/local-rotation evidence."
+        }
+        if ([string]$artifactJson.Safety.V0756B -ne "LOCKED") {
+            throw "v0.7.56B unexpectedly unlocked before runtime calibration."
+        }
+    }
+
     $summary = [ordered]@{
         schemaVersion = 1
         status = "COMPLETE_EVIDENCE_READY"
