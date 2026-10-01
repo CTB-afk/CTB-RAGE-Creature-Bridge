@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / RUNTIME SOURCE GATE PASS / STAGING PENDING**
+- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / SOURCE GATE PASS / STAGING PASS / DEPLOY PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -312,9 +312,33 @@ Classification: **launcher-only fix**. The frozen runtime kit bytes and SHA-256 
 git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-v0756a-redm-runtime.ps1 -NoDeploy
 ```
 
-Run staging with `-NoDeploy` next. This must verify 60/60 YCD identities and 150/150 seed bones before any RedM deployment. v0.7.56B remains locked and Autopilot remains paused.
+Owner staging result: **PASS**
+
+```text
+Verified YCD identities = 60 / 60
+Seed bone profile       = 150 / 150
+Offline artifact SHA256 = 329a20716dc05a6af8e41f02438118b909cf43cb1c41d202d399a45d8872995a
+Runtime fingerprint     = 00ae2222af55fb8c707333a2598f5829fe0a5f74ad7555172f3baab01fb6ee0f
+Package SHA256          = 1d550bc2efb8a36898bcb0b623d5bb6622028e1e65a722263e149a3a97af71e2
+Deployment              = NOT RUN
+```
+
+The deployment wrapper now preflights `server.cfg` before copying any resource. Next authorized action is deployment only; runtime GATE-3/GATE-4 still remain NOT_RUN. v0.7.56B remains locked and Autopilot remains paused.
 
 
 ### Evidence packaging note
 
 The compact research bundle from the owner run does not include the new causal-offline JSON or the generated 60-YCD package. The standalone causal artifact was generated and parsed successfully because loose diagnostics were retained. This is non-blocking for the verified offline result, but preserve the standalone artifact separately.
+
+
+### Staging owner PASS
+
+```text
+[PASS] v0.7.56A RedM runtime package prepared.
+Verified YCD identities: 60 / 60
+Seed bone profile: 150 / 150
+Package SHA256: 1d550bc2efb8a36898bcb0b623d5bb6622028e1e65a722263e149a3a97af71e2
+NoDeploy selected; resource was staged only.
+```
+
+Deployment has not happened yet. GATE-3/GATE-4 remain NOT_RUN.
