@@ -103,10 +103,11 @@
         "kitSha256": "ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79",
         "sourceGate": "scripts/verify-v0756a-runtime-source.ps1",
         "prepareScript": "scripts/prepare-v0756a-redm-runtime.ps1",
-        "sourceGateStatus": "PENDING",
+        "sourceGateStatus": "PENDING_RETRY_AFTER_LAUNCHER_FIX",
         "runtimeExecuted": false,
         "gate3": "NOT_RUN",
-        "gate4": "NOT_RUN"
+        "gate4": "NOT_RUN",
+        "launcherFix": "RepoRoot resolution moved from parameter default to script body; scientific runtime kit unchanged."
       }
     }
   },
