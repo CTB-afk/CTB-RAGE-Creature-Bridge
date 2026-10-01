@@ -18,7 +18,7 @@ Last updated: 2026-10-01
 | v0.7.55 norm-safe recensus | **OWNER VERIFIED — 13 -> 0** |
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
-| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / SOURCE GATE PASS / STAGING PASS / DEPLOY PENDING** |
+| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / SOURCE+STAGING+DEPLOY PASS / RUNTIME PENDING** |
 | v0.7.56A pre-build gate | **PASS — amended canonical patch** |
 | Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
@@ -261,3 +261,18 @@ Deployment                = NOT RUN
 ```
 
 This proves the runtime package can be reconstructed and staged from the owner evidence without changing the frozen runtime source. The next step is deployment into the manual RedM lab only. GATE-3/GATE-4 themselves remain NOT_RUN.
+
+
+### v0.7.56A RedM deployment owner PASS
+
+```text
+Resource                 = ctb_v0756a_gate34
+Verified YCD identities  = 60 / 60
+Seed bone profile        = 150 / 150
+Deployed package SHA256  = d255eb0b34c85acf3543b4ff08bec63246ca8702eab231b01acfcad77edb158c
+Deployment path          = F:\Redm(standlone)\server-data\resources\[ctb]\ctb_v0756a_gate34
+GATE-3                    = NOT_RUN
+GATE-4                    = NOT_RUN
+```
+
+The next evidence level is manual RedM runtime execution. Deployment success alone does not validate cache identity or local-rotation capability.
