@@ -1405,3 +1405,28 @@ BUILD SUCCESS
 The two CreatureBridge CS8321 warnings are unused local functions and the remaining warnings are the existing net7.0-windows EOL warning. They did not block the build.
 
 Classification: **BUILD VERIFIED / OFFLINE GATE-1+GATE-2 PREFLIGHT PENDING**. No RedM/runtime evidence has been run. GATE-3/GATE-4 remain NOT_RUN; v0.7.56B and production RSC7 bake remain locked.
+
+
+## 2026-10-01 — v0.7.56A offline GATE-1/GATE-2 owner PASS
+
+Owner Golden Deer run completed the frozen offline causal experiment.
+
+```text
+Trials                   = 30/30
+GeneratedResources       = 60/60
+NormalizationGatePass    = PASS
+TargetOnlyDeltaGatePass  = PASS
+ReopenGatePass           = PASS
+OfflineGatePass          = PASS
+Classification           = OFFLINE_READY_RUNTIME_PENDING
+RuntimeCacheIdentityGate = NOT_RUN
+TrueLocalRotationGate    = NOT_RUN
+```
+
+This verifies the writable RawFloat normalization + save/reopen path and target-only pulse semantics for all 30 direct calibration trial pairs. It does not claim runtime bone identity or local-rotation measurement.
+
+Packaging note: the compact research bundle contains the legacy diagnostic set but not the new standalone causal-offline JSON or 60 generated YCDs. The owner run retained loose diagnostics, and the standalone JSON was generated and parsed successfully. This is recorded as a non-blocking evidence-packaging gap.
+
+Current classification: **OFFLINE VERIFIED / RUNTIME GATES PENDING**. GATE-3/GATE-4 remain NOT_RUN, v0.7.56B remains LOCKED, and production RSC7 bake remains BLOCKED.
+
+Evidence checkpoint: `docs/checkpoints/V0.7.56A_OFFLINE_RESULT.md`.
