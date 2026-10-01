@@ -247,7 +247,7 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs 
 +                            var decoderEncoded = valueIndex >= 0 && iq.ValueList != null && valueIndex < iq.ValueList.Length ? iq.ValueList[valueIndex].ToString(CultureInfo.InvariantCulture) : "NA";
 +                            var frameIndex = iq.Frames == null || iq.Frames.Length == 0 ? -1 : localFrame % iq.Frames.Length;
 +                            var selector = frameIndex >= 0 ? iq.Frames[frameIndex] : uint.MaxValue;
-+                            var selectedEncoded = selector != uint.MaxValue && iq.ValueList != null && selector < iq.ValueList.Length ? iq.ValueList[(int)selector].ToString(CultureInfo.InvariantCulture) : "NA";
++                            var selectedEncoded = selector != uint.MaxValue && iq.ValueList != null && selector < (uint)iq.ValueList.Length ? iq.ValueList[(int)selector].ToString(CultureInfo.InvariantCulture) : "NA";
 +                            return ($"IQ:{decoderEncoded}:{selector}:{selectedEncoded}", new { ChannelIndex = channelIndex, Type = channel.Type.ToString(), channel.FrameBits, iq.ValueBits, DecoderValueIndex = valueIndex, Value = value, DecoderEncoded = decoderEncoded, FrameIndex = frameIndex, FrameSelector = selector == uint.MaxValue ? (uint?)null : selector, SelectedEncoded = selectedEncoded, iq.Quantum, iq.Offset }, value, true, Math.Abs((double)iq.Quantum));
 +                        }
 +                        if (channel is Rsc8AnimChannelLinearFloat lf)
