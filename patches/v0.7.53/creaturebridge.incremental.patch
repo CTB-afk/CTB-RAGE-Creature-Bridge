@@ -19,11 +19,11 @@ diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.Engin
 @@ -480,6 +480,7 @@
              ".rsc8-typed-pose-matcher-namespace.json",
              ".rsc8-pose-matcher-sample-clip-resolver.json",
+             ".rsc8-pose-matcher-pointcloud-calibration.json",
              ".rsc8-pose-matcher-cliptime-calibration.json",
 +            ".rsc8-pose-matcher-alternate-motion-census.json",
              ".rsc7-bake-manifest.json",
          };
- 
 diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
 --- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
 +++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
@@ -89,8 +89,9 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs 
  
                  log?.Invoke(
                      $"[RDR-ANIM] Pose Matcher sample clip resolver: samples={sampleRows.Count:N0}, " +
-@@ -13272,5 +13314,165 @@
+@@ -13272,6 +13314,166 @@
          }
+ 
  
 +
 +        private sealed class PoseMatcherAlternateMotionObservation
@@ -296,9 +297,9 @@ diff --git a/README.txt b/README.txt
 +v0.7.53-alpha adds an exact Pose Matcher alternate-motion census after the verified v0.7.52 direct-tag PointCloud calibration. It measures deterministic clip-interval motion only and does not map alternate BoneIds or authorize RSC7 bake.
 +
 +
- v0.7.52-alpha corrects the direct-tag PointCloud calibration by honoring exact clip StartTime and CodeX CachedQuaternion QuatIndex/channel layout. The v0.7.51 thresholds remain frozen; no frame search, alternate mapping, or ReadyForRsc7Bake change is allowed.
+ CTB Creature Bridge Engine Build Kit v0.7.52-alpha
  
- 
+ v0.7.52-alpha EXACT CLIP-TIME / CACHEDQUATERNION CALIBRATION CORRECTION: keeps the v0.7.51 direct-tag PointCloud experiment and frozen thresholds, but evaluates the exact typed clip StartTime instead of global animation frame zero and decodes CachedQuaternion through CodeX QuatIndex plus CachedQuaternion1/2 channel shape. No frame search, alternate mapping, or ReadyForRsc7Bake change is allowed.
 diff --git a/VERSION.txt b/VERSION.txt
 --- a/VERSION.txt
 +++ b/VERSION.txt

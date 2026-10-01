@@ -128,9 +128,9 @@ Patch:
 
 Patch SHA-256:
 
-`55412ef7f1c566011e12cc1fc758b718115873797bcf78582af4686f6087ceb2`
+`de5d169c48e31e05b71f99e9f887d7f19ce158ecde3496e23eb25861cfcead17`
 
-The initial pre-build gate correctly rejected malformed unified-diff hunk counts. The patch headers were corrected without changing the intended EngineBuild code content. The gate has **not yet been rerun after that correction**.
+The initial pre-build gate rejected malformed unified-diff hunk counts. A later owner Autopilot run on 2026-10-01 reconstructed v0.7.52 successfully but exposed three remaining non-scientific v0.7.53 patch-context mismatches: the Program diagnostic-list context omitted the existing PointCloud artifact line, the Probe insertion context was short by one blank line, and README.txt used a stale v0.7.52 header. Those contexts were corrected without changing the intended alternate-motion census logic. The gate must be rerun against the corrected patch.
 
 Next gate:
 

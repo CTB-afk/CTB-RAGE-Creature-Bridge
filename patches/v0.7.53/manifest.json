@@ -5,7 +5,7 @@
   "preparedFromRepositoryHead": "70045094e3d64efa024056516ed611967e915302",
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.53/creaturebridge.incremental.patch",
-  "patchSha256": "55412ef7f1c566011e12cc1fc758b718115873797bcf78582af4686f6087ceb2",
+  "patchSha256": "de5d169c48e31e05b71f99e9f887d7f19ce158ecde3496e23eb25861cfcead17",
   "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
   "purpose": [
     "Measure whether unresolved alternate animation BoneIds become dynamically observable in the exact PED-linked Pose Matcher clip population.",

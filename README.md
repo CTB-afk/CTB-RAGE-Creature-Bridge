@@ -106,9 +106,9 @@ Purpose:
 Current state:
 
 - source prepared;
-- canonical patch corrected after the first pre-build gate caught invalid unified-diff hunk counts;
+- canonical patch corrected after owner-side gates caught invalid hunk counts and three remaining v0.7.52 context mismatches; intended v0.7.53 research logic is unchanged;
 - canonical patch SHA-256:
-  `55412ef7f1c566011e12cc1fc758b718115873797bcf78582af4686f6087ceb2`
+  `de5d169c48e31e05b71f99e9f887d7f19ce158ecde3496e23eb25861cfcead17`
 - build not yet verified;
 - Golden Deer v0.7.53 result does not yet exist.
 

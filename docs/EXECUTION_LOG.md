@@ -1079,3 +1079,27 @@ v0.3.2 source adds:
 **Status:** source ready; real runtime verification pending.
 
 v0.2.4 remains the known-good capture baseline.
+
+
+## 2026-10-01 — v0.7.53 Autopilot pre-build gate failure: patch-context mismatch
+
+Owner Autopilot reached the real v0.7.53 pre-build gate.
+
+```text
+git fetch/pull: PASS
+checkpoint discovery: v0.7.53-alpha
+v0.7.52 canonical reconstruction: PASS
+v0.7.53 reconstruction: FAIL
+build: NOT RUN
+Golden Deer: NOT RUN
+```
+
+Git rejected three v0.7.53 hunks against the canonical reconstructed v0.7.52 source:
+
+- `CTB-CreatureBridge.EngineHost/Program.cs`: hunk context omitted the existing PointCloud calibration diagnostic suffix.
+- `CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs`: insertion context was short by one canonical blank line.
+- `README.txt`: hunk expected a stale prose header instead of the actual v0.7.52 build-kit header.
+
+Classification: **PACKAGING / PATCH-CONTEXT FAILURE — NOT A SCIENTIFIC RESULT**.
+
+The alternate-motion census logic and safety restrictions were not changed. The patch was rebased onto the actual canonical v0.7.52 reconstruction and re-pinned from `55412ef7f1c566011e12cc1fc758b718115873797bcf78582af4686f6087ceb2` to `de5d169c48e31e05b71f99e9f887d7f19ce158ecde3496e23eb25861cfcead17`. Production RSC7 bake remains blocked.

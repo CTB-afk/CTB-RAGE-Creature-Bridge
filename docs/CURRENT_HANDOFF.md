@@ -84,6 +84,8 @@ Name: **Exact Sample Alternate Motion Census**
 
 Status: **SOURCE READY / PRE-BUILD GATE PENDING**
 
+Owner Autopilot gate attempt on 2026-10-01 reconstructed v0.7.52 successfully, then rejected v0.7.53 because three patch contexts did not match the canonical reconstructed v0.7.52 source. The contexts were corrected without changing the intended alternate-motion census logic. The pre-build gate must be rerun.
+
 Method:
 
 - exact v0.7.50 sample contexts only;
@@ -111,7 +113,7 @@ Canonical patch:
 
 SHA-256:
 
-`55412ef7f1c566011e12cc1fc758b718115873797bcf78582af4686f6087ceb2`
+`de5d169c48e31e05b71f99e9f887d7f19ce158ecde3496e23eb25861cfcead17`
 
 Expected new artifact:
 
