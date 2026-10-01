@@ -65,11 +65,11 @@
       "readyForRsc7Bake": false
     },
     "autopilotPause": true,
-    "autopilotPauseReason": "v0.7.56A offline generator/verifier source is being prepared. Do not run build/Golden Deer/RedM until the candidate is explicitly activated.",
+    "autopilotPauseReason": "Automatic runs remain paused. v0.7.56A may only be executed explicitly with -PreparedCandidate.",
     "preparedCandidate": {
       "checkpoint": "v0.7.56A-alpha",
       "scope": "OFFLINE_ONLY_GATE1_GATE2",
-      "status": "SOURCE_PREPARED_PREBUILD_NOT_RUN",
+      "status": "PREBUILD_GATE_PASS_BUILD_PENDING",
       "manifest": "patches/v0.7.56A/manifest.json",
       "gate": "scripts/verify-v0756a-delta.ps1",
       "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
@@ -79,7 +79,10 @@
       "expectedResources": 60,
       "runtimeGates": "NOT_RUN",
       "v0756B": "LOCKED",
-      "activation": "MANUAL_ONLY_AFTER_SOURCE_REVIEW"
+      "activation": "MANUAL_ONLY_AFTER_SOURCE_REVIEW",
+      "preBuildGate": "PASS",
+      "preBuildGateVerifiedAt": "2026-10-01T07:26:00+03:00",
+      "manualRunner": "automation/ctb-autopilot.ps1 -PreparedCandidate"
     }
   },
   "canonicalSource": {
