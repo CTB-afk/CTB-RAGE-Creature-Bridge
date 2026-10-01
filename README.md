@@ -5,8 +5,8 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 The goal is not a one-off deer export. The project is building a reusable bridge that can preserve as much RDR2 creature data as GTA V/FiveM can host: geometry, skeletons, skinning, animation, materials/fur, physics, behavior and gameplay interactions.
 
 > **Active branch:** `feature/milestone-02-geometry`  
-> **Latest owner-verified scientific checkpoint:** `v0.7.53-alpha` — **ALTERNATE MOTION CENSUS PASS / MAPPING UNRESOLVED**  
-> **Current source checkpoint:** `v0.7.54-alpha` — **SOURCE READY / PRE-BUILD GATE PENDING**  
+> **Latest owner-verified scientific checkpoint:** `v0.7.54-alpha` — **13-ID MOTION SIGNAL CLASSIFIED AS NUMERICAL METRIC FLOOR**  
+> **Current source checkpoint:** `v0.7.55-alpha` — **SOURCE READY / PRE-BUILD GATE PENDING**  
 > **Production RSC7 YCD:** **BLOCKED** until the 104 unresolved alternate animation BoneIds have an authoritative track mapping.
 
 ## Architecture
@@ -79,7 +79,7 @@ Verified results include:
 
 ### Current blocker
 
-The 104 alternate animation BoneIds are a coherent RSC8 animation namespace, but they are **not direct CPed bone tags** and do not yet have a proven authoritative mapping to the exported 311-bone skeleton.
+The 104 alternate animation BoneIds are a coherent RSC8 animation namespace, but they are **not direct CPed bone tags** and do not yet have a proven authoritative mapping to the exported 311-bone skeleton. v0.7.54 additionally proved that the 13 tiny motion signals seen in v0.7.53 were numerical angular-distance false positives, not encoded alternate-bone motion.
 
 Therefore:
 
@@ -91,39 +91,53 @@ Production RSC7 YCD = BLOCKED
 
 No ordinal pairing, numeric-nearest mapping, arbitrary permutation search or heuristic mapping promotion is accepted as production evidence.
 
-## Current checkpoint — v0.7.54-alpha
+## Current checkpoint — v0.7.55-alpha
 
-Checkpoint: **Alternate Quaternion Raw-State / Quantization Discriminator**
+Checkpoint: **Norm-Safe Quaternion Motion Recensus**
 
-Purpose:
+v0.7.54 verified that all 13 previously moving alternate IDs have one unchanged `StaticQuaternion` raw state, zero raw transitions and zero frame-level angular range. The old ~0.04–0.056° signal came from an angular-distance formula that assumed float quaternions were exactly unit length.
 
-- freeze the 13 tiny synchronized alternate IDs verified by v0.7.53;
-- preserve exact Pose Matcher contexts, sample times and quaternion decoder semantics;
-- capture raw channel/token/quantization state for those 13 IDs and direct controls;
-- distinguish encoded source-state changes from quantization/compression or decoder/interpolation floor behavior.
+v0.7.55 changes one measurement only:
+
+```text
+legacy:
+2*acos(abs(dot(qA,qB)))
+
+corrected:
+2*acos(clamp(abs(dot(qA,qB))/(length(qA)*length(qB)),0,1))
+```
+
+Frozen:
+
+- exact sample population;
+- same 9 deterministic times;
+- decoder;
+- position metric;
+- 1e-5 rad motion epsilon;
+- direct controls;
+- all mapping restrictions.
 
 Current state:
 
 - source prepared;
-- canonical patch SHA-256: `5c5892d2386a7dcd93ce6dfa6509045a079d6c0b71cec4b2985f90b195b33813`;
+- canonical patch SHA-256: `0bbfc27ff12e6afbb79d1f04304c6e770f688b886496904ca21203224453c05e`;
 - pre-build gate pending;
 - build not yet verified;
-- Golden Deer v0.7.54 artifact does not yet exist;
+- Golden Deer v0.7.55 result does not yet exist;
 - production RSC7 bake remains blocked.
 
 Expected artifact:
 
-`*.rsc8-pose-matcher-quaternion-raw-state.json`
+`*.rsc8-pose-matcher-normsafe-motion-recensus.json`
 
 ### Next owner action
 
-Run the manual Autopilot from the repository root:
+Run the manual Autopilot:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.ps1
 ```
 
-The gate must PASS before the Autopilot proceeds to build and Golden Deer.
 
 ## Roadmap
 
@@ -203,7 +217,7 @@ Read in this order when continuing work:
 1. [AGENT.MD](AGENT.MD) — repository operating rules for agents/automation.
 2. [docs/CURRENT_HANDOFF.md](docs/CURRENT_HANDOFF.md) — what to do next.
 3. [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — proven state and blocker.
-4. [docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md](docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md) — latest verified scientific result.
+4. [docs/checkpoints/V0.7.54_GOLDEN_DEER_RESULT.md](docs/checkpoints/V0.7.54_GOLDEN_DEER_RESULT.md) — latest verified scientific result.
 5. [docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md](docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md) — current experiment.
 6. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — chronological pass/fail history.
 7. [docs/PROJECT_MASTER_PLAN.md](docs/PROJECT_MASTER_PLAN.md) — long-term architecture and success definition.
