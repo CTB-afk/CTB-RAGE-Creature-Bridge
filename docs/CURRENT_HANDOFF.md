@@ -106,7 +106,7 @@ Evidence:
 
 ## Prepared checkpoint — v0.7.56A
 
-**AUTOPILOT PAUSED for v0.7.56A source review.**
+**PRE-BUILD GATE PASS. Automatic Autopilot remains PAUSED; v0.7.56A is manual-only.**
 
 The active build checkpoint remains `v0.7.55-alpha` intentionally. The prepared v0.7.56A candidate is recorded in `BUILD_MANIFEST.scientificState.preparedCandidate`.
 
@@ -232,3 +232,33 @@ The 23 zero/special tracks are not automatically discarded; root/special semanti
 Full approved plan:
 
 `docs/plans/V0.7.56_CAUSAL_PERTURBATION_PLAN.md`
+
+
+## v0.7.56A pre-build gate result
+
+Owner run:
+
+```text
+v0.7.55 reconstruction = PASS
+v0.7.56A reconstruction = PASS
+v0.7.56A OFFLINE PRE-BUILD DELTA GATE = PASS
+```
+
+Current state:
+
+```text
+GATE-1 Normalization Fidelity     IMPLEMENTED / BUILD PENDING
+GATE-2 Target-Only Offline Delta  IMPLEMENTED / BUILD PENDING
+GATE-3 Runtime Cache Identity     NOT RUN
+GATE-4 True Local Rotation        NOT RUN
+Automatic Autopilot              PAUSED
+v0.7.56B                          LOCKED
+```
+
+### Manual prepared-candidate command
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.ps1 -PreparedCandidate
+```
+
+The explicit switch bypasses the repository pause only for the recorded prepared candidate. Ordinary scheduled/manual Autopilot calls without the switch remain paused.
