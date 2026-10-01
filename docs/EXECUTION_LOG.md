@@ -1574,3 +1574,54 @@ expected source fingerprint = 304faf4e2d4c2da5c19bd87c3928eecfc496d4a328410f68c0
 Scientific client/server logic, target IDs, pulse policy, frozen noise thresholds, PASS rules, v0.7.56B lock, and production RSC7 block are unchanged.
 
 Next action: rerun the runtime source gate. Previous source-gate/deploy evidence is preserved historically but superseded for runtime start by compatibility-r2.
+
+
+## 2026-10-01 — v0.7.56A runtime attempt #1 INVALID + owner crash
+
+Owner invoked `ctb56a_gate34` on the compatibility-r2 resource and reported a RedM client crash shortly afterward. The server-side result was successfully preserved before/around the crash at:
+
+`evidence/runtime/v0.7.56A/v0756a_gate34_20261001T162918Z_1.json`
+
+Owner-uploaded result SHA-256: `1a3c2a4750f7192ddbfa124b8036bf88bdeb4eb6f20d7dcb6a8a70dca4e08f08`.
+
+Recorded result:
+
+```text
+SourceManifestSha256    = 304faf4e2d4c2da5c19bd87c3928eecfc496d4a328410f68c02400ec0c926aab
+Classification          = INVALID
+ValidIdentityProofs     = 0 / 60
+ValidTrials             = 0 / 30
+First identity          = ctb56a_db88_r01_base
+Loaded                  = true
+Playing                 = false
+TimeProgression         = false
+PhaseControl            = false
+StartedGameTimer        = 659458
+CompletedGameTimer      = 661558
+Elapsed                 = 2100 ms
+Pulse captures          = 0
+GATE-4 pose capture     = not reached
+```
+
+This is an apparatus/runtime-compatibility INVALID, not a causal scientific FAIL. Offline normalization and target-only delta gates remain PASS.
+
+Source audit found a relevant unresolved CodeX RDR2 concern: `Rsc8ClipDictionary.BuildClips` and `Rsc8ClipDictionaryEntry.MapKey` carry TODOs noting that RDR2 appears to use a different hash/bucket lookup. The observed loaded-dictionary/non-playing-clip behavior is consistent with clip lookup/serialization incompatibility, but this remains a hypothesis rather than a proven root cause.
+
+Safety response: full `TaskPlayAnim` playback is frozen. Do not retry `ctb56a_gate34`.
+
+runtime-r3 source is prepared as a deterministic transform over the unchanged canonical kit:
+
+```text
+Mode                   = RESOLVE_ONLY_NO_TASK_PLAY_ANIM
+Full command           = BLOCKED
+Safe probe             = ctb56a_gate34_probe
+Probe identity         = ctb56a_db88_r01_base
+Spawn deer             = false
+TaskPlayAnim allowed   = false
+GATE-4 capture allowed = false
+fxmanifest SHA256      = 1853c136f3d1fc8dae1f17caaa6b3b70a29b1e05366cd977799949ef654b794c
+client SHA256          = 152208391e18f9b71384d564eb6885699e92698b8df09f03ae99bfa76a503ada
+expected fingerprint   = 8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31
+```
+
+The resolve-only probe uses one dictionary and a non-playing clip-duration lookup. It cannot pass GATE-3/GATE-4 and cannot unlock v0.7.56B. Owner must run the runtime-r3 source gate before any redeploy.
