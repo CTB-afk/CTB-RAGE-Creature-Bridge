@@ -64,7 +64,7 @@ Example:
   "codeXRoot": "D:\\CodeX-main",
   "rdr2Root": "D:\\Games\\Red Dead Redemption 2",
   "gta5Root": "D:\\Games\\Grand Theft Auto V",
-  "runOnlyWhenHeadChanges": true,
+  "runOnlyWhenScientificFingerprintChanges": true,
   "keepLooseDiagnostics": true
 }
 ```
@@ -93,8 +93,8 @@ Default behavior after installation:
 
 - run at Windows logon;
 - check every 15 minutes;
-- if the current HEAD/checkpoint already passed, exit quickly;
-- if a new commit is available, pull it and run the full pipeline.
+- if the current scientific checkpoint fingerprint already passed, exit quickly;
+- if scientific inputs changed (patch/gate/reconstruction/dependency pin), run the full pipeline; documentation-only commits do not force a heavy rerun.
 
 Custom interval:
 
