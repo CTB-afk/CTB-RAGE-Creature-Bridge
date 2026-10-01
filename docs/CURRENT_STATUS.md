@@ -18,7 +18,7 @@ Last updated: 2026-10-01
 | v0.7.55 norm-safe recensus | **OWNER VERIFIED — 13 -> 0** |
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
-| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / SOURCE+STAGING+DEPLOY PASS / RUNTIME PENDING** |
+| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / FIRST RUNTIME START INVALID (MANIFEST) / COMPAT-r2 SOURCE GATE PENDING** |
 | v0.7.56A pre-build gate | **PASS — amended canonical patch** |
 | Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
@@ -276,3 +276,26 @@ GATE-4                    = NOT_RUN
 ```
 
 The next evidence level is manual RedM runtime execution. Deployment success alone does not validate cache identity or local-rotation capability.
+
+
+### v0.7.56A first RedM start — manifest INVALID
+
+FXServer refused to start `ctb_v0756a_gate34` because its `fxmanifest.lua` did not include the mandatory RedM prerelease `rdr3_warning` acknowledgement.
+
+```text
+Classification = INVALID BEFORE GATE
+GATE-3         = NOT_RUN
+GATE-4         = NOT_RUN
+Baseline       = NOT_RUN
+Pulse          = NOT_RUN
+```
+
+A deterministic compatibility transform is now applied by both runtime wrappers. It adds only the required RedM manifest acknowledgement and changes the resource version label from `runtime-r1` to `runtime-r2`; client/server causal logic and all scientific thresholds remain unchanged.
+
+```text
+Canonical kit SHA (unchanged) = ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79
+Compat fxmanifest SHA          = 4f242288d01a4d2e26a0bfb1c4b48d03afd49f36907f239bb6f564559dfb2a15
+Expected compat fingerprint    = 304faf4e2d4c2da5c19bd87c3928eecfc496d4a328410f68c02400ec0c926aab
+```
+
+Source gate must be rerun before redeployment.
