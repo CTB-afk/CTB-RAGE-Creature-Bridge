@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- next source checkpoint: **v0.7.56A-alpha — causal calibration design/implementation now authorized**
+- prepared candidate: **v0.7.56A-alpha — offline GATE-1/GATE-2 source prepared, pre-build NOT RUN, not activated**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -103,6 +103,27 @@ Frozen threshold:
 Evidence:
 
 `docs/checkpoints/V0.7.55_GOLDEN_DEER_RESULT.md`
+
+## Prepared checkpoint — v0.7.56A
+
+**AUTOPILOT PAUSED for v0.7.56A source review.**
+
+The active build checkpoint remains `v0.7.55-alpha` intentionally. The prepared v0.7.56A candidate is recorded in `BUILD_MANIFEST.scientificState.preparedCandidate`.
+
+Offline source now implements only:
+
+- GATE-1 Normalization Fidelity;
+- GATE-2 Target-Only Offline Delta.
+
+Runtime GATE-3 Cache Identity and GATE-4 True Local Rotation remain `NOT_RUN`.
+
+Prepared patch SHA-256:
+
+`04bd789344da78ec32b0c3ea9498f8c7cf160ddd599babdf1894d92ec0d3dd5b`
+
+Pre-build gate:
+
+`scripts/verify-v0756a-delta.ps1`
 
 ## Next authorized checkpoint — v0.7.56A
 
