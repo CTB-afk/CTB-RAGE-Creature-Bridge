@@ -123,6 +123,8 @@ Frozen calibration requirements:
 
 The CodeX RDR2 stack contains a real RSC8 YCD write path through `YcdFile.Save()` / `Rsc8DataWriter.Build(58)`. Runtime parent-local rotation capability must still be owner-proven and therefore remains part of the v0.7.56A fail-closed capability gate.
 
+Design lock: `docs/checkpoints/V0.7.56A_CAUSAL_PERTURBATION_SOURCE.md`.
+
 ## Frozen safety state
 
 ```text
