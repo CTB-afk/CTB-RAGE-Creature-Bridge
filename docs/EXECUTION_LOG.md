@@ -1246,3 +1246,37 @@ Expected artifact:
 Status: **SOURCE READY / PRE-BUILD GATE PENDING**.
 
 No build/preflight result is claimed yet. Production RSC7 bake remains blocked.
+
+
+## 2026-10-01 — v0.7.55 owner result — norm-safe recensus
+
+**Result:** **OWNER VERIFIED / PASS — 13 LEGACY ALTERNATE MOVERS CLEARED TO 0**
+
+Uploaded research bundle:
+
+`golden-deer-v0.7.55.candidate.rdrfull.research-bundle.zip`
+
+```text
+Samples=22
+Observations=1721
+DirectIdsObserved=45
+LegacyDirectIdsWithMotion=41
+NormSafeDirectIdsWithMotion=41
+AlternateNamespaceIds=104
+AlternateIdsObserved=104
+LegacyAlternateIdsWithMotion=13
+NormSafeAlternateIdsWithMotion=0
+NormSafeAlternateIdsWithRotationMotion=0
+NormSafeAlternateIdsWithPositionMotion=0
+AlternateIdsClearedByNormSafeMetric=13
+```
+
+Maximum norm-safe alternate residual: `1.6858739404357617e-7 rad`, below the frozen `1e-5 rad` threshold.
+
+The direct controls remain 41 -> 41, so the correction preserved legitimate direct motion while removing the 13 numerical false positives.
+
+Scientific conclusion: **13 moving -> 0 moving is formally closed.**
+
+Production track-map/bake gates remain closed.
+
+Next authorized stage: **v0.7.56A Causal Perturbation Calibration**. v0.7.56B remains blocked until 56A passes.
