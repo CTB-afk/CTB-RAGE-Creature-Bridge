@@ -1,0 +1,85 @@
+{
+  "version": "v0.7.56A-alpha",
+  "checkpoint": "Causal Perturbation Calibration — Offline Normalization + Target-Only Delta",
+  "baseCheckpoint": "v0.7.55-alpha",
+  "preparedFromRepositoryHead": "674341244aaced1c55473f785c55a3ae8ad966fd",
+  "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+  "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
+  "patchSha256": "04bd789344da78ec32b0c3ea9498f8c7cf160ddd599babdf1894d92ec0d3dd5b",
+  "status": "OFFLINE_SOURCE_READY_PREBUILD_GATE_PENDING",
+  "purpose": [
+    "Prove that the frozen canonical deer carrier can be decoded into a fully writable RawFloat RSC8 representation and saved/reopened without semantic pose drift above frozen epsilons.",
+    "Generate 10 known-direct causal calibration targets x 3 repetitions x baseline/pulse = 60 uniquely identified RSC8 YCD resources.",
+    "Prove after reopen that the 2-degree perturbation changes exactly one target logical Type1/Track1 rotation track inside the frozen pulse window and changes no non-target logical track.",
+    "Prepare offline evidence only. Runtime cache identity and true parent-local rotation remain separate NOT_RUN gates."
+  ],
+  "expectedDelta": {
+    "files": 2,
+    "functional": [
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs",
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2CausalPerturbationOfflineProbe.cs"
+    ]
+  },
+  "expectedOutput": "<rdrfull-prefix>.rsc8-causal-perturbation-offline.json",
+  "generatedPackage": "<rdrfull-prefix>.v0756a-ycd/",
+  "expectedTrials": 30,
+  "expectedResources": 60,
+  "carrier": {
+    "ycd": "anim_0.rpf\\anim\\megadictionaries\\clip_mega_creatures_mammal.rpf\\mega_gen@creatures_mammal@deer@normal@2.ycd",
+    "dictionary": "mega_gen@creatures_mammal@deer@normal@2-0",
+    "animation": "pack:/zzz_fast_mammal_q5@deer@0_1.anim",
+    "frameCount": 50
+  },
+  "frozenCalibrationIds": [
+    "0xDB88",
+    "0x384A",
+    "0x384D",
+    "0x5226",
+    "0x93F1",
+    "0xB3F1",
+    "0x1AE4",
+    "0xFFC6",
+    "0x7911",
+    "0xB18E"
+  ],
+  "frozenOfflineGates": {
+    "gate1": "Normalization Fidelity",
+    "gate2": "Target-Only Offline Delta",
+    "positionEpsilon": 0.000001,
+    "rotationEpsilonRad": 0.000001,
+    "scalarEpsilon": 0.000001,
+    "pulseDegrees": 2,
+    "pulseMagnitudeEpsilonRad": 0.00001,
+    "pulseWindowStartNormalized": 0.4,
+    "pulseWindowEndNormalized": 0.6,
+    "pulseConvention": "qPrime = normalize(q * deltaQ); deterministic local post-multiply",
+    "repetitionsPerBone": 3,
+    "comparison": "semantic decode-after-reopen"
+  },
+  "runtimeGates": {
+    "gate3CacheIdentity": "NOT_RUN",
+    "gate4TrueLocalRotation": "NOT_RUN",
+    "derivedDirectionOnlyAccepted": false,
+    "invalidVsFailDistinction": "Runtime recorder capability failure is INVALID, not scientific FAIL."
+  },
+  "scientificRestrictions": {
+    "alternateMapping": false,
+    "ordinalIndexPairing": false,
+    "numericNearest": false,
+    "nearestNeighbour": false,
+    "hungarianAssignment": false,
+    "arbitraryPermutationSearch": false,
+    "similarityIdentity": false,
+    "scoreDrivenFrameSelection": false,
+    "worldSpacePrimaryIdentity": false,
+    "mappingPromotion": false,
+    "runtimeClassification": false
+  },
+  "promotesMappings": false,
+  "readyForRsc7Bake": false,
+  "productionRsc7Bake": "BLOCKED",
+  "v0756B": "LOCKED",
+  "buildVerified": false,
+  "goldenDeerVerified": false,
+  "nextGate": "scripts/verify-v0756a-delta.ps1"
+}
