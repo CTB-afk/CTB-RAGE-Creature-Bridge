@@ -1145,3 +1145,37 @@ Alternate census: 1,721 observations, 104/104 alternates observed, 13 with tiny 
 **Next:** v0.7.54 raw quaternion / quantization discriminator.
 
 Detailed evidence: `docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md`.
+
+
+## 2026-10-01 — v0.7.54 source checkpoint prepared
+
+**Area:** raw quaternion-state discrimination for the 13 tiny synchronized v0.7.53 alternate signals  
+**Result:** **SOURCE READY / PRE-BUILD GATE PENDING**
+
+Question: determine whether the 13 signals reflect real encoded source changes, quantization/compression state changes, or decoder/interpolation floor behavior.
+
+Frozen controls:
+
+- exact v0.7.53 sample contexts;
+- same nine deterministic clip times;
+- unchanged v0.7.52/v0.7.53 quaternion decoder semantics;
+- exact 13-ID target set from the owner-verified v0.7.53 result;
+- direct native tags as controls.
+
+New expected artifact:
+
+`*.rsc8-pose-matcher-quaternion-raw-state.json`
+
+Canonical patch:
+
+`patches/v0.7.54/creaturebridge.incremental.patch`
+
+SHA-256:
+
+`5c5892d2386a7dcd93ce6dfa6509045a079d6c0b71cec4b2985f90b195b33813`
+
+Gate:
+
+`scripts/verify-v0754-delta.ps1`
+
+No owner build or Golden Deer v0.7.54 result has been claimed yet. Production RSC7 bake remains blocked.
