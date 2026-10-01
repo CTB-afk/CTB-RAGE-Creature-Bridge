@@ -74,6 +74,13 @@ if (-not (Test-Path -LiteralPath $inner -PathType Leaf)) { throw "Runtime prepar
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $verify -RepoRoot $RepoRoot -ResourceRoot $resourceRoot
 if ($LASTEXITCODE -ne 0) { throw "v0.7.56A runtime source gate failed with exit code $LASTEXITCODE" }
 
+if (-not $NoDeploy) {
+    $serverCfg = Join-Path $ServerDataRoot 'server.cfg'
+    if (-not (Test-Path -LiteralPath $serverCfg -PathType Leaf)) {
+        throw "Refusing deploy because server.cfg was not found: $serverCfg"
+    }
+}
+
 $args = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$inner,'-RepoRoot',$RepoRoot,'-ServerDataRoot',$ServerDataRoot)
 if (-not [string]::IsNullOrWhiteSpace($OfflineJson)) { $args += @('-OfflineJson',$OfflineJson) }
 if (-not [string]::IsNullOrWhiteSpace($SeedBoneMapJson)) { $args += @('-SeedBoneMapJson',$SeedBoneMapJson) }
