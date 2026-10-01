@@ -18,7 +18,7 @@ Last updated: 2026-10-01
 | v0.7.55 norm-safe recensus | **OWNER VERIFIED — 13 -> 0** |
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
-| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / ATTEMPT #1 INVALID + CRASH / runtime-r3 SOURCE GATE PASS / DEPLOY PENDING** |
+| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / ATTEMPT #1 INVALID + CRASH / runtime-r3 DEPLOY PASS / SAFE PROBE PENDING** |
 | v0.7.56A pre-build gate | **PASS — amended canonical patch** |
 | Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
@@ -343,3 +343,16 @@ runtime kit SHA256         = ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e
 ```
 
 This PASS validates the crash-safe source transform only. It does not change the scientific runtime status: GATE-3 and GATE-4 remain INVALID / NOT PROVEN from attempt #1. Full playback remains blocked. Next action: deploy runtime-r3, then run only `ctb56a_gate34_probe`.
+
+
+### runtime-r3 crash-safe deployment — PASS
+
+```text
+Package SHA256     = fb80f9faa27b4ee2d42d82015629d9cf6c2cae8f61a4733ccfb07856588fa21e
+Resource path      = F:\Redm(standlone)\server-data\resources\[ctb]\ctb_v0756a_gate34
+Safe probe         = ctb56a_gate34_probe
+Full playback      = BLOCKED
+Runtime probe      = NOT_RUN
+```
+
+Deployment does not change GATE-3/GATE-4 status. They remain INVALID / NOT PROVEN from attempt #1 until a new validated apparatus exists.
