@@ -1370,3 +1370,19 @@ Scientific semantics changed: **NO**. The deterministic X/Y/Z axis policy is unc
 Because the canonical patch changed before build verification, the prior pre-build PASS for the old patch is preserved as history but superseded for the amended candidate. New canonical patch SHA-256: `c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961`.
 
 Current classification: **SOURCE AMENDED / PRE-BUILD GATE PENDING**. Autopilot remains paused; v0.7.56B remains locked.
+
+## 2026-10-01 — v0.7.56A amended pre-build gate owner PASS
+
+Owner reran the checkpoint gate after the compile-only AxisForCase amendment.
+
+```text
+[PASS] Reconstructed v0.7.55 EngineBuild source from raw committed Git blobs.
+[PASS] Reconstructed v0.7.56A EngineBuild source from raw committed Git blobs.
+[PASS] v0.7.56A OFFLINE PRE-BUILD DELTA GATE PASSED.
+```
+
+Canonical patch SHA-256 remains:
+
+`c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961`
+
+Classification: **PREBUILD_GATE_PASS_BUILD_PENDING**. Autopilot remains paused. GATE-1/GATE-2 are implemented but not yet run; GATE-3/GATE-4 are NOT_RUN; v0.7.56B remains locked.
