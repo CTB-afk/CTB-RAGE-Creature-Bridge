@@ -12,7 +12,7 @@
     "productionRsc7Bake": false,
     "blocker": "Motion-census ambiguity is closed (13 legacy alternate movers -> 0 norm-safe). The remaining blocker is authoritative identity/effect resolution for 104 alternate BoneIds; next authorized stage is v0.7.56A direct causal calibration.",
     "latestResult": "docs/checkpoints/V0.7.55_GOLDEN_DEER_RESULT.md",
-    "nextResearchTarget": "v0.7.56A compatibility-r2 source gate, then redeploy and manual RedM GATE-3/GATE-4",
+    "nextResearchTarget": "v0.7.56A runtime-r3 resolve-only source gate; then one-identity no-playback clip lookup probe",
     "v0753": {
       "ownerVerifiedHead": "3b947115a1c757865bdb2c6fb94612e3a822a2df",
       "ownerVerifiedAt": "2026-10-01T05:15:40+03:00",
@@ -65,11 +65,11 @@
       "readyForRsc7Bake": false
     },
     "autopilotPause": true,
-    "autopilotPauseReason": "Automatic runs remain paused. First RedM start was INVALID before GATE-3/GATE-4 because fxmanifest lacked mandatory rdr3_warning. Deterministic compatibility-r2 transform is prepared; owner source gate must be rerun before redeploy.",
+    "autopilotPauseReason": "Automatic runs remain paused. Owner runtime attempt #1 was INVALID and followed by a RedM client crash; full TaskPlayAnim playback is blocked. runtime-r3 resolve-only source gate is the only authorized next action.",
     "preparedCandidate": {
       "checkpoint": "v0.7.56A-alpha",
       "scope": "OFFLINE_ONLY_GATE1_GATE2",
-      "status": "OFFLINE_VERIFIED_RUNTIME_COMPAT_R2_SOURCE_GATE_PENDING",
+      "status": "OFFLINE_VERIFIED_RUNTIME_ATTEMPT1_INVALID_CRASH_RUNTIME_R3_SOURCE_GATE_PENDING",
       "manifest": "patches/v0.7.56A/manifest.json",
       "gate": "scripts/verify-v0756a-delta.ps1",
       "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
@@ -77,7 +77,7 @@
       "expectedOutput": "<rdrfull-prefix>.rsc8-causal-perturbation-offline.json",
       "expectedTrials": 30,
       "expectedResources": 60,
-      "runtimeGates": "COMPAT_R2_SOURCE_GATE_PENDING",
+      "runtimeGates": "ATTEMPT1_INVALID_RUNTIME_R3_RESOLVE_ONLY_SOURCE_GATE_PENDING",
       "v0756B": "LOCKED",
       "activation": "MANUAL_ONLY_AFTER_SOURCE_REVIEW",
       "preBuildGate": "PASS",
@@ -103,10 +103,10 @@
         "kitSha256": "ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79",
         "sourceGate": "scripts/verify-v0756a-runtime-source.ps1",
         "prepareScript": "scripts/prepare-v0756a-redm-runtime.ps1",
-        "sourceGateStatus": "PENDING_COMPAT_R2_RETRY",
-        "runtimeExecuted": false,
-        "gate3": "NOT_RUN",
-        "gate4": "NOT_RUN",
+        "sourceGateStatus": "PENDING_RUNTIME_R3_RETRY",
+        "runtimeExecuted": true,
+        "gate3": "INVALID_NOT_PROVEN",
+        "gate4": "INVALID_NOT_PROVEN",
         "launcherFix": "RepoRoot resolution moved from parameter default to script body; scientific runtime kit unchanged.",
         "sourceFingerprint": "00ae2222af55fb8c707333a2598f5829fe0a5f74ad7555172f3baab01fb6ee0f",
         "stagingStatus": "DEPLOY_PASS",
@@ -135,6 +135,29 @@
           "scientificSemanticsChanged": false,
           "firstRuntimeStart": "INVALID_BEFORE_GATE",
           "priorDeploySuperseded": true
+        },
+        "attempt1": {
+          "classification": "INVALID",
+          "ownerObservedClientCrash": true,
+          "sourceManifestSha256": "304faf4e2d4c2da5c19bd87c3928eecfc496d4a328410f68c02400ec0c926aab",
+          "evidence": "evidence/runtime/v0.7.56A/v0756a_gate34_20261001T162918Z_1.json",
+          "evidenceSha256": "1a3c2a4750f7192ddbfa124b8036bf88bdeb4eb6f20d7dcb6a8a70dca4e08f08",
+          "validIdentityProofs": "0/60",
+          "validTrials": "0/30",
+          "firstIdentityLoaded": true,
+          "firstIdentityPlaying": false,
+          "elapsedGameTimerMs": 2100,
+          "gate4PoseCaptureReached": false
+        },
+        "fullPlayback": "BLOCKED_AFTER_OWNER_CRASH",
+        "runtimeR3": {
+          "status": "SOURCE_PREPARED_OWNER_GATE_PENDING",
+          "mode": "RESOLVE_ONLY_NO_TASK_PLAY_ANIM",
+          "transformedFxManifestSha256": "1853c136f3d1fc8dae1f17caaa6b3b70a29b1e05366cd977799949ef654b794c",
+          "transformedClientSha256": "152208391e18f9b71384d564eb6885699e92698b8df09f03ae99bfa76a503ada",
+          "expectedRuntimeSourceFingerprint": "8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31",
+          "probeCommand": "ctb56a_gate34_probe",
+          "fullCommand": "BLOCKED"
         }
       }
     }
