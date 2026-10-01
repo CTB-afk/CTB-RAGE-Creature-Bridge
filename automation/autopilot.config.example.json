@@ -6,6 +6,6 @@
   "gta5Root": "F:\\games\\Grand Theft Auto V",
   "creature": "deer",
   "autoPull": true,
-  "runOnlyWhenHeadChanges": true,
+  "runOnlyWhenScientificFingerprintChanges": true,
   "keepLooseDiagnostics": true
 }
