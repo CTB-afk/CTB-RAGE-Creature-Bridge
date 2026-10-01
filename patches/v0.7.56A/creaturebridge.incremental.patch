@@ -877,7 +877,7 @@ new file mode 100644
 +            _ => throw new InvalidDataException($"Unsupported RSC8 animation TypeId={typeId}.")
 +        };
 +
-+        private static Vector3 AxisForCase(int caseIndex) => caseIndex % 3 switch
++        private static Vector3 AxisForCase(int caseIndex) => (caseIndex % 3) switch
 +        {
 +            0 => Vector3.UnitX,
 +            1 => Vector3.UnitY,
