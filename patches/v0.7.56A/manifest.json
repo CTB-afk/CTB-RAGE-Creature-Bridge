@@ -132,9 +132,18 @@
     "kitSha256": "ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79",
     "sourceGate": "scripts/verify-v0756a-runtime-source.ps1",
     "prepareScript": "scripts/prepare-v0756a-redm-runtime.ps1",
-    "ownerSourceGate": "PENDING",
+    "ownerSourceGate": "PENDING_RETRY",
     "runtimeExecuted": false,
     "gate3": "NOT_RUN",
-    "gate4": "NOT_RUN"
+    "gate4": "NOT_RUN",
+    "launcherFix": {
+      "classification": "LAUNCHER_ONLY",
+      "firstOwnerAttempt": "INVALID_BEFORE_GATE",
+      "error": "Join-Path could not bind Path because $PSScriptRoot evaluated empty inside parameter default.",
+      "fix": "RepoRoot now resolves after parameter binding from $MyInvocation.MyCommand.Path in both verify and prepare wrappers.",
+      "scientificSemanticsChanged": false,
+      "kitBytesChanged": false,
+      "kitSha256Unchanged": true
+    }
   }
 }
