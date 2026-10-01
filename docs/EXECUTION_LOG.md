@@ -1116,3 +1116,32 @@ Correct SHA-256:
 A prior documentation/tooling update temporarily recorded an incorrect locally calculated SHA. The patch bytes themselves were not changed by this correction, and no scientific logic or safety gate changed.
 
 Classification: **METADATA / HASH-PIN CORRECTION — NOT A SCIENTIFIC RESULT**.
+
+
+## 2026-10-01 — v0.7.53 real Golden Deer Autopilot result
+
+**Area:** exact PED-linked Pose Matcher alternate-motion census  
+**Result:** **VERIFIED PREFLIGHT / CENSUS PASS — MAPPING REMAINS BLOCKED**
+
+Owner run at HEAD `3b947115a1c757865bdb2c6fb94612e3a822a2df`.
+
+```text
+pre-build delta gate=PASS
+v0.7.53 reconstruction=PASS
+CodeX/EngineHost build=PASS
+Golden Deer preflight=PASS
+expected alternate-motion artifact=PASS
+Autopilot=SUCCESS
+```
+
+Direct controls remained healthy: ordered mapping 19/19, held-out similarity 16/19, moving animation beats bind 15/19, direct gate YES.
+
+Alternate census: 1,721 observations, 104/104 alternates observed, 13 with tiny rotational motion, 13 recurring across at least two ClipSets, 0 with position motion above the frozen threshold. The same 13 moved together in 8 successful contexts across 6 ClipSets; 91/104 were rotation-static.
+
+**Interpretation:** weak synchronized motion consistent with quantization/compression or decoder-floor behavior, but not sufficient for identity mapping.
+
+**Safety:** `Rsc7TrackMapAuthoritative=false`, `ReadyForRsc7Bake=NO`, production bake BLOCKED.
+
+**Next:** v0.7.54 raw quaternion / quantization discriminator.
+
+Detailed evidence: `docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md`.
