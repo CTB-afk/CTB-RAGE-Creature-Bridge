@@ -65,11 +65,11 @@
       "readyForRsc7Bake": false
     },
     "autopilotPause": true,
-    "autopilotPauseReason": "Automatic runs remain paused. v0.7.56A amended candidate passed pre-build and is now build-pending; execute manually only.",
+    "autopilotPauseReason": "Automatic runs remain paused. v0.7.56A amended candidate passed pre-build and owner build; next authorized action is offline GATE-1/GATE-2 preflight only.",
     "preparedCandidate": {
       "checkpoint": "v0.7.56A-alpha",
       "scope": "OFFLINE_ONLY_GATE1_GATE2",
-      "status": "PREBUILD_GATE_PASS_BUILD_PENDING",
+      "status": "BUILD_VERIFIED_OFFLINE_GATES_PENDING",
       "manifest": "patches/v0.7.56A/manifest.json",
       "gate": "scripts/verify-v0756a-delta.ps1",
       "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
@@ -83,8 +83,10 @@
       "preBuildGate": "PASS",
       "preBuildGateVerifiedAt": "2026-10-01T07:35:00+03:00",
       "manualRunner": "automation/ctb-autopilot.ps1 -PreparedCandidate",
-      "lastOwnerBuild": "FAILED_COMPILE_ONLY_CS0019",
-      "compileFix": "AxisForCase parsing fix: (caseIndex % 3) switch; scientific semantics unchanged"
+      "lastOwnerBuild": "PASS",
+      "compileFix": "AxisForCase parsing fix: (caseIndex % 3) switch; scientific semantics unchanged",
+      "buildVerified": true,
+      "buildVerifiedAt": "2026-10-01T07:45:00+03:00"
     }
   },
   "canonicalSource": {
