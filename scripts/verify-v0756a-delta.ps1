@@ -6,7 +6,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
 $Baseline = "3cf856cd4d7a05546824dd577705bdd77504aa24"
 $V56ABaseHead = "c59a89f4273fb51d0815ffcdd39a5fb438251e29"
-$ExpectedPatchSha = "04bd789344da78ec32b0c3ea9498f8c7cf160ddd599babdf1894d92ec0d3dd5b"
+$ExpectedPatchSha = "c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961"
 
 $ExpectedDelta = [ordered]@{
     "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs" = "Modified"
