@@ -5,8 +5,8 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 The goal is not a one-off deer export. The project is building a reusable bridge that can preserve as much RDR2 creature data as GTA V/FiveM can host: geometry, skeletons, skinning, animation, materials/fur, physics, behavior and gameplay interactions.
 
 > **Active branch:** `feature/milestone-02-geometry`  
-> **Latest owner-verified scientific checkpoint:** `v0.7.52-alpha` — **DIRECT-TAG POINTCLOUD CALIBRATION PASS**  
-> **Current source checkpoint:** `v0.7.53-alpha` — **SOURCE READY / PRE-BUILD GATE PENDING**  
+> **Latest owner-verified scientific checkpoint:** `v0.7.53-alpha` — **ALTERNATE MOTION CENSUS PASS / MAPPING UNRESOLVED**  
+> **Current verified source checkpoint:** `v0.7.53-alpha` — **GATE + BUILD + GOLDEN DEER PASS**  
 > **Production RSC7 YCD:** **BLOCKED** until the 104 unresolved alternate animation BoneIds have an authoritative track mapping.
 
 ## Architecture
@@ -109,24 +109,19 @@ Current state:
 - canonical patch corrected after owner-side gates caught invalid hunk counts and three remaining v0.7.52 context mismatches; intended v0.7.53 research logic is unchanged;
 - canonical patch SHA-256:
   `84436c627bc0bb9157cca489e669066d1060d0b5b9be297076c457f2021098e5`
-- build not yet verified;
-- Golden Deer v0.7.53 result does not yet exist.
+- pre-build delta gate: **PASS**;
+- canonical reconstruction: **PASS**;
+- owner CodeX/EngineHost build: **PASS**;
+- Golden Deer preflight: **PASS**;
+- alternate-motion artifact: **PRODUCED**;
+- all 104 alternate IDs observed; 13 show only tiny synchronized rotational variation;
+- no mapping promoted; production bake remains **BLOCKED**.
 
-### Next owner action
+### Next research action
 
-Run exactly:
+Prepare v0.7.54 as an evidence-only **raw quaternion / quantization discriminator** for the 13 tiny synchronized alternate rotation signals.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\verify-v0753-delta.ps1
-```
-
-Only after the gate reports PASS:
-
-1. reconstruct/build v0.7.53 against the pinned local CodeX tree;
-2. require `BUILD SUCCESS`;
-3. run Golden Deer;
-4. inspect `*.rsc8-pose-matcher-alternate-motion-census.json`;
-5. choose the next experiment from evidence only.
+Do not modify verified v0.7.53 patch bytes and do not enable production RSC7 bake.
 
 ## Roadmap
 
@@ -206,7 +201,7 @@ Read in this order when continuing work:
 1. [AGENT.MD](AGENT.MD) — repository operating rules for agents/automation.
 2. [docs/CURRENT_HANDOFF.md](docs/CURRENT_HANDOFF.md) — what to do next.
 3. [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — proven state and blocker.
-4. [docs/checkpoints/V0.7.52_GOLDEN_DEER_CLIPTIME_RESULT.md](docs/checkpoints/V0.7.52_GOLDEN_DEER_CLIPTIME_RESULT.md) — latest verified scientific result.
+4. [docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md](docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md) — latest verified scientific result.
 5. [docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md](docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md) — current experiment.
 6. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — chronological pass/fail history.
 7. [docs/PROJECT_MASTER_PLAN.md](docs/PROJECT_MASTER_PLAN.md) — long-term architecture and success definition.
