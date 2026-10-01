@@ -4,13 +4,13 @@
   "activeBranch": "feature/milestone-02-geometry",
   "scientificState": {
     "latestOwnerVerifiedCheckpoint": "v0.7.53-alpha",
-    "currentSourceCheckpoint": "v0.7.53-alpha",
-    "currentSourceManifest": "patches/v0.7.53/manifest.json",
-    "currentGate": "scripts/verify-v0753-delta.ps1",
-    "status": "PREFLIGHT_VERIFIED_EVIDENCE_REVIEWED",
+    "currentSourceCheckpoint": "v0.7.54-alpha",
+    "currentSourceManifest": "patches/v0.7.54/manifest.json",
+    "currentGate": "scripts/verify-v0754-delta.ps1",
+    "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
     "rsc7TrackMapAuthoritative": false,
     "productionRsc7Bake": false,
-    "blocker": "104 alternate RSC8 animation BoneIds remain unmapped; v0.7.53 observed 104/104 but found only 13 tiny synchronized rotational signals.",
+    "blocker": "The 104 alternate BoneIds remain unmapped; v0.7.54 must discriminate the 13 tiny synchronized quaternion signals at raw encoded-state level before any later correlation experiment.",
     "latestResult": "docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md",
     "nextResearchTarget": "v0.7.54 alternate quaternion raw-state / quantization discriminator",
     "v0753": {
@@ -76,6 +76,7 @@
   "metadata": {
     "updatedDate": "2026-10-01",
     "verifiedRepositoryHead": "3b947115a1c757865bdb2c6fb94612e3a822a2df",
-    "verifiedRunTimestamp": "2026-10-01T05:15:40+03:00"
+    "verifiedRunTimestamp": "2026-10-01T05:15:40+03:00",
+    "currentSourcePreparedFrom": "10444d7ea685a0936426b636e4e913088f091794"
   }
 }
