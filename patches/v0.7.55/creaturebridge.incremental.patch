@@ -1,0 +1,218 @@
+diff --git a/BUILD_ENGINE.bat b/BUILD_ENGINE.bat
+--- a/BUILD_ENGINE.bat
++++ b/BUILD_ENGINE.bat
+@@ -3,5 +3,5 @@
+ cd /d "%~dp0"
+-title CTB Creature Bridge - CodeX Engine Builder v0.7.54
+-
+-echo CTB Creature Bridge - CodeX Engine Builder v0.7.54
++title CTB Creature Bridge - CodeX Engine Builder v0.7.55
++
++echo CTB Creature Bridge - CodeX Engine Builder v0.7.55
+ echo.
+diff --git a/CTB-CreatureBridge.EngineHost/Program.cs b/CTB-CreatureBridge.EngineHost/Program.cs
+--- a/CTB-CreatureBridge.EngineHost/Program.cs
++++ b/CTB-CreatureBridge.EngineHost/Program.cs
+@@ -485,2 +485,3 @@
+             ".rsc8-pose-matcher-quaternion-raw-state.json",
++            ".rsc8-pose-matcher-normsafe-motion-recensus.json",
+             ".rsc7-bake-manifest.json",
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -12845,2 +12845,4 @@
+                 var quaternionRawObservations = new List<PoseMatcherQuaternionRawObservation>();
++                var normSafeMotionRows = new List<object>();
++                var normSafeMotionObservations = new List<PoseMatcherAlternateMotionObservation>();
+                 var pointFlagHistogram = new Dictionary<uint, int>();
+@@ -13128,2 +13130,5 @@
+                         if (rawObservations != null) quaternionRawObservations.AddRange(rawObservations);
++                        var normSafeMotionRow = BuildRsc8PoseMatcherAlternateMotionCensusSample(sample.Sample, animationContexts, directSet, alternateSet, clipMatches.Count, out var normSafeObservations, true);
++                        normSafeMotionRows.Add(normSafeMotionRow);
++                        if (normSafeObservations != null) normSafeMotionObservations.AddRange(normSafeObservations);
+ 
+@@ -13380,2 +13385,78 @@
+                 }
++                if (seedSourceSkeleton != null)
++                {
++                    const string resolverSuffix = ".rsc8-pose-matcher-sample-clip-resolver.json";
++                    var normSafePath = resolverPath.EndsWith(resolverSuffix, StringComparison.OrdinalIgnoreCase)
++                        ? resolverPath.Substring(0, resolverPath.Length - resolverSuffix.Length) + ".rsc8-pose-matcher-normsafe-motion-recensus.json"
++                        : resolverPath + ".rsc8-pose-matcher-normsafe-motion-recensus.json";
++                    var legacyDirect = alternateMotionObservations.Where(x => x.IsDirect).ToList();
++                    var legacyAlternate = alternateMotionObservations.Where(x => x.IsAlternate).ToList();
++                    var correctedDirect = normSafeMotionObservations.Where(x => x.IsDirect).ToList();
++                    var correctedAlternate = normSafeMotionObservations.Where(x => x.IsAlternate).ToList();
++                    var legacyDirectMoving = legacyDirect.Where(x => x.PositionMoving || x.RotationMoving).Select(x => x.BoneId).Distinct().ToHashSet();
++                    var correctedDirectMoving = correctedDirect.Where(x => x.PositionMoving || x.RotationMoving).Select(x => x.BoneId).Distinct().ToHashSet();
++                    var legacyAlternateMoving = legacyAlternate.Where(x => x.PositionMoving || x.RotationMoving).Select(x => x.BoneId).Distinct().ToHashSet();
++                    var correctedAlternateMoving = correctedAlternate.Where(x => x.PositionMoving || x.RotationMoving).Select(x => x.BoneId).Distinct().ToHashSet();
++                    var correctedAlternateRotationMoving = correctedAlternate.Where(x => x.RotationMoving).Select(x => x.BoneId).Distinct().ToHashSet();
++                    var correctedAlternatePositionMoving = correctedAlternate.Where(x => x.PositionMoving).Select(x => x.BoneId).Distinct().ToHashSet();
++                    var clearedAlternateIds = legacyAlternateMoving.Except(correctedAlternateMoving).ToHashSet();
++                    var normSafeProbe = new
++                    {
++                        SchemaVersion = 1,
++                        Probe = "v0.7.55-norm-safe-quaternion-motion-recensus",
++                        Safety = new { EvidenceOnly = true, AlternateAnalysisAllowed = true, AlternateMappingAllowed = false, MappingPromotionAllowed = false, HungarianAssignmentAllowed = false, ArbitraryPermutationSearchAllowed = false, NumericNearestAllowed = false, ScoreDrivenFrameSelectionAllowed = false, ReadyForRsc7BakeChanged = false, ProductionRsc7Bake = "BLOCKED" },
++                        Basis = new
++                        {
++                            V0754RawStateDiscriminator = "PREFLIGHT_VERIFIED",
++                            SamplePolicy = "same exact typed Pose Matcher contexts and 9 deterministic equally-spaced clip times as v0.7.53/v0.7.54",
++                            Decoder = "unchanged v0.7.52/v0.7.53/v0.7.54 decoder semantics",
++                            LegacyRotationMetric = "2*acos(abs(dot(qA,qB))) assumes exactly unit float quaternions",
++                            CorrectedRotationMetric = "2*acos(clamp(abs(dot(qA,qB))/(length(qA)*length(qB)),0,1)) using double component arithmetic",
++                            RotationMotionEpsilonRad = 0.00001
++                        },
++                        Summary = new
++                        {
++                            Samples = normSafeMotionRows.Count,
++                            Observations = normSafeMotionObservations.Count,
++                            DirectIdsObserved = correctedDirect.Select(x => x.BoneId).Distinct().Count(),
++                            LegacyDirectIdsWithMotion = legacyDirectMoving.Count,
++                            NormSafeDirectIdsWithMotion = correctedDirectMoving.Count,
++                            AlternateNamespaceIds = alternateSet.Count,
++                            AlternateIdsObserved = correctedAlternate.Select(x => x.BoneId).Distinct().Count(),
++                            LegacyAlternateIdsWithMotion = legacyAlternateMoving.Count,
++                            NormSafeAlternateIdsWithMotion = correctedAlternateMoving.Count,
++                            NormSafeAlternateIdsWithRotationMotion = correctedAlternateRotationMoving.Count,
++                            NormSafeAlternateIdsWithPositionMotion = correctedAlternatePositionMoving.Count,
++                            AlternateIdsClearedByNormSafeMetric = clearedAlternateIds.Count
++                        },
++                        LegacyAlternateIdsWithMotion = legacyAlternateMoving.OrderBy(x => x).Select(x => $"0x{x:X4}").ToList(),
++                        NormSafeAlternateIdsWithMotion = correctedAlternateMoving.OrderBy(x => x).Select(x => $"0x{x:X4}").ToList(),
++                        AlternateIdsClearedByNormSafeMetric = clearedAlternateIds.OrderBy(x => x).Select(x => $"0x{x:X4}").ToList(),
++                        PerAlternateId = correctedAlternate.GroupBy(x => x.BoneId).OrderBy(g => g.Key).Select(g => new
++                        {
++                            BoneId = $"0x{g.Key:X4}",
++                            Observations = g.Count(),
++                            DistinctClipSets = g.Select(x => x.ClipSet).Distinct().Count(),
++                            LegacyRotationMovingContexts = legacyAlternate.Count(x => x.BoneId == g.Key && x.RotationMoving),
++                            NormSafeRotationMovingContexts = g.Count(x => x.RotationMoving),
++                            PositionMovingContexts = g.Count(x => x.PositionMoving),
++                            LegacyMaxRotationPairAngleRad = legacyAlternate.Where(x => x.BoneId == g.Key).Select(x => x.MaxRotationPairAngleRad).DefaultIfEmpty(0).Max(),
++                            NormSafeMaxRotationPairAngleRad = g.Select(x => x.MaxRotationPairAngleRad).DefaultIfEmpty(0).Max(),
++                            MaxPositionPairDistance = g.Select(x => x.MaxPositionPairDistance).DefaultIfEmpty(0).Max()
++                        }).ToList(),
++                        SamplesData = normSafeMotionRows,
++                        Rules = new[]
++                        {
++                            "Motion recensus only: no alternate BoneId is assigned to a seed/native bone.",
++                            "Only the rotation angular-distance metric differs from the verified v0.7.53 census.",
++                            "Exact sample contexts, times, decoder, position metric, and motion epsilon are frozen.",
++                            "Direct native tags are controls only.",
++                            "No nearest-neighbour, ordinal/index pairing, Hungarian assignment, permutation search, or mapping promotion is performed.",
++                            "ReadyForRsc7Bake remains NO regardless of recensus results."
++                        }
++                    };
++                    File.WriteAllText(normSafePath, JsonSerializer.Serialize(normSafeProbe, new JsonSerializerOptions { WriteIndented = true }));
++                    log?.Invoke($"[RDR-ANIM] Norm-safe quaternion motion recensus: samples={normSafeMotionRows.Count:N0}, observations={normSafeMotionObservations.Count:N0}, legacyAlternateMoving={legacyAlternateMoving.Count:N0}, normSafeAlternateMoving={correctedAlternateMoving.Count:N0}, cleared={clearedAlternateIds.Count:N0}");
++                    log?.Invoke($"[RDR-ANIM] POSE MATCHER NORM-SAFE MOTION RECENSUS REPORT: {normSafePath}");
++                }
+ 
+@@ -13397,2 +13478,27 @@
+ 
++        private static double QuaternionAngularDistanceRadNormSafe(Quaternion a, Quaternion b)
++        {
++            var dot = Math.Abs(
++                ((double)a.X * b.X) +
++                ((double)a.Y * b.Y) +
++                ((double)a.Z * b.Z) +
++                ((double)a.W * b.W));
++            var normA2 =
++                ((double)a.X * a.X) +
++                ((double)a.Y * a.Y) +
++                ((double)a.Z * a.Z) +
++                ((double)a.W * a.W);
++            var normB2 =
++                ((double)b.X * b.X) +
++                ((double)b.Y * b.Y) +
++                ((double)b.Z * b.Z) +
++                ((double)b.W * b.W);
++            var denominator = Math.Sqrt(normA2 * normB2);
++            if (!CalibrationFinite(denominator) || denominator <= 1e-24)
++                throw new InvalidDataException("Quaternion angular-distance denominator is invalid.");
++            var cosine = Math.Max(0.0, Math.Min(1.0, dot / denominator));
++            return 2.0 * Math.Acos(cosine);
++        }
++
++
+         private sealed class PoseMatcherAlternateMotionObservation
+@@ -13419,3 +13525,4 @@
+             int exactTypedClipMatches,
+-            out List<PoseMatcherAlternateMotionObservation> observations)
++            out List<PoseMatcherAlternateMotionObservation> observations,
++            bool normSafeRotationMetric = false)
+         {
+@@ -13543,3 +13650,16 @@
+                         for (var i = 0; i < positions.Count; i++) for (var j = i + 1; j < positions.Count; j++) maxPos = Math.Max(maxPos, Vector3.Distance(positions[i], positions[j]));
+-                        for (var i = 0; i < rotations.Count; i++) for (var j = i + 1; j < rotations.Count; j++) { var dot = Math.Min(1.0, Math.Abs((double)Quaternion.Dot(rotations[i], rotations[j]))); maxRot = Math.Max(maxRot, 2.0 * Math.Acos(dot)); }
++                        for (var i = 0; i < rotations.Count; i++) for (var j = i + 1; j < rotations.Count; j++)
++                        {
++                            double angle;
++                            if (normSafeRotationMetric)
++                            {
++                                angle = QuaternionAngularDistanceRadNormSafe(rotations[i], rotations[j]);
++                            }
++                            else
++                            {
++                                var dot = Math.Min(1.0, Math.Abs((double)Quaternion.Dot(rotations[i], rotations[j])));
++                                angle = 2.0 * Math.Acos(dot);
++                            }
++                            maxRot = Math.Max(maxRot, angle);
++                        }
+                         var obs = new PoseMatcherAlternateMotionObservation { BoneId = boneId, ClipSet = sample.ClipSet.Hash, Clip = sample.Clip.Hash, Animation = anim.Name, IsDirect = directSet.Contains(boneId), IsAlternate = alternateSet.Contains(boneId), PositionPresent = positionPresent, RotationPresent = rotationPresent, PositionMoving = maxPos > positionMotionEpsilon, RotationMoving = maxRot > rotationMotionEpsilon, MaxPositionPairDistance = maxPos, MaxRotationPairAngleRad = maxRot };
+diff --git a/CodeX.Games.CreatureBridge/README.md b/CodeX.Games.CreatureBridge/README.md
+--- a/CodeX.Games.CreatureBridge/README.md
++++ b/CodeX.Games.CreatureBridge/README.md
+@@ -1,1 +1,5 @@
++# CTB Creature Bridge - v0.7.55 research checkpoint
++
++v0.7.55 performs a norm-safe quaternion motion recensus after v0.7.54 proved the 13 tiny alternate signals have unchanged StaticQuaternion raw state. It preserves the exact sample population, nine deterministic clip times, decoder, position metric, and motion epsilon; only quaternion angular distance is corrected by dividing the dot product by both quaternion norms. Legacy and corrected motion counts are reported side-by-side. No alternate mapping or production RSC7 bake is allowed.
++
+ # CTB Creature Bridge - v0.7.54 research checkpoint
+diff --git a/README.txt b/README.txt
+--- a/README.txt
++++ b/README.txt
+@@ -1,1 +1,4 @@
++v0.7.55-alpha adds a norm-safe quaternion motion recensus after v0.7.54 identified the v0.7.53 13-ID signal as an angular-metric precision floor. It changes only quaternion angular-distance measurement and preserves the exact sample policy, decoder, thresholds, and no-mapping safety contract.
++
++
+ v0.7.54-alpha adds a raw quaternion-state discriminator for the 13 tiny synchronized alternate rotation signals verified in v0.7.53. It records encoded scalar tokens and quantization metadata without changing decoder semantics or promoting any BoneId mapping.
+diff --git a/VERSION.txt b/VERSION.txt
+--- a/VERSION.txt
++++ b/VERSION.txt
+@@ -1,1 +1,1 @@
+-v0.7.54-alpha
++v0.7.55-alpha
+diff --git a/HOTFIX_v0.7.55_NORMSAFE_QUATERNION_MOTION_RECENSUS.txt b/HOTFIX_v0.7.55_NORMSAFE_QUATERNION_MOTION_RECENSUS.txt
+new file mode 100644
+--- /dev/null
++++ b/HOTFIX_v0.7.55_NORMSAFE_QUATERNION_MOTION_RECENSUS.txt
+@@ -0,0 +1,26 @@
++CTB Creature Bridge v0.7.55-alpha
++Norm-Safe Quaternion Motion Recensus
++
++v0.7.54 result:
++The 13 v0.7.53 alternate motion signals have StaticQuaternion channel layout, one raw state, zero raw transitions, zero scalar steps, and zero frame-level decoded angular range.
++The legacy angle metric can report positive motion when float quaternions are not numerically exact unit length.
++
++Research question:
++After correcting quaternion angular distance for actual quaternion norms, do any of the 104 alternate IDs show real motion in the exact Pose Matcher sample population?
++
++Frozen inputs:
++- exact v0.7.53/v0.7.54 sample population
++- same 9 deterministic sample times
++- unchanged quaternion decoder
++- unchanged position metric
++- unchanged 1e-5 rad rotation motion epsilon
++- direct native tags remain controls
++
++Changed measurement only:
++cos(theta/2) = abs(dot(qA,qB)) / (length(qA) * length(qB))
++angle = 2 * acos(clamp(cos(theta/2), 0, 1))
++
++Safety:
++No alternate mapping, ordinal pairing, numeric-nearest mapping, Hungarian assignment, permutation search, score-driven frame selection, or mapping promotion.
++ReadyForRsc7Bake remains NO and production RSC7 bake remains BLOCKED.
++
