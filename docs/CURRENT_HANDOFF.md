@@ -286,6 +286,14 @@ Prepared and frozen:
 
 The repository-side reconstructed snapshot bytes match the frozen SHA. This is source preparation only; the owner Windows source gate has not run.
 
+### Runtime source-gate launcher fix
+
+The first owner source-gate attempt did not execute the gate. PowerShell evaluated `$PSScriptRoot` as empty inside the `RepoRoot` parameter default, causing `Join-Path` to stop before runtime-kit reconstruction.
+
+Both repository wrappers now resolve the script directory after parameter binding from `$MyInvocation.MyCommand.Path`.
+
+Classification: **launcher-only fix**. The frozen runtime kit bytes and SHA-256 are unchanged, and GATE-3/GATE-4 remain NOT_RUN.
+
 ### Next owner action
 
 ```powershell
