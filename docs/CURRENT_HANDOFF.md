@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — PRE-BUILD PASS / BUILD VERIFIED / GATE-1+2 PENDING**
+- prepared candidate: **v0.7.56A-alpha — OFFLINE GATE-1+2 VERIFIED / RUNTIME GATE-3+4 PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -106,7 +106,7 @@ Evidence:
 
 ## Prepared checkpoint — v0.7.56A
 
-**PRE-BUILD GATE PASS AFTER COMPILE-ONLY PATCH AMENDMENT. Automatic Autopilot remains PAUSED.**
+**OFFLINE GATE-1 + GATE-2 VERIFIED. Runtime GATE-3/GATE-4 remain NOT_RUN. Automatic Autopilot remains PAUSED.**
 
 The active build checkpoint remains `v0.7.55-alpha` intentionally. The prepared v0.7.56A candidate is recorded in `BUILD_MANIFEST.scientificState.preparedCandidate`.
 
@@ -250,14 +250,35 @@ Current state:
 
 ```text
 PRE-BUILD GATE                    PASS
-GATE-1 Normalization Fidelity     IMPLEMENTED / PREFLIGHT PENDING
-GATE-2 Target-Only Offline Delta  IMPLEMENTED / PREFLIGHT PENDING
+GATE-1 Normalization Fidelity     PASS
+GATE-2 Target-Only Offline Delta  PASS
 GATE-3 Runtime Cache Identity     NOT RUN
 GATE-4 True Local Rotation        NOT RUN
 Automatic Autopilot              PAUSED
 v0.7.56B                          LOCKED
 ```
 
+### v0.7.56A offline result
+
+```text
+Trials                   = 30 / 30
+GeneratedResources       = 60 / 60
+NormalizationGatePass    = PASS
+TargetOnlyDeltaGatePass  = PASS
+ReopenGatePass           = PASS
+OfflineGatePass          = PASS
+Classification           = OFFLINE_READY_RUNTIME_PENDING
+RuntimeCacheIdentityGate = NOT_RUN
+TrueLocalRotationGate    = NOT_RUN
+```
+
+Evidence: `docs/checkpoints/V0.7.56A_OFFLINE_RESULT.md`.
+
 ### Next owner action
 
-Run the already-built EngineHost against Golden Deer for the offline GATE-1/GATE-2 evidence only. Autopilot remains paused; GATE-3/GATE-4 and RedM remain locked.
+Do not open v0.7.56B yet. Prepare/run only the v0.7.56A runtime calibration layer: GATE-3 cache/reload identity proof plus GATE-4 true parent-local rotation capability. The 10 known Direct IDs still require 10/10 expected winners and 3/3 repeat agreement. Autopilot remains paused.
+
+
+### Evidence packaging note
+
+The compact research bundle from the owner run does not include the new causal-offline JSON or the generated 60-YCD package. The standalone causal artifact was generated and parsed successfully because loose diagnostics were retained. This is non-blocking for the verified offline result, but preserve the standalone artifact separately.
