@@ -5,8 +5,7 @@ Private R&D project for a high-fidelity **Red Dead Redemption 2 -> GTA V / FiveM
 The goal is not a one-off deer export. The project is building a reusable bridge that can preserve as much RDR2 creature data as GTA V/FiveM can host: geometry, skeletons, skinning, animation, materials/fur, physics, behavior and gameplay interactions.
 
 > **Active branch:** `feature/milestone-02-geometry`  
-> **Latest owner-verified scientific checkpoint:** `v0.7.54-alpha` — **13-ID MOTION SIGNAL CLASSIFIED AS NUMERICAL METRIC FLOOR**  
-> **Current source checkpoint:** `v0.7.55-alpha` — **SOURCE READY / PRE-BUILD GATE PENDING**  
+> **Latest owner-verified scientific checkpoint:** `v0.7.55-alpha` — **NORM-SAFE RECENSUS PASS / 13 -> 0**nt source checkpoint:** `v0.7.55-alpha` — **SOURCE READY / PRE-BUILD GATE PENDING**  
 > **Production RSC7 YCD:** **BLOCKED** until the 104 unresolved alternate animation BoneIds have an authoritative track mapping.
 
 ## Architecture
@@ -91,52 +90,21 @@ Production RSC7 YCD = BLOCKED
 
 No ordinal pairing, numeric-nearest mapping, arbitrary permutation search or heuristic mapping promotion is accepted as production evidence.
 
-## Current checkpoint — v0.7.55-alpha
+## Latest verified checkpoint — v0.7.55-alpha
 
-Checkpoint: **Norm-Safe Quaternion Motion Recensus**
-
-v0.7.54 verified that all 13 previously moving alternate IDs have one unchanged `StaticQuaternion` raw state, zero raw transitions and zero frame-level angular range. The old ~0.04–0.056° signal came from an angular-distance formula that assumed float quaternions were exactly unit length.
-
-v0.7.55 changes one measurement only:
+**Norm-Safe Quaternion Motion Recensus: PASS**
 
 ```text
-legacy:
-2*acos(abs(dot(qA,qB)))
-
-corrected:
-2*acos(clamp(abs(dot(qA,qB))/(length(qA)*length(qB)),0,1))
+Direct moving:    41 -> 41
+Alternate moving: 13 -> 0
+Alternates seen:  104/104
 ```
 
-Frozen:
+The largest alternate norm-safe residual is `1.6858739404357617e-7 rad`, far below the frozen `1e-5 rad` threshold.
 
-- exact sample population;
-- same 9 deterministic times;
-- decoder;
-- position metric;
-- 1e-5 rad motion epsilon;
-- direct controls;
-- all mapping restrictions.
+The motion-census branch is closed. The next authorized stage is **v0.7.56A Causal Perturbation Calibration** using 10 known direct IDs, 3 repetitions each, parent-local transforms, and a cache/reload proof.
 
-Current state:
-
-- source prepared;
-- canonical patch SHA-256: `0bbfc27ff12e6afbb79d1f04304c6e770f688b886496904ca21203224453c05e`;
-- pre-build gate pending;
-- build not yet verified;
-- Golden Deer v0.7.55 result does not yet exist;
-- production RSC7 bake remains blocked.
-
-Expected artifact:
-
-`*.rsc8-pose-matcher-normsafe-motion-recensus.json`
-
-### Next owner action
-
-Run the manual Autopilot:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.ps1
-```
+v0.7.56B remains blocked until calibration passes.
 
 
 ## Roadmap
@@ -217,7 +185,7 @@ Read in this order when continuing work:
 1. [AGENT.MD](AGENT.MD) — repository operating rules for agents/automation.
 2. [docs/CURRENT_HANDOFF.md](docs/CURRENT_HANDOFF.md) — what to do next.
 3. [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — proven state and blocker.
-4. [docs/checkpoints/V0.7.54_GOLDEN_DEER_RESULT.md](docs/checkpoints/V0.7.54_GOLDEN_DEER_RESULT.md) — latest verified scientific result.
+4. [docs/checkpoints/V0.7.55_GOLDEN_DEER_RESULT.md](docs/checkpoints/V0.7.55_GOLDEN_DEER_RESULT.md) — latest verified scientific result.
 5. [docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md](docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md) — current experiment.
 6. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — chronological pass/fail history.
 7. [docs/PROJECT_MASTER_PLAN.md](docs/PROJECT_MASTER_PLAN.md) — long-term architecture and success definition.
