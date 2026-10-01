@@ -132,3 +132,63 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.p
 It must run the v0.7.55 gate first and fail closed on any gate/build/artifact error.
 
 Do not run production RSC7 bake.
+
+
+## Approved post-v0.7.55 direction
+
+Do **not** start v0.7.56 before v0.7.55 is owner-verified.
+
+After v0.7.55 is classified:
+
+```text
+v0.7.56A
+Causal Perturbation Calibration
+10 known direct IDs
+1 ID / trial
+3 repetitions
+local-space relative-to-parent measurement
+unique dictionary/clip identity or proven reload
+PASS only on 10/10 expected wins with no unrelated local bone above noise
+        ↓
+v0.7.56B
+Alternate Causal Fingerprinting
+8–16 IDs / batch
+orthogonal temporal codes
+guard frames
+local-space correlation
+        ↓
+Effect Classification
+        ↓
+Authoritative Effect Map
+```
+
+Primary identity evidence must be local-space transform response. World-space is secondary only.
+
+Allowed effect classes:
+
+```text
+DIRECT_BONE_EFFECT
+PARENT_CHAIN_EFFECT
+MULTI_BONE_EFFECT
+CONTROL_HELPER
+IK_EFFECT
+PHYSICS_EFFECT
+NO_RUNTIME_EFFECT
+AMBIGUOUS
+```
+
+Independent future GTA research path:
+
+```text
+ResearchPartialBake=YES
+ProductionBake=NO
+Direct resolved tracks=256
+Unresolved tracks=420 -> ExplicitDrop only
+SilentDrop=false
+```
+
+The 23 zero/special tracks are not automatically discarded; root/special semantics must be classified first.
+
+Full approved plan:
+
+`docs/plans/V0.7.56_CAUSAL_PERTURBATION_PLAN.md`
