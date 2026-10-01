@@ -65,24 +65,26 @@
       "readyForRsc7Bake": false
     },
     "autopilotPause": true,
-    "autopilotPauseReason": "Automatic runs remain paused. v0.7.56A may only be executed explicitly with -PreparedCandidate.",
+    "autopilotPauseReason": "Automatic runs remain paused. v0.7.56A canonical patch was amended by a compile-only fix; rerun verify-v0756a-delta.ps1 before any prepared-candidate build.",
     "preparedCandidate": {
       "checkpoint": "v0.7.56A-alpha",
       "scope": "OFFLINE_ONLY_GATE1_GATE2",
-      "status": "PREBUILD_GATE_PASS_BUILD_PENDING",
+      "status": "SOURCE_AMENDED_PREBUILD_GATE_PENDING",
       "manifest": "patches/v0.7.56A/manifest.json",
       "gate": "scripts/verify-v0756a-delta.ps1",
       "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
-      "patchSha256": "04bd789344da78ec32b0c3ea9498f8c7cf160ddd599babdf1894d92ec0d3dd5b",
+      "patchSha256": "c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961",
       "expectedOutput": "<rdrfull-prefix>.rsc8-causal-perturbation-offline.json",
       "expectedTrials": 30,
       "expectedResources": 60,
       "runtimeGates": "NOT_RUN",
       "v0756B": "LOCKED",
       "activation": "MANUAL_ONLY_AFTER_SOURCE_REVIEW",
-      "preBuildGate": "PASS",
-      "preBuildGateVerifiedAt": "2026-10-01T07:26:00+03:00",
-      "manualRunner": "automation/ctb-autopilot.ps1 -PreparedCandidate"
+      "preBuildGate": "PENDING",
+      "preBuildGateVerifiedAt": null,
+      "manualRunner": "automation/ctb-autopilot.ps1 -PreparedCandidate",
+      "lastOwnerBuild": "FAILED_COMPILE_ONLY_CS0019",
+      "compileFix": "AxisForCase parsing fix: (caseIndex % 3) switch; scientific semantics unchanged"
     }
   },
   "canonicalSource": {
