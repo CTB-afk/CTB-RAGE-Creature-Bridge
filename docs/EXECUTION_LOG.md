@@ -1492,3 +1492,20 @@ No kit reconstruction, SHA gate, RedM deployment, GATE-3, or GATE-4 executed.
 Fix applied to both runtime wrappers: `RepoRoot` is now optional in the param block and is resolved in the script body from `$MyInvocation.MyCommand.Path`. The frozen runtime kit was not changed and remains SHA-256 `ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79`.
 
 Next action: rerun the same owner source-gate command.
+
+
+## 2026-10-01 — v0.7.56A runtime source gate owner PASS
+
+Owner reran the source gate after the launcher-only fix.
+
+```text
+[PASS] v0.7.56A runtime GATE-3/GATE-4 source gate passed.
+[CTB] Runtime source fingerprint: 00ae2222af55fb8c707333a2598f5829fe0a5f74ad7555172f3baab01fb6ee0f
+[CTB] Safety: no DERIVED_DIRECTION_ONLY fallback; no GetPedBoneIndex mapping; v0.7.56B locked; production RSC7 blocked.
+[PASS] v0.7.56A runtime kit SHA verified: ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79
+[PASS] v0.7.56A GATE-3/GATE-4 runtime SOURCE GATE PASSED.
+```
+
+Classification: **SOURCE GATE PASS / RUNTIME NOT RUN**.
+
+No RedM runtime trial executed. GATE-3/GATE-4 remain NOT_RUN. Next authorized step is `prepare-v0756a-redm-runtime.ps1 -NoDeploy` to verify and stage all 60 YCD identities and the proven 150/150 seed-bone profile before deployment.
