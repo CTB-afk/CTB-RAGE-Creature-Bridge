@@ -1650,3 +1650,20 @@ GATE-3/GATE-4 runtime SOURCE GATE = PASS
 Classification: **runtime-r3 SOURCE GATE PASS / DEPLOY PENDING**.
 
 This does not reclassify attempt #1 and does not pass GATE-3 or GATE-4. Full `ctb56a_gate34` remains blocked. Only deployment followed by `ctb56a_gate34_probe` is authorized.
+
+
+## 2026-10-01 — runtime-r3 crash-safe deployment owner PASS
+
+Owner deployed runtime-r3 to the actual RedM server-data root.
+
+```text
+Runtime fingerprint = 8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31
+Verified YCDs       = 60 / 60
+Seed bones          = 150 / 150
+Package SHA256      = fb80f9faa27b4ee2d42d82015629d9cf6c2cae8f61a4733ccfb07856588fa21e
+Resource            = F:\Redm(standlone)\server-data\resources\[ctb]\ctb_v0756a_gate34
+```
+
+Classification: **DEPLOY PASS / SAFE PROBE NOT RUN**.
+
+Only `ctb56a_gate34_probe` is authorized. Full `ctb56a_gate34` remains blocked and must not be retried.
