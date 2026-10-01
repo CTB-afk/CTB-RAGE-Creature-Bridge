@@ -69,7 +69,7 @@ Materials/fur are not complete; that belongs to Milestone 7.
 
 ## Milestone 5 — Animation source + namespace research
 
-Status: **ACTIVE — late stage; v0.7.55 owner verified / v0.7.56A authorized**
+Status: **ACTIVE — late stage; v0.7.55 owner verified / v0.7.56A offline source prepared but inactive**
 
 ### Completed
 
@@ -110,7 +110,7 @@ direct moving=41 -> 41
 
 `v0.7.56A-alpha — Causal Perturbation Calibration`
 
-10 known direct IDs, one independent trial each, 3 repetitions, parent-local transform response, and cache/reload proof. v0.7.56B remains blocked until 56A passes.
+Offline GATE-1/GATE-2 source is prepared for 10 known direct IDs × 3 repetitions. Runtime GATE-3/GATE-4 remain NOT RUN. Autopilot remains paused; v0.7.56B remains blocked until the full 30/30 calibration passes.
 
 Exit criteria for Milestone 5:
 
