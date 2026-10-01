@@ -1347,3 +1347,26 @@ Classification: **PREBUILD_GATE_PASS_BUILD_PENDING**.
 Automatic Autopilot remains paused. A new explicit `-PreparedCandidate` switch allows only manual execution of the recorded v0.7.56A candidate while normal/scheduled invocations continue to stop at the repository pause.
 
 Runtime GATE-3/GATE-4 remain NOT RUN. v0.7.56B remains LOCKED.
+
+## 2026-10-01 — v0.7.56A first owner build attempt — compile-only failure
+
+The owner reconstructed v0.7.56A successfully and launched the real CodeX/EngineHost build. Core, GTA5, and RDR2 projects compiled; `CodeX.Games.CreatureBridge` stopped on one compile error before any GATE-1/GATE-2 scientific execution:
+
+```text
+Rdr2CausalPerturbationOfflineProbe.cs(853,62): error CS0019:
+Operator '%' cannot be applied to operands of type 'int' and 'Vector3'
+```
+
+Root cause: C# switch-expression parsing of `caseIndex % 3 switch`.
+
+Compile-only correction:
+
+```csharp
+private static Vector3 AxisForCase(int caseIndex) => (caseIndex % 3) switch
+```
+
+Scientific semantics changed: **NO**. The deterministic X/Y/Z axis policy is unchanged. No thresholds, pulse parameters, carrier identity, target IDs, gate logic, runtime rules, or production RSC7 state changed.
+
+Because the canonical patch changed before build verification, the prior pre-build PASS for the old patch is preserved as history but superseded for the amended candidate. New canonical patch SHA-256: `c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961`.
+
+Current classification: **SOURCE AMENDED / PRE-BUILD GATE PENDING**. Autopilot remains paused; v0.7.56B remains locked.
