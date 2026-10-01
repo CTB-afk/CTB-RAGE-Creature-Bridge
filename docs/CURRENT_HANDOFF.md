@@ -258,10 +258,10 @@ Automatic Autopilot              PAUSED
 v0.7.56B                          LOCKED
 ```
 
-### Manual prepared-candidate command
+### Next owner command
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.ps1 -PreparedCandidate
+git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0756a-delta.ps1
 ```
 
-The explicit switch bypasses the repository pause only for the recorded prepared candidate. Ordinary scheduled/manual Autopilot calls without the switch remain paused.
+Do not run `-PreparedCandidate` yet. The prepared-candidate runner remains fail-closed while `preBuildGate=PENDING`. Ordinary scheduled/manual Autopilot calls remain paused.
