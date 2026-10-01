@@ -1,0 +1,1174 @@
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+--- a/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs
+@@ -577,6 +577,18 @@
+                 seedRuntimeSkeleton,
+                 seedSourceSkeleton,
+                 log);
++
++            // v0.7.56A: after v0.7.55 closed the alternate-motion numerical artifact,
++            // build a writable RawFloat normalization of one frozen known-direct carrier,
++            // generate unique baseline/pulse RSC8 YCD resources, reopen them, and prove
++            // normalization fidelity plus target-only semantic delta before any RedM work.
++            // Offline evidence only: runtime/cache/local-transform gates remain NOT RUN.
++            new Rdr2CausalPerturbationOfflineProbe().Write(
++                manager,
++                report,
++                seedSourceSkeleton,
++                log);
++
+ 
+             var legacyAuthoritative =
+                 report.LocomotionCandidateReady &&
+diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2CausalPerturbationOfflineProbe.cs b/CodeX.Games.CreatureBridge/Geometry/Rdr2CausalPerturbationOfflineProbe.cs
+new file mode 100644
+--- /dev/null
++++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2CausalPerturbationOfflineProbe.cs
+@@ -0,0 +1,1147 @@
++using CodeX.Core.Utilities;
++using CodeX.Games.CreatureBridge.IR;
++using CodeX.Games.RDR2.Files;
++using CodeX.Games.RDR2.RPF8;
++using CodeX.Games.RDR2.RSC8;
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++using System.Numerics;
++using System.Security.Cryptography;
++using System.Text.Json;
++
++namespace CodeX.Games.CreatureBridge.Geometry
++{
++    /// <summary>
++    /// v0.7.56A offline-only causal calibration preparation.
++    ///
++    /// GATE-1: prove that a fully writable RawFloat normalization reproduces the
++    /// decoded canonical carrier pose within frozen position/rotation epsilons.
++    ///
++    /// GATE-2: generate a 2-degree target-only local rotation pulse, save both
++    /// baseline and pulse as RSC8 YCDs, reopen them, and prove semantically that
++    /// only the selected known-direct Type1/Track1 logical rotation track changed.
++    ///
++    /// This class deliberately does not perform RedM runtime classification,
++    /// alternate-ID mapping, or production RSC7 bake promotion.
++    /// </summary>
++    internal sealed class Rdr2CausalPerturbationOfflineProbe
++    {
++        private const string CanonicalYcdPath =
++            @"anim_0.rpf\anim\megadictionaries\clip_mega_creatures_mammal.rpf\mega_gen@creatures_mammal@deer@normal@2.ycd";
++        private const string CanonicalDictionaryName = "mega_gen@creatures_mammal@deer@normal@2-0";
++        private const string CanonicalAnimationLeaf = "zzz_fast_mammal_q5@deer@0_1";
++        private const int CanonicalFrameCount = 50;
++
++        private const int RepeatCount = 3;
++        private const double PositionEpsilon = 0.000001;
++        private const double RotationEpsilonRad = 0.000001;
++        private const double ScalarEpsilon = 0.000001;
++        private const double PulseDegrees = 2.0;
++        private const double PulseRadians = PulseDegrees * Math.PI / 180.0;
++        private const double PulseMagnitudeEpsilonRad = 0.00001;
++        private const double PulseStartNormalized = 0.40;
++        private const double PulseEndNormalized = 0.60;
++        private const double CachedQuaternionNormSqTolerance = 0.001;
++
++        private const string GeneratedAnimationName = "pack:/ctb56a/ctb56a_calibration.anim";
++        private const string GeneratedClipName = "pack:/ctb56a/ctb56a_calibration.clip";
++
++        private static readonly CalibrationCase[] Cases =
++        {
++            new(0xDB88, 2, "SKEL_Pelvis", 1, 0x2D31, "SKEL_Spine_Root"),
++            new(0x384A, 3, "SKEL_Spine0", 2, 0xDB88, "SKEL_Pelvis"),
++            new(0x384D, 22, "SKEL_Spine3", 21, 0x384C, "SKEL_Spine2"),
++            new(0x5226, 27, "SKEL_Head", 26, 0x37CE, "SKEL_Neck3"),
++            new(0x93F1, 42, "SKEL_L_UpperArm", 41, 0x7612, "SKEL_L_Clavicle"),
++            new(0xB3F1, 57, "SKEL_R_UpperArm", 56, 0xD612, "SKEL_R_Clavicle"),
++            new(0x1AE4, 116, "SKEL_R_Thigh", 2, 0xDB88, "SKEL_Pelvis"),
++            new(0xFFC6, 129, "SKEL_L_Thigh", 2, 0xDB88, "SKEL_Pelvis"),
++            new(0x7911, 113, "SKEL_Tail1", 112, 0x7910, "SKEL_Tail0"),
++            new(0xB18E, 131, "SKEL_L_Foot", 130, 0xD750, "SKEL_L_Calf"),
++        };
++
++        public void Write(
++            Rpf8FileManager manager,
++            Rdr2AnimationDiscoveryReport discovery,
++            SkeletonIR seedSkeleton,
++            Action<string> log)
++        {
++            if (manager == null || discovery == null || seedSkeleton == null) return;
++
++            var outputPath = BuildOutputPath(discovery.OutputPath);
++            var packageDirectory = BuildPackageDirectory(discovery.OutputPath);
++            var result = new OfflineReport
++            {
++                Format = "CTB-RSC8-CAUSAL-PERTURBATION-OFFLINE-v1",
++                PedName = discovery.PedName,
++                ArtifactPath = outputPath,
++                PackageDirectory = packageDirectory,
++                Policy = new OfflinePolicy
++                {
++                    PositionEpsilon = PositionEpsilon,
++                    RotationEpsilonRad = RotationEpsilonRad,
++                    ScalarEpsilon = ScalarEpsilon,
++                    PulseDegrees = PulseDegrees,
++                    PulseRadians = PulseRadians,
++                    PulseMagnitudeEpsilonRad = PulseMagnitudeEpsilonRad,
++                    PulseStartNormalized = PulseStartNormalized,
++                    PulseEndNormalized = PulseEndNormalized,
++                    PulseConvention = "qPrime = normalize(q * deltaQ); deterministic local post-multiply",
++                    RepetitionsPerBone = RepeatCount,
++                    IdentityEnvelope = "YCD filename + clip-dictionary identity may differ between baseline/pulse; animation/clip leaf identity, timing, track ordering, and reference topology are frozen.",
++                },
++                Safety = new OfflineSafety
++                {
++                    AlternateMappingAllowed = false,
++                    MappingPromotionAllowed = false,
++                    RuntimeIdentityInferenceAllowed = false,
++                    ProductionRsc7Bake = "BLOCKED",
++                    ReadyForRsc7Bake = false,
++                    V0756B = "LOCKED",
++                },
++            };
++
++            try
++            {
++                if (!discovery.AuthoritativeGaitMegaAuthoritative)
++                    throw new InvalidOperationException("Authoritative gait source is not proven.");
++                if (seedSkeleton.Bones.Count == 0)
++                    throw new InvalidOperationException("Seed skeleton is empty.");
++
++                ValidateFrozenSkeletonCases(seedSkeleton);
++
++                var canonicalEntry = ResolveCanonicalYcd(manager);
++                if (canonicalEntry == null)
++                    throw new FileNotFoundException($"Frozen carrier YCD not found: {CanonicalYcdPath}");
++
++                var canonicalPayload = manager.EnsureFileData(canonicalEntry, null);
++                if (canonicalPayload == null || canonicalPayload.Length == 0)
++                    throw new InvalidDataException("Frozen carrier YCD payload could not be extracted.");
++
++                result.Canonical = new CanonicalCarrier
++                {
++                    YcdPath = canonicalEntry.Path,
++                    Dictionary = CanonicalDictionaryName,
++                    Animation = "pack:/" + CanonicalAnimationLeaf + ".anim",
++                    ExpectedFrameCount = CanonicalFrameCount,
++                    DecodedPayloadSha256 = Sha256(canonicalPayload),
++                };
++
++                if (Directory.Exists(packageDirectory))
++                    Directory.Delete(packageDirectory, true);
++                Directory.CreateDirectory(packageDirectory);
++
++                for (var caseIndex = 0; caseIndex < Cases.Length; caseIndex++)
++                {
++                    var calibration = Cases[caseIndex];
++                    for (var repeat = 1; repeat <= RepeatCount; repeat++)
++                    {
++                        result.Trials.Add(RunTrialPair(
++                            manager,
++                            canonicalEntry,
++                            calibration,
++                            caseIndex,
++                            repeat,
++                            packageDirectory));
++                    }
++                }
++
++                result.Summary = BuildSummary(result.Trials);
++            }
++            catch (Exception ex)
++            {
++                result.Errors.Add($"{ex.GetType().Name}: {ex.Message}");
++                result.Summary = BuildSummary(result.Trials);
++                result.Summary.OfflineGatePass = false;
++                result.Summary.Classification = "OFFLINE_FAIL";
++            }
++
++            Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? ".");
++            File.WriteAllText(
++                outputPath,
++                JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
++
++            log?.Invoke(
++                $"[RDR-ANIM] v0.7.56A offline causal package: trials={result.Summary.Trials:N0}/30, " +
++                $"resources={result.Summary.GeneratedResources:N0}/60, " +
++                $"normalization={(result.Summary.NormalizationGatePass ? "PASS" : "FAIL")}, " +
++                $"targetOnly={(result.Summary.TargetOnlyDeltaGatePass ? "PASS" : "FAIL")}, " +
++                $"offline={(result.Summary.OfflineGatePass ? "PASS" : "FAIL")}, runtime=NOT_RUN");
++            log?.Invoke($"[RDR-ANIM] V0.7.56A OFFLINE REPORT: {outputPath}");
++            log?.Invoke($"[RDR-ANIM] V0.7.56A YCD PACKAGE DIRECTORY: {packageDirectory}");
++        }
++
++        private static TrialResult RunTrialPair(
++            Rpf8FileManager manager,
++            Rpf8FileEntry canonicalEntry,
++            CalibrationCase calibration,
++            int caseIndex,
++            int repeat,
++            string packageDirectory)
++        {
++            var idHex = calibration.BoneId.ToString("X4").ToLowerInvariant();
++            var trialId = $"ctb56a_{idHex}_r{repeat:00}";
++            var baselineIdentity = trialId + "_base";
++            var pulseIdentity = trialId + "_pulse";
++
++            var sourcePack = manager.LoadFilePack<YcdFile>(canonicalEntry);
++            var sourceAnimation = ResolveCarrierAnimation(sourcePack);
++            ValidateCarrierAnimation(sourceAnimation, calibration);
++
++            var targetTrackIndex = FindTargetTrackIndex(sourceAnimation, calibration.BoneId);
++            var axis = AxisForCase(caseIndex);
++
++            var baselineAnimation = NormalizeAnimation(
++                sourceAnimation,
++                targetTrackIndex,
++                axis,
++                applyPulse: false);
++
++            var pulseAnimation = NormalizeAnimation(
++                sourceAnimation,
++                targetTrackIndex,
++                axis,
++                applyPulse: true);
++
++            var baselineYcd = BuildGeneratedYcd(baselineAnimation, baselineIdentity);
++            var pulseYcd = BuildGeneratedYcd(pulseAnimation, pulseIdentity);
++
++            var baselineBytes = baselineYcd.Save();
++            var pulseBytes = pulseYcd.Save();
++            if (baselineBytes == null || baselineBytes.Length == 0)
++                throw new InvalidDataException($"{trialId}: baseline YCD writer returned no data.");
++            if (pulseBytes == null || pulseBytes.Length == 0)
++                throw new InvalidDataException($"{trialId}: pulse YCD writer returned no data.");
++
++            var baselinePath = Path.Combine(packageDirectory, baselineIdentity + ".ycd");
++            var pulsePath = Path.Combine(packageDirectory, pulseIdentity + ".ycd");
++            File.WriteAllBytes(baselinePath, baselineBytes);
++            File.WriteAllBytes(pulsePath, pulseBytes);
++
++            var reopenedBaseline = ReopenGeneratedYcd(manager, baselinePath, baselineBytes, baselineIdentity);
++            var reopenedPulse = ReopenGeneratedYcd(manager, pulsePath, pulseBytes, pulseIdentity);
++            var reopenedBaselineAnimation = ResolveOnlyGeneratedAnimation(reopenedBaseline, baselineIdentity);
++            var reopenedPulseAnimation = ResolveOnlyGeneratedAnimation(reopenedPulse, pulseIdentity);
++
++            var fidelity = CompareOriginalToNormalized(sourceAnimation, reopenedBaselineAnimation);
++            var delta = CompareBaselineToPulse(
++                reopenedBaseline,
++                reopenedPulse,
++                reopenedBaselineAnimation,
++                reopenedPulseAnimation,
++                targetTrackIndex);
++
++            var pass =
++                fidelity.Pass &&
++                delta.Pass;
++
++            return new TrialResult
++            {
++                TrialId = trialId,
++                TargetBoneId = $"0x{calibration.BoneId:X4}",
++                ExpectedNativeTag = $"0x{calibration.BoneId:X4}",
++                ExpectedRuntimeIndex = calibration.Index,
++                ExpectedBoneName = calibration.Name,
++                ExpectedParentIndex = calibration.ParentIndex,
++                ExpectedParentTag = $"0x{calibration.ParentTag:X4}",
++                ExpectedParentName = calibration.ParentName,
++                RepeatIndex = repeat,
++                PulseAxis = AxisName(axis),
++                BaselineIdentity = baselineIdentity,
++                PulseIdentity = pulseIdentity,
++                BaselineFile = baselinePath,
++                PulseFile = pulsePath,
++                BaselineSha256 = Sha256(baselineBytes),
++                PulseSha256 = Sha256(pulseBytes),
++                ReloadProof = true,
++                Normalization = fidelity,
++                TargetOnlyDelta = delta,
++                RuntimeClassification = "NOT_RUN",
++                Classification = pass ? "PASS" : "FAIL",
++            };
++        }
++
++        private static Rpf8FileEntry ResolveCanonicalYcd(Rpf8FileManager manager)
++        {
++            var frozen = NormalizePath(CanonicalYcdPath);
++            return manager.EntryDict.Values
++                .OfType<Rpf8FileEntry>()
++                .Where(x => x.FileExtId == Rpf8FileExt.ycd)
++                .FirstOrDefault(x =>
++                    string.Equals(NormalizePath(x.Path), frozen, StringComparison.OrdinalIgnoreCase));
++        }
++
++        private static Rsc8Anim ResolveCarrierAnimation(YcdFile ycd)
++        {
++            if (ycd?.Clips == null)
++                throw new InvalidDataException("Fresh carrier YCD did not expose a clip dictionary.");
++
++            var dictionaries = ycd.Clips.AnimDicts.Items ?? Array.Empty<Rsc8AnimDictionary>();
++            var dictionary = dictionaries
++                .Where(x => x != null)
++                .SingleOrDefault(x =>
++                    string.Equals(x.Name, CanonicalDictionaryName, StringComparison.OrdinalIgnoreCase));
++
++            if (dictionary == null)
++                throw new InvalidDataException($"Frozen embedded animation dictionary not found: {CanonicalDictionaryName}");
++
++            var matches = (dictionary.Animations ?? Array.Empty<Rsc8Anim>())
++                .Where(x => x != null &&
++                    string.Equals(AnimationLeaf(x.Name), CanonicalAnimationLeaf, StringComparison.OrdinalIgnoreCase))
++                .ToList();
++
++            if (matches.Count != 1)
++                throw new InvalidDataException(
++                    $"Frozen carrier animation resolution expected 1 match and found {matches.Count}: {CanonicalAnimationLeaf}");
++
++            return matches[0];
++        }
++
++        private static void ValidateCarrierAnimation(Rsc8Anim anim, CalibrationCase calibration)
++        {
++            if (anim.FrameCount != CanonicalFrameCount)
++                throw new InvalidDataException(
++                    $"Frozen carrier frame-count drift: expected {CanonicalFrameCount}, got {anim.FrameCount}.");
++
++            var ids = anim.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++            if (ids.Length == 0)
++                throw new InvalidDataException("Frozen carrier has no BoneIds.");
++
++            var matches = ids.Count(x =>
++                x.BoneId == calibration.BoneId &&
++                x.TypeId == 1 &&
++                x.TrackId == 1);
++
++            if (matches != 1)
++                throw new InvalidDataException(
++                    $"Frozen target 0x{calibration.BoneId:X4} expected exactly one Type1/Track1 track; found {matches}.");
++        }
++
++        private static int FindTargetTrackIndex(Rsc8Anim anim, ushort boneId)
++        {
++            var ids = anim.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++            var matches = Enumerable.Range(0, ids.Length)
++                .Where(i => ids[i].BoneId == boneId && ids[i].TypeId == 1 && ids[i].TrackId == 1)
++                .ToList();
++            if (matches.Count != 1)
++                throw new InvalidDataException(
++                    $"Target 0x{boneId:X4} did not resolve to exactly one logical rotation track.");
++            return matches[0];
++        }
++
++        private static Rsc8Anim NormalizeAnimation(
++            Rsc8Anim source,
++            int targetTrackIndex,
++            Vector3 pulseAxis,
++            bool applyPulse)
++        {
++            var ids = source.BoneIds.Items?.ToArray()
++                ?? throw new InvalidDataException("Source animation BoneIds are missing.");
++            var sourceSequences = source.Sequences.Items
++                ?? throw new InvalidDataException("Source animation sequences are missing.");
++            var normalizedSequences = new Rsc8AnimSequence[sourceSequences.Length];
++
++            for (var sequenceIndex = 0; sequenceIndex < sourceSequences.Length; sequenceIndex++)
++            {
++                var sourceSequence = sourceSequences[sequenceIndex]
++                    ?? throw new InvalidDataException($"Source sequence {sequenceIndex} is null.");
++                if (sourceSequence.Tracks == null || sourceSequence.Tracks.Length != ids.Length)
++                    throw new InvalidDataException(
++                        $"Source sequence {sequenceIndex} track count does not equal BoneIds count.");
++
++                var tracks = new Rsc8AnimTrack[ids.Length];
++                for (var trackIndex = 0; trackIndex < ids.Length; trackIndex++)
++                {
++                    var sourceTrack = sourceSequence.Tracks[trackIndex]
++                        ?? throw new InvalidDataException(
++                            $"Source sequence {sequenceIndex} track {trackIndex} is null.");
++
++                    var components = ComponentCount(ids[trackIndex].TypeId);
++                    var values = new float[components][];
++                    for (var c = 0; c < components; c++)
++                        values[c] = new float[sourceSequence.FrameCount];
++
++                    for (var localFrame = 0; localFrame < sourceSequence.FrameCount; localFrame++)
++                    {
++                        var value = DecodeSemanticValue(sourceTrack, ids[trackIndex], localFrame);
++                        var globalFrame = sequenceIndex * Math.Max(1, (int)source.SequenceSize) + localFrame;
++
++                        if (applyPulse &&
++                            trackIndex == targetTrackIndex &&
++                            IsPulseFrame(globalFrame, source.FrameCount))
++                        {
++                            value = ApplyRotationPulse(value, pulseAxis);
++                        }
++
++                        values[0][localFrame] = value.X;
++                        if (components > 1) values[1][localFrame] = value.Y;
++                        if (components > 2) values[2][localFrame] = value.Z;
++                        if (components > 3) values[3][localFrame] = value.W;
++                    }
++
++                    var channels = new Rsc8AnimChannel[components];
++                    for (var c = 0; c < components; c++)
++                        channels[c] = new Rsc8AnimChannelRawFloat { Values = values[c] };
++
++                    tracks[trackIndex] = new Rsc8AnimTrack
++                    {
++                        ChannelCount = components,
++                        Channels = channels,
++                        BoneId = ids[trackIndex],
++                    };
++                }
++
++                var normalizedSequence = new Rsc8AnimSequence
++                {
++                    Signature = sourceSequence.Signature,
++                    Unknown_08h = sourceSequence.Unknown_08h,
++                    Unknown_14h = sourceSequence.Unknown_14h,
++                    FrameCount = sourceSequence.FrameCount,
++                    Tracks = tracks,
++                };
++                normalizedSequence.AssociateTrackChannels();
++                normalizedSequences[sequenceIndex] = normalizedSequence;
++            }
++
++            var result = new Rsc8Anim
++            {
++                Unknown_00h = source.Unknown_00h,
++                Unknown_08h = source.Unknown_08h,
++                Flags = source.Flags,
++                DictIndex = 0,
++                FrameCount = source.FrameCount,
++                SequenceSize = source.SequenceSize,
++                Duration = source.Duration,
++                Signature = source.Signature,
++                Name = GeneratedAnimationName,
++                NameRef = new Rsc8Str(GeneratedAnimationName),
++                Unknown_38h = source.Unknown_38h,
++                Unknown_40h = source.Unknown_40h,
++                Sequences = new Rsc8PtrArr<Rsc8AnimSequence>(normalizedSequences),
++                BoneIds = new Rsc8Arr<Rsc8AnimBoneId>(ids),
++            };
++
++            result.AssignSequenceBoneIds();
++            return result;
++        }
++
++        private static YcdFile BuildGeneratedYcd(Rsc8Anim animation, string dictionaryIdentity)
++        {
++            var animationDictionary = new Rsc8AnimDictionary
++            {
++                Name = dictionaryIdentity,
++            };
++            animationDictionary.Build(new[] { animation });
++            animationDictionary.CreateDict();
++
++            var animationHash = new JenkHash(AnimationLeaf(animation.Name));
++            var clip = new Rsc8ClipSingle
++            {
++                Name = GeneratedClipName,
++                NameHash = new JenkHash(AnimationLeaf(GeneratedClipName)),
++                DictHash = new JenkHash(dictionaryIdentity),
++                AnimationRef = new Rsc8Ptr<Rsc8Anim>(animation),
++                AnimationHash = animationHash,
++                StartTime = 0.0f,
++                EndTime = animation.Duration,
++                Speed = 1.0f,
++            };
++
++            var clips = new Rsc8ClipDictionary
++            {
++                Name = dictionaryIdentity,
++                AnimDicts = new Rsc8PtrArr<Rsc8AnimDictionary>(new[] { animationDictionary }),
++                Unknown_6Ch = 2,
++            };
++            clips.BuildClips(new[] { clip });
++            clips.BuildAnimMap(new[]
++            {
++                new Rsc8ClipDictionaryAnimEntry
++                {
++                    Name = animationHash,
++                    DictIndex = 0,
++                }
++            });
++            clips.BuildProperties(null);
++            clips.UpdateUsageCounts();
++
++            return new YcdFile { Clips = clips };
++        }
++
++        private static YcdFile ReopenGeneratedYcd(
++            Rpf8FileManager manager,
++            string path,
++            byte[] resourceBytes,
++            string expectedIdentity)
++        {
++            var loadBytes = resourceBytes.ToArray();
++            var entry = manager.CreateFileEntry(
++                Path.GetFileName(path),
++                path,
++                ref loadBytes) as Rpf8FileEntry;
++            if (entry == null)
++                throw new InvalidDataException($"{expectedIdentity}: generated YCD did not create an RPF8 file entry.");
++
++            var reopened = new YcdFile(entry);
++            reopened.Load(loadBytes);
++            if (reopened.Clips == null)
++                throw new InvalidDataException($"{expectedIdentity}: generated YCD reopened without a clip dictionary.");
++            if (!string.Equals(reopened.Clips.Name, expectedIdentity, StringComparison.Ordinal))
++                throw new InvalidDataException(
++                    $"{expectedIdentity}: reopened dictionary identity mismatch '{reopened.Clips.Name}'.");
++
++            return reopened;
++        }
++
++        private static Rsc8Anim ResolveOnlyGeneratedAnimation(YcdFile ycd, string expectedIdentity)
++        {
++            var dicts = ycd?.Clips?.AnimDicts.Items ?? Array.Empty<Rsc8AnimDictionary>();
++            var dict = dicts.SingleOrDefault(x => x != null);
++            if (dict == null || !string.Equals(dict.Name, expectedIdentity, StringComparison.Ordinal))
++                throw new InvalidDataException($"{expectedIdentity}: reopened embedded dictionary mismatch.");
++
++            var anims = dict.Animations ?? Array.Empty<Rsc8Anim>();
++            if (anims.Length != 1)
++                throw new InvalidDataException($"{expectedIdentity}: expected one generated animation, found {anims.Length}.");
++
++            var anim = anims[0];
++            if (!string.Equals(AnimationLeaf(anim.Name), AnimationLeaf(GeneratedAnimationName), StringComparison.OrdinalIgnoreCase))
++                throw new InvalidDataException($"{expectedIdentity}: reopened animation identity drift.");
++
++            var clips = ycd.Clips.Clips ?? Array.Empty<Rsc8Clip>();
++            if (clips.Length != 1 || clips[0] is not Rsc8ClipSingle single)
++                throw new InvalidDataException($"{expectedIdentity}: expected one single generated clip.");
++            if (!string.Equals(AnimationLeaf(single.Name), AnimationLeaf(GeneratedClipName), StringComparison.OrdinalIgnoreCase))
++                throw new InvalidDataException($"{expectedIdentity}: reopened clip identity drift.");
++
++            return anim;
++        }
++
++        private static FidelityResult CompareOriginalToNormalized(Rsc8Anim source, Rsc8Anim baseline)
++        {
++            AssertAnimationShape(source, baseline, allowIdentityDifference: true);
++
++            var ids = source.BoneIds.Items;
++            var maxPosition = 0.0;
++            var maxRotation = 0.0;
++            var maxScalar = 0.0;
++            var samples = 0;
++
++            for (var s = 0; s < source.Sequences.Items.Length; s++)
++            {
++                var sourceSeq = source.Sequences.Items[s];
++                var baselineSeq = baseline.Sequences.Items[s];
++
++                for (var t = 0; t < ids.Length; t++)
++                {
++                    for (var f = 0; f < sourceSeq.FrameCount; f++)
++                    {
++                        var a = DecodeSemanticValue(sourceSeq.Tracks[t], ids[t], f);
++                        var b = DecodeSemanticValue(baselineSeq.Tracks[t], ids[t], f);
++                        samples++;
++
++                        if (ids[t].TypeId == 0)
++                            maxPosition = Math.Max(maxPosition, VectorDistance(a, b));
++                        else if (ids[t].TypeId == 1)
++                            maxRotation = Math.Max(maxRotation, QuaternionAngularDistance(a, b));
++                        else if (ids[t].TypeId == 2)
++                            maxScalar = Math.Max(maxScalar, Math.Abs((double)a.X - b.X));
++                    }
++                }
++            }
++
++            return new FidelityResult
++            {
++                Samples = samples,
++                MaxPositionError = maxPosition,
++                MaxRotationErrorRad = maxRotation,
++                MaxScalarError = maxScalar,
++                PositionEpsilon = PositionEpsilon,
++                RotationEpsilonRad = RotationEpsilonRad,
++                ScalarEpsilon = ScalarEpsilon,
++                Pass =
++                    maxPosition <= PositionEpsilon &&
++                    maxRotation <= RotationEpsilonRad &&
++                    maxScalar <= ScalarEpsilon,
++            };
++        }
++
++        private static DeltaResult CompareBaselineToPulse(
++            YcdFile baselineYcd,
++            YcdFile pulseYcd,
++            Rsc8Anim baseline,
++            Rsc8Anim pulse,
++            int targetTrackIndex)
++        {
++            AssertAnimationShape(baseline, pulse, allowIdentityDifference: false);
++
++            var ids = baseline.BoneIds.Items;
++            var targetChangedFrames = 0;
++            var targetOutsidePulseChangedFrames = 0;
++            var nonTargetChangedSamples = 0;
++            var maxNonTargetPosition = 0.0;
++            var maxNonTargetRotation = 0.0;
++            var maxNonTargetScalar = 0.0;
++            var maxTargetRotation = 0.0;
++            var minTargetRotation = double.PositiveInfinity;
++            var expectedTargetPulseFrames = 0;
++
++            for (var s = 0; s < baseline.Sequences.Items.Length; s++)
++            {
++                var aSeq = baseline.Sequences.Items[s];
++                var bSeq = pulse.Sequences.Items[s];
++
++                for (var t = 0; t < ids.Length; t++)
++                {
++                    for (var f = 0; f < aSeq.FrameCount; f++)
++                    {
++                        var a = DecodeSemanticValue(aSeq.Tracks[t], ids[t], f);
++                        var b = DecodeSemanticValue(bSeq.Tracks[t], ids[t], f);
++                        var globalFrame = s * Math.Max(1, (int)baseline.SequenceSize) + f;
++                        var inPulse = IsPulseFrame(globalFrame, baseline.FrameCount);
++
++                        double delta;
++                        double epsilon;
++                        if (ids[t].TypeId == 0)
++                        {
++                            delta = VectorDistance(a, b);
++                            epsilon = PositionEpsilon;
++                        }
++                        else if (ids[t].TypeId == 1)
++                        {
++                            delta = QuaternionAngularDistance(a, b);
++                            epsilon = RotationEpsilonRad;
++                        }
++                        else
++                        {
++                            delta = Math.Abs((double)a.X - b.X);
++                            epsilon = ScalarEpsilon;
++                        }
++
++                        if (t == targetTrackIndex)
++                        {
++                            if (inPulse)
++                            {
++                                expectedTargetPulseFrames++;
++                                maxTargetRotation = Math.Max(maxTargetRotation, delta);
++                                minTargetRotation = Math.Min(minTargetRotation, delta);
++                                if (delta > RotationEpsilonRad) targetChangedFrames++;
++                            }
++                            else if (delta > RotationEpsilonRad)
++                            {
++                                targetOutsidePulseChangedFrames++;
++                            }
++                        }
++                        else if (delta > epsilon)
++                        {
++                            nonTargetChangedSamples++;
++                            if (ids[t].TypeId == 0) maxNonTargetPosition = Math.Max(maxNonTargetPosition, delta);
++                            else if (ids[t].TypeId == 1) maxNonTargetRotation = Math.Max(maxNonTargetRotation, delta);
++                            else maxNonTargetScalar = Math.Max(maxNonTargetScalar, delta);
++                        }
++                    }
++                }
++            }
++
++            if (double.IsPositiveInfinity(minTargetRotation)) minTargetRotation = 0.0;
++
++            var timingInvariant =
++                baseline.FrameCount == pulse.FrameCount &&
++                baseline.SequenceSize == pulse.SequenceSize &&
++                baseline.Duration == pulse.Duration &&
++                baseline.Sequences.Items.Select(x => x.FrameCount)
++                    .SequenceEqual(pulse.Sequences.Items.Select(x => x.FrameCount));
++
++            var trackOrderingInvariant =
++                baseline.BoneIds.Items.Length == pulse.BoneIds.Items.Length &&
++                baseline.BoneIds.Items.Zip(pulse.BoneIds.Items, (a, b) =>
++                    a.BoneId == b.BoneId && a.TypeId == b.TypeId && a.TrackId == b.TrackId).All(x => x);
++
++            var referenceTopologyInvariant =
++                (baselineYcd.Clips.Clips?.Length ?? 0) == 1 &&
++                (pulseYcd.Clips.Clips?.Length ?? 0) == 1 &&
++                (baselineYcd.Clips.AnimMapCount == pulseYcd.Clips.AnimMapCount) &&
++                (baselineYcd.Clips.AnimDicts.Count == pulseYcd.Clips.AnimDicts.Count) &&
++                string.Equals(
++                    AnimationLeaf((baselineYcd.Clips.Clips[0] as Rsc8ClipSingle)?.Name),
++                    AnimationLeaf((pulseYcd.Clips.Clips[0] as Rsc8ClipSingle)?.Name),
++                    StringComparison.OrdinalIgnoreCase);
++
++            var pulseMagnitudePass =
++                expectedTargetPulseFrames > 0 &&
++                targetChangedFrames == expectedTargetPulseFrames &&
++                Math.Abs(minTargetRotation - PulseRadians) <= PulseMagnitudeEpsilonRad &&
++                Math.Abs(maxTargetRotation - PulseRadians) <= PulseMagnitudeEpsilonRad;
++
++            var pass =
++                timingInvariant &&
++                trackOrderingInvariant &&
++                referenceTopologyInvariant &&
++                nonTargetChangedSamples == 0 &&
++                targetOutsidePulseChangedFrames == 0 &&
++                pulseMagnitudePass;
++
++            return new DeltaResult
++            {
++                ExpectedTargetPulseFrames = expectedTargetPulseFrames,
++                TargetChangedFrames = targetChangedFrames,
++                TargetOutsidePulseChangedFrames = targetOutsidePulseChangedFrames,
++                NonTargetChangedSamples = nonTargetChangedSamples,
++                MinTargetRotationDeltaRad = minTargetRotation,
++                MaxTargetRotationDeltaRad = maxTargetRotation,
++                ExpectedPulseRadians = PulseRadians,
++                PulseMagnitudeEpsilonRad = PulseMagnitudeEpsilonRad,
++                MaxNonTargetPositionDelta = maxNonTargetPosition,
++                MaxNonTargetRotationDeltaRad = maxNonTargetRotation,
++                MaxNonTargetScalarDelta = maxNonTargetScalar,
++                TimingInvariant = timingInvariant,
++                TrackOrderingInvariant = trackOrderingInvariant,
++                ReferenceTopologyInvariant = referenceTopologyInvariant,
++                Pass = pass,
++            };
++        }
++
++        private static void AssertAnimationShape(
++            Rsc8Anim expected,
++            Rsc8Anim actual,
++            bool allowIdentityDifference)
++        {
++            if (expected == null || actual == null)
++                throw new InvalidDataException("Animation shape comparison received null animation.");
++            if (expected.FrameCount != actual.FrameCount ||
++                expected.SequenceSize != actual.SequenceSize ||
++                expected.Duration != actual.Duration)
++                throw new InvalidDataException("Animation timing changed during normalization/reopen.");
++
++            var a = expected.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++            var b = actual.BoneIds.Items ?? Array.Empty<Rsc8AnimBoneId>();
++            if (a.Length != b.Length)
++                throw new InvalidDataException("Animation BoneId/track count changed.");
++            for (var i = 0; i < a.Length; i++)
++            {
++                if (a[i].BoneId != b[i].BoneId || a[i].TypeId != b[i].TypeId || a[i].TrackId != b[i].TrackId)
++                    throw new InvalidDataException($"Track ordering changed at logical track {i}.");
++            }
++
++            var sa = expected.Sequences.Items ?? Array.Empty<Rsc8AnimSequence>();
++            var sb = actual.Sequences.Items ?? Array.Empty<Rsc8AnimSequence>();
++            if (sa.Length != sb.Length)
++                throw new InvalidDataException("Animation sequence count changed.");
++            for (var i = 0; i < sa.Length; i++)
++            {
++                if (sa[i].FrameCount != sb[i].FrameCount)
++                    throw new InvalidDataException($"Sequence {i} frame count changed.");
++                if ((sa[i].Tracks?.Length ?? 0) != (sb[i].Tracks?.Length ?? 0))
++                    throw new InvalidDataException($"Sequence {i} track count changed.");
++            }
++
++            if (!allowIdentityDifference &&
++                !string.Equals(AnimationLeaf(expected.Name), AnimationLeaf(actual.Name), StringComparison.OrdinalIgnoreCase))
++                throw new InvalidDataException("Generated animation leaf identity changed.");
++        }
++
++        private static Vector4 DecodeSemanticValue(
++            Rsc8AnimTrack track,
++            Rsc8AnimBoneId id,
++            int frame)
++        {
++            if (track == null)
++                throw new InvalidDataException("Null RSC8 animation track.");
++
++            if (id.TypeId == 1)
++                return DecodeQuaternion(track, frame);
++
++            var value = track.EvaluateVector(frame);
++            if (!IsFinite(value))
++                throw new InvalidDataException(
++                    $"Non-finite decoded value for BoneId=0x{id.BoneId:X4}, TypeId={id.TypeId}, TrackId={id.TrackId}.");
++            return value;
++        }
++
++        private static Vector4 DecodeQuaternion(Rsc8AnimTrack track, int frame)
++        {
++            var raw = track.EvaluateVector(frame);
++            if (!IsFinite(raw))
++                throw new InvalidDataException("Non-finite quaternion payload.");
++
++            var types = track.Channels == null
++                ? Array.Empty<Rsc8AnimChannelType>()
++                : track.Channels.Where(x => x != null).Select(x => x.Type).Distinct().ToArray();
++            var cached = types.Any(x =>
++                x == Rsc8AnimChannelType.CachedQuaternion1 ||
++                x == Rsc8AnimChannelType.CachedQuaternion2);
++            var staticQuaternion = types.Any(x => x == Rsc8AnimChannelType.StaticQuaternion);
++
++            double x = raw.X;
++            double y = raw.Y;
++            double z = raw.Z;
++            double w = raw.W;
++
++            if (cached)
++            {
++                if (Math.Abs(w) > 1e-6)
++                    throw new InvalidDataException($"Cached quaternion returned unexpected W={w:R}.");
++
++                var xyzSq = x * x + y * y + z * z;
++                if (!IsFinite(xyzSq) || xyzSq > 1.0 + CachedQuaternionNormSqTolerance)
++                    throw new InvalidDataException($"Cached quaternion XYZ norm^2 invalid: {xyzSq:R}.");
++
++                if (xyzSq > 1.0)
++                {
++                    var inv = 1.0 / Math.Sqrt(xyzSq);
++                    x *= inv;
++                    y *= inv;
++                    z *= inv;
++                    xyzSq = 1.0;
++                }
++                w = Math.Sqrt(Math.Max(0.0, 1.0 - xyzSq));
++            }
++            else if (!staticQuaternion)
++            {
++                var n = Math.Sqrt(x * x + y * y + z * z + w * w);
++                if (!IsFinite(n) || Math.Abs(n - 1.0) > 0.01)
++                    throw new InvalidDataException(
++                        $"Unsupported rotation payload is not unit-like; norm={n:R}.");
++            }
++
++            var len = Math.Sqrt(x * x + y * y + z * z + w * w);
++            if (!IsFinite(len) || len <= 1e-12)
++                throw new InvalidDataException("Quaternion normalization failed.");
++
++            return new Vector4(
++                (float)(x / len),
++                (float)(y / len),
++                (float)(z / len),
++                (float)(w / len));
++        }
++
++        private static Vector4 ApplyRotationPulse(Vector4 value, Vector3 axis)
++        {
++            var q = Quaternion.Normalize(new Quaternion(value.X, value.Y, value.Z, value.W));
++            var delta = Quaternion.CreateFromAxisAngle(axis, (float)PulseRadians);
++            var result = Quaternion.Normalize(Quaternion.Multiply(q, delta));
++            return new Vector4(result.X, result.Y, result.Z, result.W);
++        }
++
++        private static bool IsPulseFrame(int frame, int frameCount)
++        {
++            var start = (int)Math.Floor(frameCount * PulseStartNormalized);
++            var endExclusive = (int)Math.Ceiling(frameCount * PulseEndNormalized);
++            return frame >= start && frame < endExclusive;
++        }
++
++        private static int ComponentCount(byte typeId) => typeId switch
++        {
++            0 => 3,
++            1 => 4,
++            2 => 1,
++            _ => throw new InvalidDataException($"Unsupported RSC8 animation TypeId={typeId}.")
++        };
++
++        private static Vector3 AxisForCase(int caseIndex) => caseIndex % 3 switch
++        {
++            0 => Vector3.UnitX,
++            1 => Vector3.UnitY,
++            _ => Vector3.UnitZ,
++        };
++
++        private static string AxisName(Vector3 axis)
++        {
++            if (axis == Vector3.UnitX) return "X";
++            if (axis == Vector3.UnitY) return "Y";
++            return "Z";
++        }
++
++        private static double VectorDistance(Vector4 a, Vector4 b)
++        {
++            var dx = (double)a.X - b.X;
++            var dy = (double)a.Y - b.Y;
++            var dz = (double)a.Z - b.Z;
++            return Math.Sqrt(dx * dx + dy * dy + dz * dz);
++        }
++
++        private static double QuaternionAngularDistance(Vector4 a, Vector4 b)
++        {
++            var dot = Math.Abs(
++                (double)a.X * b.X +
++                (double)a.Y * b.Y +
++                (double)a.Z * b.Z +
++                (double)a.W * b.W);
++            var na = Math.Sqrt(
++                (double)a.X * a.X +
++                (double)a.Y * a.Y +
++                (double)a.Z * a.Z +
++                (double)a.W * a.W);
++            var nb = Math.Sqrt(
++                (double)b.X * b.X +
++                (double)b.Y * b.Y +
++                (double)b.Z * b.Z +
++                (double)b.W * b.W);
++            if (!IsFinite(dot) || !IsFinite(na) || !IsFinite(nb) || na <= 1e-12 || nb <= 1e-12)
++                throw new InvalidDataException("Quaternion angular-distance input is invalid.");
++            var cosine = Math.Clamp(dot / (na * nb), 0.0, 1.0);
++            return 2.0 * Math.Acos(cosine);
++        }
++
++        private static void ValidateFrozenSkeletonCases(SkeletonIR seedSkeleton)
++        {
++            foreach (var c in Cases)
++            {
++                var bone = seedSkeleton.Bones.SingleOrDefault(x => x.Tag == c.BoneId);
++                if (bone == null)
++                    throw new InvalidDataException($"Frozen direct tag 0x{c.BoneId:X4} not found in seed skeleton.");
++                if (bone.Index != c.Index ||
++                    bone.ParentIndex != c.ParentIndex ||
++                    !string.Equals(bone.Name, c.Name, StringComparison.Ordinal))
++                    throw new InvalidDataException(
++                        $"Frozen skeleton identity drift for 0x{c.BoneId:X4}: " +
++                        $"got index={bone.Index}, parent={bone.ParentIndex}, name={bone.Name}.");
++
++                if (c.ParentIndex >= 0)
++                {
++                    var parent = seedSkeleton.Bones.SingleOrDefault(x => x.Index == c.ParentIndex);
++                    if (parent == null ||
++                        parent.Tag != c.ParentTag ||
++                        !string.Equals(parent.Name, c.ParentName, StringComparison.Ordinal))
++                        throw new InvalidDataException(
++                            $"Frozen parent identity drift for 0x{c.BoneId:X4}.");
++                }
++            }
++        }
++
++        private static OfflineSummary BuildSummary(IReadOnlyCollection<TrialResult> trials)
++        {
++            var expectedTrials = Cases.Length * RepeatCount;
++            var resources = trials.Count * 2;
++            var normalizationPass = trials.Count == expectedTrials && trials.All(x => x.Normalization?.Pass == true);
++            var targetOnlyPass = trials.Count == expectedTrials && trials.All(x => x.TargetOnlyDelta?.Pass == true);
++            var reloadPass = trials.Count == expectedTrials && trials.All(x => x.ReloadProof);
++            var offlinePass =
++                trials.Count == expectedTrials &&
++                resources == expectedTrials * 2 &&
++                normalizationPass &&
++                targetOnlyPass &&
++                reloadPass &&
++                trials.All(x => string.Equals(x.Classification, "PASS", StringComparison.Ordinal));
++
++            return new OfflineSummary
++            {
++                Trials = trials.Count,
++                ExpectedTrials = expectedTrials,
++                GeneratedResources = resources,
++                ExpectedResources = expectedTrials * 2,
++                NormalizationGatePass = normalizationPass,
++                TargetOnlyDeltaGatePass = targetOnlyPass,
++                ReopenGatePass = reloadPass,
++                RuntimeCacheIdentityGate = "NOT_RUN",
++                TrueLocalRotationGate = "NOT_RUN",
++                RuntimeValidTrials = 0,
++                RuntimeExpectedWinner = 0,
++                RuntimePerBoneRepeatAgreement = 0,
++                OfflineGatePass = offlinePass,
++                Classification = offlinePass
++                    ? "OFFLINE_READY_RUNTIME_PENDING"
++                    : "OFFLINE_FAIL",
++            };
++        }
++
++        private static string BuildOutputPath(string animationReportPath)
++        {
++            var full = Path.GetFullPath(animationReportPath);
++            const string suffix = ".animations.json";
++            return full.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
++                ? full.Substring(0, full.Length - suffix.Length) + ".rsc8-causal-perturbation-offline.json"
++                : full + ".rsc8-causal-perturbation-offline.json";
++        }
++
++        private static string BuildPackageDirectory(string animationReportPath)
++        {
++            var full = Path.GetFullPath(animationReportPath);
++            const string suffix = ".animations.json";
++            var prefix = full.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)
++                ? full.Substring(0, full.Length - suffix.Length)
++                : full;
++            return prefix + ".v0756a-ycd";
++        }
++
++        private static string NormalizePath(string value) =>
++            (value ?? string.Empty).Replace('/', '\\').TrimStart('\\');
++
++        private static string AnimationLeaf(string value)
++        {
++            if (string.IsNullOrWhiteSpace(value)) return string.Empty;
++            var normalized = value.Replace('\\', '/');
++            if (normalized.StartsWith("pack:/", StringComparison.OrdinalIgnoreCase))
++                normalized = normalized.Substring(6);
++            var slash = normalized.LastIndexOf('/');
++            if (slash >= 0) normalized = normalized.Substring(slash + 1);
++            if (normalized.EndsWith(".anim", StringComparison.OrdinalIgnoreCase))
++                normalized = normalized.Substring(0, normalized.Length - 5);
++            if (normalized.EndsWith(".clip", StringComparison.OrdinalIgnoreCase))
++                normalized = normalized.Substring(0, normalized.Length - 5);
++            return normalized;
++        }
++
++        private static string Sha256(byte[] bytes)
++        {
++            using var sha = SHA256.Create();
++            return Convert.ToHexString(sha.ComputeHash(bytes)).ToLowerInvariant();
++        }
++
++        private static bool IsFinite(Vector4 v) =>
++            IsFinite(v.X) && IsFinite(v.Y) && IsFinite(v.Z) && IsFinite(v.W);
++
++        private static bool IsFinite(double value) =>
++            !double.IsNaN(value) && !double.IsInfinity(value);
++
++        private sealed class CalibrationCase
++        {
++            public CalibrationCase(
++                ushort boneId,
++                int index,
++                string name,
++                int parentIndex,
++                ushort parentTag,
++                string parentName)
++            {
++                BoneId = boneId;
++                Index = index;
++                Name = name;
++                ParentIndex = parentIndex;
++                ParentTag = parentTag;
++                ParentName = parentName;
++            }
++
++            public ushort BoneId { get; }
++            public int Index { get; }
++            public string Name { get; }
++            public int ParentIndex { get; }
++            public ushort ParentTag { get; }
++            public string ParentName { get; }
++        }
++
++        private sealed class OfflineReport
++        {
++            public string Format { get; set; }
++            public string PedName { get; set; }
++            public string ArtifactPath { get; set; }
++            public string PackageDirectory { get; set; }
++            public CanonicalCarrier Canonical { get; set; }
++            public OfflinePolicy Policy { get; set; }
++            public OfflineSummary Summary { get; set; } = new();
++            public OfflineSafety Safety { get; set; }
++            public List<TrialResult> Trials { get; set; } = new();
++            public List<string> Errors { get; set; } = new();
++        }
++
++        private sealed class CanonicalCarrier
++        {
++            public string YcdPath { get; set; }
++            public string Dictionary { get; set; }
++            public string Animation { get; set; }
++            public int ExpectedFrameCount { get; set; }
++            public string DecodedPayloadSha256 { get; set; }
++        }
++
++        private sealed class OfflinePolicy
++        {
++            public double PositionEpsilon { get; set; }
++            public double RotationEpsilonRad { get; set; }
++            public double ScalarEpsilon { get; set; }
++            public double PulseDegrees { get; set; }
++            public double PulseRadians { get; set; }
++            public double PulseMagnitudeEpsilonRad { get; set; }
++            public double PulseStartNormalized { get; set; }
++            public double PulseEndNormalized { get; set; }
++            public string PulseConvention { get; set; }
++            public int RepetitionsPerBone { get; set; }
++            public string IdentityEnvelope { get; set; }
++        }
++
++        private sealed class OfflineSummary
++        {
++            public int Trials { get; set; }
++            public int ExpectedTrials { get; set; }
++            public int GeneratedResources { get; set; }
++            public int ExpectedResources { get; set; }
++            public bool NormalizationGatePass { get; set; }
++            public bool TargetOnlyDeltaGatePass { get; set; }
++            public bool ReopenGatePass { get; set; }
++            public string RuntimeCacheIdentityGate { get; set; }
++            public string TrueLocalRotationGate { get; set; }
++            public int RuntimeValidTrials { get; set; }
++            public int RuntimeExpectedWinner { get; set; }
++            public int RuntimePerBoneRepeatAgreement { get; set; }
++            public bool OfflineGatePass { get; set; }
++            public string Classification { get; set; }
++        }
++
++        private sealed class OfflineSafety
++        {
++            public bool AlternateMappingAllowed { get; set; }
++            public bool MappingPromotionAllowed { get; set; }
++            public bool RuntimeIdentityInferenceAllowed { get; set; }
++            public string ProductionRsc7Bake { get; set; }
++            public bool ReadyForRsc7Bake { get; set; }
++            public string V0756B { get; set; }
++        }
++
++        private sealed class TrialResult
++        {
++            public string TrialId { get; set; }
++            public string TargetBoneId { get; set; }
++            public string ExpectedNativeTag { get; set; }
++            public int ExpectedRuntimeIndex { get; set; }
++            public string ExpectedBoneName { get; set; }
++            public int ExpectedParentIndex { get; set; }
++            public string ExpectedParentTag { get; set; }
++            public string ExpectedParentName { get; set; }
++            public int RepeatIndex { get; set; }
++            public string PulseAxis { get; set; }
++            public string BaselineIdentity { get; set; }
++            public string PulseIdentity { get; set; }
++            public string BaselineFile { get; set; }
++            public string PulseFile { get; set; }
++            public string BaselineSha256 { get; set; }
++            public string PulseSha256 { get; set; }
++            public bool ReloadProof { get; set; }
++            public FidelityResult Normalization { get; set; }
++            public DeltaResult TargetOnlyDelta { get; set; }
++            public string RuntimeClassification { get; set; }
++            public string Classification { get; set; }
++        }
++
++        private sealed class FidelityResult
++        {
++            public int Samples { get; set; }
++            public double MaxPositionError { get; set; }
++            public double MaxRotationErrorRad { get; set; }
++            public double MaxScalarError { get; set; }
++            public double PositionEpsilon { get; set; }
++            public double RotationEpsilonRad { get; set; }
++            public double ScalarEpsilon { get; set; }
++            public bool Pass { get; set; }
++        }
++
++        private sealed class DeltaResult
++        {
++            public int ExpectedTargetPulseFrames { get; set; }
++            public int TargetChangedFrames { get; set; }
++            public int TargetOutsidePulseChangedFrames { get; set; }
++            public int NonTargetChangedSamples { get; set; }
++            public double MinTargetRotationDeltaRad { get; set; }
++            public double MaxTargetRotationDeltaRad { get; set; }
++            public double ExpectedPulseRadians { get; set; }
++            public double PulseMagnitudeEpsilonRad { get; set; }
++            public double MaxNonTargetPositionDelta { get; set; }
++            public double MaxNonTargetRotationDeltaRad { get; set; }
++            public double MaxNonTargetScalarDelta { get; set; }
++            public bool TimingInvariant { get; set; }
++            public bool TrackOrderingInvariant { get; set; }
++            public bool ReferenceTopologyInvariant { get; set; }
++            public bool Pass { get; set; }
++        }
++    }
++}
