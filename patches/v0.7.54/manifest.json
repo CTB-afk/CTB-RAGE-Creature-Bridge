@@ -6,7 +6,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.54/creaturebridge.incremental.patch",
   "patchSha256": "5c5892d2386a7dcd93ce6dfa6509045a079d6c0b71cec4b2985f90b195b33813",
-  "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
+  "status": "PREFLIGHT_VERIFIED",
   "purpose": [
     "Determine whether the 13 tiny synchronized alternate quaternion signals verified in v0.7.53 correspond to real encoded source-state changes, quantization/compression steps, or decoder/interpolation floor behavior.",
     "Preserve the exact v0.7.53 Pose Matcher context and nine-time sampling policy while exposing raw sequence/frame/channel state.",
@@ -56,7 +56,20 @@
   "promotesMappings": false,
   "readyForRsc7Bake": false,
   "productionRsc7Bake": "BLOCKED",
-  "buildVerified": false,
-  "goldenDeerVerified": false,
-  "nextGate": "scripts/verify-v0754-delta.ps1"
+  "buildVerified": true,
+  "goldenDeerVerified": true,
+  "nextGate": "scripts/verify-v0754-delta.ps1",
+  "result": "docs/checkpoints/V0.7.54_GOLDEN_DEER_RESULT.md",
+  "verifiedEvidence": {
+    "researchBundle": "golden-deer-v0.7.54.candidate.rdrfull.research-bundle.zip",
+    "bundleCreatedUtc": "2026-10-01T03:06:03.9001506Z",
+    "samples": 22,
+    "observations": 959,
+    "targetAlternateIds": 13,
+    "targetAlternateIdsObserved": 13,
+    "targetAlternateIdsWithRawStateChange": 0,
+    "targetAlternateIdsWithDecodedMotionWithoutRawStateChange": 13,
+    "observationErrors": 0,
+    "classification": "QUATERNION_ANGULAR_DISTANCE_NUMERICAL_FLOOR"
+  }
 }
