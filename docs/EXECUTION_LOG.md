@@ -1280,3 +1280,49 @@ Scientific conclusion: **13 moving -> 0 moving is formally closed.**
 Production track-map/bake gates remain closed.
 
 Next authorized stage: **v0.7.56A Causal Perturbation Calibration**. v0.7.56B remains blocked until 56A passes.
+
+
+## 2026-10-01 — v0.7.56A offline source prepared
+
+Status:
+
+```text
+GATE-1 Normalization Fidelity     IMPLEMENTED / NOT RUN
+GATE-2 Target-Only Offline Delta  IMPLEMENTED / NOT RUN
+GATE-3 Runtime Cache Identity     NOT RUN
+GATE-4 True Local Rotation        NOT RUN
+Autopilot                         PAUSED
+v0.7.56B                          LOCKED
+```
+
+Prepared canonical patch:
+
+`patches/v0.7.56A/creaturebridge.incremental.patch`
+
+SHA-256:
+
+`04bd789344da78ec32b0c3ea9498f8c7cf160ddd599babdf1894d92ec0d3dd5b`
+
+New EngineBuild source:
+
+`CodeX.Games.CreatureBridge/Geometry/Rdr2CausalPerturbationOfflineProbe.cs`
+
+Frozen offline policy:
+
+```text
+carrier=zzz_fast_mammal_q5@deer@0_1.anim
+FrameCount=50
+position epsilon=1e-6
+rotation epsilon=1e-6 rad
+scalar epsilon=1e-6
+pulse=2 degrees
+window=[0.40,0.60)
+repetitions=3
+trial pairs=30
+generated YCDs=60
+comparison=semantic decode-after-reopen
+```
+
+The active BUILD_MANIFEST checkpoint intentionally remains v0.7.55-alpha. A prepared-candidate entry points to v0.7.56A, while repository-level Autopilot pause prevents scheduled heavy execution during source review.
+
+Runtime classification semantics are frozen: measurement/caching/local-transform failures are INVALID, not scientific FAIL.
