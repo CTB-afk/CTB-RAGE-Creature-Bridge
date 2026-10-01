@@ -18,7 +18,7 @@ Last updated: 2026-10-01
 | v0.7.55 norm-safe recensus | **OWNER VERIFIED — 13 -> 0** |
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
-| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / RUNTIME ATTEMPT #1 INVALID + CRASH / runtime-r3 SOURCE GATE PENDING** |
+| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / ATTEMPT #1 INVALID + CRASH / runtime-r3 SOURCE GATE PASS / DEPLOY PENDING** |
 | v0.7.56A pre-build gate | **PASS — amended canonical patch** |
 | Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
@@ -329,3 +329,17 @@ next source gate          = scripts/verify-v0756a-runtime-source.ps1
 ```
 
 v0.7.56B remains LOCKED and production RSC7 remains BLOCKED.
+
+
+### runtime-r3 crash-safe source gate — PASS
+
+Owner-verified values:
+
+```text
+fxmanifest SHA256          = 1853c136f3d1fc8dae1f17caaa6b3b70a29b1e05366cd977799949ef654b794c
+client/main.lua SHA256     = 152208391e18f9b71384d564eb6885699e92698b8df09f03ae99bfa76a503ada
+runtime source fingerprint = 8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31
+runtime kit SHA256         = ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79
+```
+
+This PASS validates the crash-safe source transform only. It does not change the scientific runtime status: GATE-3 and GATE-4 remain INVALID / NOT PROVEN from attempt #1. Full playback remains blocked. Next action: deploy runtime-r3, then run only `ctb56a_gate34_probe`.
