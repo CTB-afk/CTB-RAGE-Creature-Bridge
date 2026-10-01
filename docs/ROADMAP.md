@@ -1,278 +1,285 @@
-# Project Roadmap
+# CTB RAGE Creature Bridge — Roadmap
 
-This document is the implementation map for CTB RAGE Creature Bridge. The deer is the golden regression creature; later milestones generalize the pipeline to other RDR2 creatures.
+Last updated: 2026-10-01
 
-## Milestone 0 — Research baseline
+The deer is the golden regression creature. A milestone is considered complete only when its required owner-side build/runtime evidence has passed.
 
-**Goal:** establish RSC8/RSC7 tooling and identify reusable CodeX capabilities.
+## Milestone 0 — RSC8/RSC7 research baseline
 
-Status: **done / ongoing reference**
+Status: **DONE / reference maintained**
 
-- Inspect CodeX RDR2/GTA V readers and writers.
-- Confirm GTA YCD save path exists.
-- Confirm RDR2 YCD save/read path exists.
-- Confirm GTA YDR/YDD/YTD/YED/YLD/YBN writers.
-- Record GTA top-level YFT writer limitations.
-- Use CodeWalker/Sollumz as independent validation references.
+- CodeX RDR2/GTA resource readers inspected.
+- GTA drawable and animation writer capabilities identified.
+- CodeWalker/Sollumz retained as independent references.
+- Reproducible checkpoint/patch workflow established.
 
 ## Milestone 1 — Creature discovery foundation
 
-**Goal:** given a creature name/seed, build a deterministic dependency manifest.
+Status: **DONE**
 
-Status: **done**
+- game-neutral creature bundle/IR foundation;
+- RDR2 and GTA archive scanning;
+- dependency/reference graph;
+- interaction-hint discovery;
+- skeleton normalization and validation.
 
-- `CreatureBundle` / game-neutral discovery manifest.
-- RDR2 and GTA scanner adapters.
-- Candidate classification by RAGE resource type.
-- Metadata reference graph foundation.
-- Interaction-hint discovery.
-- Skeleton normalization to `SkeletonIR`.
-- Validation and diagnostics.
+## Milestone 2 — MetaPed visual assembly
 
-## Milestone 2 — MetaPed assembly and geometry
+Status: **DONE for Golden Deer**
 
-**Goal:** resolve the real visible RDR2 animal instead of treating the tiny base fragment as the body.
+- `A_C_Deer_01` resolved through PED/MetaPed metadata;
+- visible outfit/explicit drawable assembly recovered;
+- YDD/YTD/YLD ownership tracked;
+- tiny base fragment is not treated as the visible animal.
 
-Status: **done for golden deer**
+Golden Deer:
 
-- Resolve `A_C_Deer_01` through `PED_METADATA_FILE`.
-- Resolve MetaPed YMT and outfit/explicit assets.
-- Resolve YDD/YTD/YLD ownership.
-- Assemble visible deer Piece.
-- Validate LOD/model/mesh/vertex counts.
+```text
+311 composite bones
+4 source LODs
+7 models
+9 meshes
+9052 vertices
+83 explicit drawable assets
+249 texture references
+```
 
-Golden deer checkpoint:
+## Milestone 3 — Vertex layout / skin transfer
 
-- 311-bone composite rig
-- 7 models
-- 9 meshes
-- 9,052 vertices
-- 83 explicit drawables
-- 249 texture references
+Status: **DONE for Golden Deer geometry proof**
 
-## Milestone 3 — Vertex layout and skin transfer
-
-**Goal:** translate RDR2 skinned geometry into a GTA-compatible vertex layout with measured quality loss.
-
-Status: **done for golden deer**
-
-- Aggregate indexed RDR blend weight/index semantics.
-- Normalize target layout to GTAV1.
-- Preserve unsupported auxiliary channels such as fur `TANGENT1`.
-- Build GTA75 transfer for proof of concept.
-- Build Hybrid experiment.
-- Build RDR-FULL preferred path.
-- Produce skeleton map for later animation conversion.
-
-Quality follow-up:
-
-- investigate whether any alternative RSC7 declaration can carry >4 influences;
-- otherwise keep deterministic strongest-four reduction and validate deformation visually.
+- indexed RDR blend weights/indices decoded;
+- GTAV1 vertex layout normalized;
+- auxiliary fur-related `TANGENT1` preserved;
+- GTA75 and Hybrid research paths completed;
+- RDR-FULL selected as preferred path;
+- 311 -> 311 exported bones;
+- semantic collapse = 0;
+- strongest-four influence reduction is explicit/measured.
 
 ## Milestone 4 — RDR-first GTA drawable
 
-**Goal:** serialize a real RDR2 assembled creature into a GTA RSC7 drawable.
+Status: **DONE as static geometry proof**
 
-Status: **done as geometry proof**
+- generated GTA YDR;
+- RDR-FULL candidate opens in CodeWalker;
+- source/exported skeleton indices remain 1:1.
 
-- First GTA YDR opens in CodeWalker.
-- RDR-FULL 311-bone candidate opens in CodeWalker.
-- No semantic bone collapse in RDR-FULL.
-- Materials remain default/temporary.
+Materials/fur are not complete; that belongs to Milestone 7.
 
-## Milestone 5 — Animation source discovery
+## Milestone 5 — Animation source + namespace research
 
-**Goal:** find true creature animation sources and prove RSC8 decoding against the RDR-FULL rig.
+Status: **ACTIVE — late stage**
 
-Status: **active**
+### Completed
 
-Completed:
+- real RSC8 YCD/YAD discovery and decoding;
+- authoritative normal-deer locomotion metadata chain;
+- deer mega-resource located;
+- 5/5 canonical gait mappings;
+- 10/10 animation references;
+- 7 unique canonical animations;
+- 699 canonical tracks;
+- exact PED-linked Pose Matcher sample -> animation bridge;
+- v0.7.52 direct-tag PointCloud calibration PASS.
 
-- YCD clip enumeration.
-- Embedded/imported animation dictionary enumeration.
-- Track/channel inspection.
-- CodeX frame/track decoder probe.
-- Exact/fallback YCD-resolution diagnostics.
-- Jenkins collision-label hash handling.
+### Current blocker
 
-Current v0.6.6 task:
+The body animation namespace contains:
 
-- distinguish general locomotion from synchronized interactions;
-- discover/rank true deer idle/walk/trot/run/sprint sources;
-- use skeleton coverage as a quality signal;
-- inspect additional MetaPed movement/loco metadata;
-- keep non-exact/fallback references from being treated as ready for final bake.
+```text
+46 direct known native IDs
+104 alternate animation BoneIds
+```
 
-**Exit criteria:** at least one verified deer locomotion animation decodes correctly against the 311-bone source rig and its source relationship is understood well enough to reproduce deterministically.
+The 104 alternate IDs are not direct CPed tags and do not yet have an authoritative mapping to the 311-bone exported skeleton.
 
-## Milestone 6 — First RDR2 -> GTA YCD bake
+### Current checkpoint
 
-**Goal:** emit a GTA RSC7 YCD containing one real deer motion.
+`v0.7.53-alpha — Exact Sample Alternate Motion Census`
 
-Status: **not started**
+Status: **SOURCE READY / PRE-BUILD GATE PENDING**
 
-Tasks:
+Exit criteria for Milestone 5:
 
-- define `AnimationIR` canonical channels;
-- map RDR bone IDs through the RDR-FULL skeleton map;
-- sample/bake unsupported RSC8 encodings if direct translation is not safe;
-- preserve root motion rules;
-- emit RSC7 animation dictionary/clip;
+- complete authoritative mapping for every production-required animation track;
+- direct-tag controls remain satisfied;
+- no ambiguous mapping is silently promoted;
+- `Rsc7TrackMapAuthoritative=true`.
+
+## Milestone 6 — First RDR2 -> GTA RSC7 YCD
+
+Status: **BLOCKED by Milestone 5**
+
+Tasks after authoritative track mapping:
+
+- formalize AnimationIR production channels;
+- map all RSC8 tracks through the authoritative RDR-FULL mapping;
+- handle root motion deterministically;
+- sample/bake RSC8 encodings that cannot translate directly;
+- emit GTA RSC7 animation dictionary/clip;
 - reopen output through CodeX/CodeWalker;
-- visually validate bind/rest/deformation.
+- visually validate deformation.
+
+Exit criteria:
+
+- one genuine RDR2 deer animation exists as a valid RSC7 YCD;
+- generated YCD reopens cleanly;
+- deformation passes on the 311-bone deer;
+- missing/dropped channels are explicitly reported.
 
 Then expand:
 
 - idle
 - walk
 - trot
-- run/sprint
-- turn/start/stop if required
+- run/canter
+- sprint
+- turn/start/stop
 - attack
 - hit reaction
-- death
+- injured/death
 
-## Milestone 7 — Materials, textures and fur
+## Milestone 7 — Materials / textures / fur
 
-**Goal:** make the translated deer visually match the RDR2 source instead of rendering with a default GTA material.
-
-Status: **not started**
+Status: **NOT STARTED as production translation**
 
 Tasks:
 
-- material dependency resolver;
-- RDR -> GTA shader mapping table;
-- texture dictionary translation;
+- RDR material dependency resolver;
+- RDR shader -> GTA shader mapping;
+- YTD/texture translation;
+- normal/specular parameter translation;
 - fur shader research;
-- use preserved auxiliary tangent/fur channels;
+- use preserved auxiliary fur vertex data;
 - LOD-consistent material assignment;
-- visual validation screenshots.
+- visual regression comparison.
 
-## Milestone 8 — Fragment, collision, physics and ragdoll
+## Milestone 8 — Collision / YFT / ragdoll
 
-**Goal:** create a runtime creature body that reacts correctly to collision, hits and death.
-
-Status: **not started**
+Status: **NOT STARTED**
 
 Tasks:
 
-- collision primitives/meshes;
+- collision translation;
 - fragment hierarchy;
 - ragdoll constraints;
 - mass/inertia tuning;
-- death-state transition;
-- investigate/complete GTA YFT writer path or implement a compatible alternative.
+- death animation -> ragdoll transition;
+- reliable GTA YFT writer/integration path.
 
 ## Milestone 9 — BehaviorIR / animal AI
 
-**Goal:** reproduce usable RDR-like animal behavior in GTA/FiveM.
-
-Status: **not started**
+Status: **NOT STARTED**
 
 Core states:
 
-- idle/ambient
+- ambient/idle
 - awareness
 - flee
-- chase/attack for predators
+- chase/attack
 - injured
 - death/carcass
 
-The implementation may mix translated metadata with a custom runtime controller when GTA cannot natively host an RDR behavior directly.
+Use native GTA behavior where viable and a FiveM runtime controller where RDR semantics cannot be hosted directly.
 
 ## Milestone 10 — Hunting lifecycle
 
-**Goal:** reproduce the complete hunting loop.
-
-Status: **not started**
-
-Flow:
+Status: **NOT STARTED**
 
 ```text
 alive
  -> injured/dead
  -> carcass
  -> inspect/pickup
- -> skinning interaction
+ -> skinning synchronized scene
  -> pelt/meat outputs
- -> remaining carcass state
+ -> remaining carcass
 ```
 
-Tasks:
+## Milestone 11 — Carry / horse interactions
 
-- carcass variants/state;
-- synchronized skinning animation scenes;
-- detachable/alternative visual assets where required;
-- inventory/runtime hooks for FiveM.
+Status: **NOT STARTED**
 
-## Milestone 11 — Carry and horse interaction
-
-**Goal:** support RDR-style pickup/carry/stow interactions.
-
-Status: **not started**
-
-- player pickup/body carry;
-- animal/body positioning constraints;
+- player carry;
+- body positioning/constraints;
 - horse stow/unstow;
 - synchronized multi-actor clips;
-- interruption/cancel/failure handling;
-- multiplayer ownership rules.
+- cancel/interruption/failure handling.
 
-## Milestone 12 — FiveM runtime and networking
+## Milestone 12 — FiveM runtime / networking
 
-**Goal:** make the creature system production-usable in multiplayer.
+Status: **NOT STARTED as integrated production layer**
 
-Status: **not started**
-
-- resource packaging/streaming;
-- spawn lifecycle;
-- network ownership;
-- behavior state synchronization;
-- death/carcass persistence policy;
-- interaction scene synchronization;
-- server-authoritative rewards/inventory;
+- resource streaming/package;
+- spawn/despawn lifecycle;
+- network ownership/migration;
+- behavior-state replication;
+- synchronized interaction scenes;
+- carcass persistence;
+- server-authoritative reward/inventory hooks;
 - bandwidth/performance profiling.
 
-## Milestone 13 — Generalized creature conversion
+## Milestone 13 — Generalization
 
-**Goal:** stop being deer-specific and become a reusable conversion framework.
+Status: **AFTER Golden Deer vertical slice**
 
-Status: **future**
+Regression family:
 
-Candidate regression set:
+- deer
+- buck
+- doe
 
-- deer / buck / doe
+Then:
+
 - wolf
 - cougar
-- bear
 - boar
+- bear
 - horse
+- other RDR2 creatures
 
-For each creature record:
+Goal: conversion should become deterministic enough that manual work is mainly creature-specific tuning/exceptions rather than rebuilding the pipeline.
 
-- MetaPed structure differences;
-- skeleton size and extra components;
-- skin influence distribution;
-- fur/material family;
-- locomotion family;
-- predator/prey behaviors;
-- hunting/carry compatibility.
-
-## Long-term definition of success
-
-A new supported RDR2 creature should be able to move through a mostly deterministic pipeline:
+## Critical path
 
 ```text
-creature id
- -> discover
- -> assemble
- -> validate
- -> convert geometry/skeleton/skin
- -> resolve and bake animations
- -> translate materials/physics
- -> generate runtime behavior/interactions
- -> package FiveM resource
- -> regression test
+NOW
+v0.7.53 alternate-motion census
+        |
+        v
+authoritative 104-ID resolution
+        |
+        v
+complete 699-track RSC7 map
+        |
+        v
+first real RSC7 YCD
+        |
+        v
+full locomotion/death animation set
+        |
+        +--> materials/fur
+        +--> physics/ragdoll
+        +--> AI/BehaviorIR
+        |
+        v
+hunting/carry/horse
+        |
+        v
+FiveM networking/runtime
+        |
+        v
+multi-creature generalization
 ```
 
-Manual authoring should be reserved for exceptions and quality tuning, not required for every basic conversion step.
+## Quality gates
+
+- Never use the 25-vertex base fragment as the visible deer body.
+- Never silently discard unsupported semantics.
+- Failed hypotheses remain recorded.
+- A source checkpoint is not verified until the owner builds/tests it in the real environment.
+- Decoder success alone does not prove source classification or track mapping.
+- Similarity alone does not authorize alternate BoneId promotion.
+- Production RSC7 bake stays closed until the track map is authoritative.
+- Runtime success requires generated resources to be reopened/inspected/tested.
