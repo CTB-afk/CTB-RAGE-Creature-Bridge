@@ -63,6 +63,23 @@
       "maxNormSafeAlternateRotationRad": 1.6858739404357617e-7,
       "classification": "OWNER_VERIFIED_NORM_SAFE_RECENSUS_PASS",
       "readyForRsc7Bake": false
+    },
+    "autopilotPause": true,
+    "autopilotPauseReason": "v0.7.56A offline generator/verifier source is being prepared. Do not run build/Golden Deer/RedM until the candidate is explicitly activated.",
+    "preparedCandidate": {
+      "checkpoint": "v0.7.56A-alpha",
+      "scope": "OFFLINE_ONLY_GATE1_GATE2",
+      "status": "SOURCE_PREPARED_PREBUILD_NOT_RUN",
+      "manifest": "patches/v0.7.56A/manifest.json",
+      "gate": "scripts/verify-v0756a-delta.ps1",
+      "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
+      "patchSha256": "04bd789344da78ec32b0c3ea9498f8c7cf160ddd599babdf1894d92ec0d3dd5b",
+      "expectedOutput": "<rdrfull-prefix>.rsc8-causal-perturbation-offline.json",
+      "expectedTrials": 30,
+      "expectedResources": 60,
+      "runtimeGates": "NOT_RUN",
+      "v0756B": "LOCKED",
+      "activation": "MANUAL_ONLY_AFTER_SOURCE_REVIEW"
     }
   },
   "canonicalSource": {
