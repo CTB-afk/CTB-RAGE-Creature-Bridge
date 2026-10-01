@@ -19,7 +19,8 @@ Last updated: 2026-10-01
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
 | Prepared candidate | **v0.7.56A offline GATE-1/GATE-2 — SOURCE PREPARED / NOT ACTIVATED** |
-| Autopilot | **PAUSED** |
+| v0.7.56A pre-build gate | **PASS** |
+| Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
 | Production RSC7 YCD bake | **BLOCKED intentionally** |
 
@@ -165,8 +166,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.p
 ### v0.7.56A offline source preparation
 
 ```text
-GATE-1 Normalization Fidelity     IMPLEMENTED / NOT RUN
-GATE-2 Target-Only Offline Delta  IMPLEMENTED / NOT RUN
+GATE-1 Normalization Fidelity     IMPLEMENTED / BUILD PENDING
+GATE-2 Target-Only Offline Delta  IMPLEMENTED / BUILD PENDING
 GATE-3 Runtime Cache Identity     NOT RUN
 GATE-4 True Local Rotation        NOT RUN
 
