@@ -69,7 +69,7 @@ Materials/fur are not complete; that belongs to Milestone 7.
 
 ## Milestone 5 — Animation source + namespace research
 
-Status: **ACTIVE — late stage**
+Status: **ACTIVE — late stage; v0.7.53 owner verified**
 
 ### Completed
 
@@ -98,7 +98,11 @@ The 104 alternate IDs are not direct CPed tags and do not yet have an authoritat
 
 `v0.7.53-alpha — Exact Sample Alternate Motion Census`
 
-Status: **SOURCE READY / PRE-BUILD GATE PENDING**
+Status: **OWNER VERIFIED / PREFLIGHT PASS**
+
+Result: `alternateObserved=104/104`, `alternateMoving=13`, `positionMoving=0`, mapping promotion **NO**.
+
+Next target: `v0.7.54-alpha — Alternate Quaternion Raw-State / Quantization Discriminator`
 
 Exit criteria for Milestone 5:
 
@@ -245,7 +249,7 @@ Goal: conversion should become deterministic enough that manual work is mainly c
 
 ```text
 NOW
-v0.7.53 alternate-motion census
+v0.7.54 raw quaternion / quantization discriminator
         |
         v
 authoritative 104-ID resolution
