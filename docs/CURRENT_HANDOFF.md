@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — OFFLINE GATE-1+2 VERIFIED / RUNTIME GATE-3+4 PENDING**
+- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / RUNTIME SOURCE READY / OWNER SOURCE GATE PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -115,7 +115,7 @@ Offline source now implements only:
 - GATE-1 Normalization Fidelity;
 - GATE-2 Target-Only Offline Delta.
 
-Runtime GATE-3 Cache Identity and GATE-4 True Local Rotation remain `NOT_RUN`.
+Runtime GATE-3 Cache Identity and GATE-4 True Local Rotation remain `NOT_RUN`. Their RedM harness source is now prepared, but owner source verification is still pending.
 
 Prepared patch SHA-256:
 
@@ -274,9 +274,25 @@ TrueLocalRotationGate    = NOT_RUN
 
 Evidence: `docs/checkpoints/V0.7.56A_OFFLINE_RESULT.md`.
 
+### Runtime GATE-3/GATE-4 source
+
+Prepared and frozen:
+
+- `docs/checkpoints/V0.7.56A_RUNTIME_GATE34_SOURCE.md`
+- `docs/checkpoints/V0.7.56A_RUNTIME_GATE34_EXECUTION_CONTRACT.md`
+- kit SHA-256 `ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79`
+- `scripts/verify-v0756a-runtime-source.ps1`
+- `scripts/prepare-v0756a-redm-runtime.ps1`
+
+The repository-side reconstructed snapshot bytes match the frozen SHA. This is source preparation only; the owner Windows source gate has not run.
+
 ### Next owner action
 
-Do not open v0.7.56B yet. Prepare/run only the v0.7.56A runtime calibration layer: GATE-3 cache/reload identity proof plus GATE-4 true parent-local rotation capability. The 10 known Direct IDs still require 10/10 expected winners and 3/3 repeat agreement. Autopilot remains paused.
+```powershell
+git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0756a-runtime-source.ps1
+```
+
+Do not deploy the RedM resource until this source gate passes. v0.7.56B remains locked and Autopilot remains paused.
 
 
 ### Evidence packaging note
