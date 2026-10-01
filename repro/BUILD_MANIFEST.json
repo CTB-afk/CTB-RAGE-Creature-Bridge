@@ -3,14 +3,32 @@
   "project": "CTB RAGE Creature Bridge",
   "activeBranch": "feature/milestone-02-geometry",
   "scientificState": {
-    "latestOwnerVerifiedCheckpoint": "v0.7.52-alpha",
+    "latestOwnerVerifiedCheckpoint": "v0.7.53-alpha",
     "currentSourceCheckpoint": "v0.7.53-alpha",
     "currentSourceManifest": "patches/v0.7.53/manifest.json",
     "currentGate": "scripts/verify-v0753-delta.ps1",
-    "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
+    "status": "PREFLIGHT_VERIFIED_EVIDENCE_REVIEWED",
     "rsc7TrackMapAuthoritative": false,
     "productionRsc7Bake": false,
-    "blocker": "104 alternate RSC8 animation BoneIds do not yet have an authoritative mapping to the exported RDR-FULL skeleton"
+    "blocker": "104 alternate RSC8 animation BoneIds remain unmapped; v0.7.53 observed 104/104 but found only 13 tiny synchronized rotational signals.",
+    "latestResult": "docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md",
+    "nextResearchTarget": "v0.7.54 alternate quaternion raw-state / quantization discriminator",
+    "v0753": {
+      "ownerVerifiedHead": "3b947115a1c757865bdb2c6fb94612e3a822a2df",
+      "ownerVerifiedAt": "2026-10-01T05:15:40+03:00",
+      "preBuildGate": "PASS",
+      "build": "PASS",
+      "goldenDeer": "PASS",
+      "autopilot": "SUCCESS",
+      "samples": 22,
+      "successfulSamples": 19,
+      "observations": 1721,
+      "alternateIdsObserved": 104,
+      "alternateIdsWithMotion": 13,
+      "alternateIdsWithMotionAcrossAtLeastTwoClipSets": 13,
+      "positionMovingAlternateIds": 0,
+      "readyForRsc7Bake": false
+    }
   },
   "canonicalSource": {
     "activeEngineBuild": "pinned CodeX dependency plus checkpoint patch chain",
@@ -57,6 +75,7 @@
   },
   "metadata": {
     "updatedDate": "2026-10-01",
-    "updatedForRepositoryHead": "45b2962ada1adbe1976b5ce51d296bc5ee74bc1c"
+    "verifiedRepositoryHead": "3b947115a1c757865bdb2c6fb94612e3a822a2df",
+    "verifiedRunTimestamp": "2026-10-01T05:15:40+03:00"
   }
 }
