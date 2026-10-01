@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / FIRST RUNTIME START INVALID (MANIFEST) / COMPAT-r2 SOURCE GATE PENDING**
+- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / RUNTIME ATTEMPT #1 INVALID + CRASH / runtime-r3 RESOLVE-ONLY SOURCE GATE PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -406,3 +406,54 @@ git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\script
 ```
 
 Only after compatibility-r2 source gate PASS should the RedM resource be rebuilt/redeployed.
+
+
+### Runtime Attempt #1 — INVALID + owner crash
+
+Preserved evidence: `evidence/runtime/v0.7.56A/v0756a_gate34_20261001T162918Z_1.json`
+
+Checkpoint: `docs/checkpoints/V0.7.56A_RUNTIME_ATTEMPT1_INVALID_CRASH.md`
+
+```text
+Source fingerprint      = 304faf4e2d4c2da5c19bd87c3928eecfc496d4a328410f68c02400ec0c926aab
+Classification          = INVALID
+ValidIdentityProofs     = 0 / 60
+ValidTrials             = 0 / 30
+First baseline          = ctb56a_db88_r01_base
+Loaded                  = true
+Playing                 = false
+TimeProgression         = false
+PhaseControl            = false
+Elapsed harness time    = 2100 ms
+Gate-4 pose capture     = NOT REACHED
+Owner client crash      = OBSERVED shortly after command
+```
+
+The result proves the first custom dictionary loaded but the expected clip never entered playing state. Full `ctb56a_gate34` playback is therefore blocked; do not retry it.
+
+### runtime-r3 crash-safe path
+
+Prepared source transform:
+
+```text
+Mode                     = RESOLVE_ONLY_NO_TASK_PLAY_ANIM
+Full command             = BLOCKED
+Safe probe command       = ctb56a_gate34_probe
+Probe identities         = 1 (first baseline only)
+Spawn deer               = NO
+TaskPlayAnim             = NO
+GATE-4 matrix capture    = NO
+fxmanifest SHA256        = 1853c136f3d1fc8dae1f17caaa6b3b70a29b1e05366cd977799949ef654b794c
+client/main.lua SHA256   = 152208391e18f9b71384d564eb6885699e92698b8df09f03ae99bfa76a503ada
+expected fingerprint     = 8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31
+```
+
+The safe probe checks dictionary load plus clip resolution only. A successful probe is diagnostic and does not pass GATE-3/GATE-4.
+
+### Next owner action
+
+```powershell
+git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0756a-runtime-source.ps1
+```
+
+Do not redeploy or invoke either RedM runtime command until runtime-r3 source gate passes.
