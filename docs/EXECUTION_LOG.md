@@ -1474,3 +1474,21 @@ Autopilot = PAUSED
 Next owner action is the source gate only:
 
 `git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0756a-runtime-source.ps1`
+
+
+## 2026-10-01 — v0.7.56A runtime source gate first owner attempt — launcher invalid
+
+Owner command reached `scripts/verify-v0756a-runtime-source.ps1` after a successful ff-only pull but stopped immediately during parameter-default evaluation:
+
+```text
+Join-Path : Cannot bind argument to parameter 'Path' because it is an empty string.
+[string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+```
+
+Classification: **INVALID BEFORE GATE / LAUNCHER-ONLY**.
+
+No kit reconstruction, SHA gate, RedM deployment, GATE-3, or GATE-4 executed.
+
+Fix applied to both runtime wrappers: `RepoRoot` is now optional in the param block and is resolved in the script body from `$MyInvocation.MyCommand.Path`. The frozen runtime kit was not changed and remains SHA-256 `ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79`.
+
+Next action: rerun the same owner source-gate command.
