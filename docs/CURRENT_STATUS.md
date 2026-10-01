@@ -19,7 +19,7 @@ Last updated: 2026-10-01
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
 | Prepared candidate | **v0.7.56A offline GATE-1/GATE-2 — SOURCE PREPARED / NOT ACTIVATED** |
-| v0.7.56A pre-build gate | **PASS** |
+| v0.7.56A pre-build gate | **PENDING RE-RUN — prior PASS superseded by compile-only patch amendment** |
 | Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
 | Production RSC7 YCD bake | **BLOCKED intentionally** |
@@ -178,3 +178,11 @@ Autopilot            = PAUSED
 ```
 
 The active `BUILD_MANIFEST.currentSourceCheckpoint` remains `v0.7.55-alpha` until explicit activation.
+
+### v0.7.56A compile-only owner-build finding
+
+The first owner build reached the prepared v0.7.56A source and failed before GATE-1/GATE-2 execution with `CS0019` at `Rdr2CausalPerturbationOfflineProbe.cs:853`.
+
+Canonical fix: `caseIndex % 3 switch` -> `(caseIndex % 3) switch`. This is compile-only; the deterministic X/Y/Z axis policy and all frozen scientific parameters are unchanged.
+
+The prior pre-build PASS is superseded because the canonical patch bytes changed. New patch SHA-256: `c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961`. Next action: rerun `scripts/verify-v0756a-delta.ps1`. Autopilot remains paused.
