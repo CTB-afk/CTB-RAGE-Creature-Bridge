@@ -10,39 +10,12 @@ This is the **first file to read when continuing the project**.
 - active branch: `feature/milestone-02-geometry`
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.53-alpha**
-- next checkpoint target: **v0.7.54 — raw quaternion / quantization discriminator**
+- current source checkpoint: **v0.7.54-alpha**
+- current source status: **SOURCE READY / PRE-BUILD GATE PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
-
-## Stable Golden Deer facts
-
-- ped: `A_C_Deer_01`
-- model hash: `0x423417A7`
-- RDR-FULL composite skeleton: **311 bones**
-- seed/native deer skeleton: **150 bones**
-- SourceIndex -> ExportedIndex: **1:1**
-- semantic collapse: **0**
-- visible assembly: **4 LODs / 7 models / 9 meshes / 9,052 vertices**
-- canonical animation population: **7 unique animations / 699 tracks**
-- body rotation namespace: **150 IDs = 46 direct known + 104 alternate**
+- local Autopilot mode: **MANUAL ONLY**
 
 ## Latest verified result — v0.7.53
-
-Classification:
-
-**VERIFIED PREFLIGHT / CENSUS PASS — WEAK NON-DISCRIMINATING ALTERNATE MOTION**
-
-Owner Autopilot completed:
-
-```text
-pre-build gate=PASS
-v0.7.53 reconstruction=PASS
-build=PASS
-Golden Deer=PASS
-expected artifact=PASS
-Autopilot=SUCCESS
-```
-
-Alternate-motion census:
 
 ```text
 samples=22
@@ -54,17 +27,50 @@ multiClipMoving=13
 positionMoving=0
 ```
 
-The same 13 alternate IDs move together in 8 successful contexts across 6 ClipSets with only tiny rotational ranges (~0.03956° or ~0.05595°). The other 91 are rotation-static in this census.
-
-This is not an authoritative mapping.
+The same 13 alternate IDs moved together in 8 successful contexts across 6 ClipSets with only ~0.03956 to ~0.05595 degree decoded angular range.
 
 Evidence:
 
 `docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md`
 
-## Current blocker
+## Current research question — v0.7.54
 
-The 104 alternate RSC8 animation BoneIds still do not have an authoritative relation to the exported 311-bone skeleton.
+Name:
+
+**Alternate Quaternion Raw-State / Quantization Discriminator**
+
+Question:
+
+Do the 13 tiny synchronized v0.7.53 signals come from:
+
+1. real encoded source animation changes;
+2. quantization/compression state changes;
+3. or decoder/interpolation floor behavior?
+
+Frozen target set:
+
+```text
+0x4A20 0x5D7A 0x5D7C 0x5DA0 0x5DAC
+0x5DD1 0x5DD9 0x5DDE 0x5DEE 0x5DEF
+0x5DF2 0x5DFF 0x5E00
+```
+
+New evidence records:
+
+- exact sequence/global/local frame;
+- Frame0 / Frame1 / alpha;
+- channel layout;
+- CachedQuaternion type;
+- QuatIndex;
+- encoded scalar state;
+- Quantum / Offset;
+- IndirectQuantize selector state;
+- raw-state uniqueness/transitions;
+- decoded frame/sample angular range;
+- decoded motion without observed raw-state change;
+- direct native tags as controls.
+
+## Frozen safety state
 
 ```text
 Rsc7TrackMapAuthoritative=false
@@ -72,28 +78,47 @@ ReadyForRsc7Bake=NO
 ProductionRsc7Bake=BLOCKED
 ```
 
-## Next research question — v0.7.54
+v0.7.54 may discriminate raw-state behavior. It may not map an alternate BoneId.
 
-Determine whether the 13 tiny synchronized rotation signals are:
+Forbidden:
 
-- real source animation motion;
-- source quantization/compression jitter;
-- or decoder/reconstruction floor.
+- ordinal/index pairing;
+- numeric-nearest mapping;
+- Hungarian assignment;
+- arbitrary permutation search;
+- score-driven frame selection;
+- decoder-semantic changes;
+- sample-time changes;
+- mapping promotion.
 
-Required evidence:
+## Checkpoint package
 
-- raw channel class;
-- exact sequence/frame selection;
-- QuatIndex;
-- raw CachedQuaternion components;
-- unique raw encoded states;
-- decoded delta vs raw quantization step;
-- direct known tags as controls.
+Patch:
 
-No mapping promotion is allowed.
+`patches/v0.7.54/creaturebridge.incremental.patch`
 
-## Immediate next engineering action
+Patch SHA-256:
 
-Prepare **v0.7.54 Alternate Quaternion Raw-State / Quantization Discriminator** as a new evidence-only checkpoint.
+`5c5892d2386a7dcd93ce6dfa6509045a079d6c0b71cec4b2985f90b195b33813`
 
-Do not modify verified v0.7.53 patch bytes.
+Gate:
+
+`scripts/verify-v0754-delta.ps1`
+
+Expected artifact:
+
+`*.rsc8-pose-matcher-quaternion-raw-state.json`
+
+## Immediate owner action
+
+The Autopilot is intentionally manual.
+
+From the repository root, run one physical PowerShell line:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.ps1
+```
+
+It must run the v0.7.54 gate first and stop automatically on any failure.
+
+Do not run a production RSC7 bake.
