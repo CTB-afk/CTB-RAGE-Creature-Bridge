@@ -6,7 +6,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
   "patchSha256": "c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961",
-  "status": "OFFLINE_VERIFIED_RUNTIME_COMPAT_R2_SOURCE_GATE_PENDING",
+  "status": "OFFLINE_VERIFIED_RUNTIME_ATTEMPT1_INVALID_CRASH_RUNTIME_R3_SOURCE_GATE_PENDING",
   "purpose": [
     "Prove that the frozen canonical deer carrier can be decoded into a fully writable RawFloat RSC8 representation and saved/reopened without semantic pose drift above frozen epsilons.",
     "Generate 10 known-direct causal calibration targets x 3 repetitions x baseline/pulse = 60 uniquely identified RSC8 YCD resources.",
@@ -57,8 +57,8 @@
     "comparison": "semantic decode-after-reopen"
   },
   "runtimeGates": {
-    "gate3CacheIdentity": "NOT_RUN",
-    "gate4TrueLocalRotation": "NOT_RUN",
+    "gate3CacheIdentity": "INVALID_NOT_PROVEN",
+    "gate4TrueLocalRotation": "INVALID_NOT_PROVEN",
     "derivedDirectionOnlyAccepted": false,
     "invalidVsFailDistinction": "Runtime recorder capability failure is INVALID, not scientific FAIL."
   },
@@ -81,7 +81,7 @@
   "v0756B": "LOCKED",
   "buildVerified": true,
   "goldenDeerVerified": true,
-  "nextGate": "scripts/verify-v0756a-runtime-source.ps1 (compatibility-r2)",
+  "nextGate": "scripts/verify-v0756a-runtime-source.ps1 (runtime-r3 resolve-only)",
   "autopilotActivation": false,
   "activationPolicy": "Automatic runs remain paused. Manual candidate execution requires the explicit -PreparedCandidate switch.",
   "sourcePrepared": true,
@@ -132,10 +132,10 @@
     "kitSha256": "ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79",
     "sourceGate": "scripts/verify-v0756a-runtime-source.ps1",
     "prepareScript": "scripts/prepare-v0756a-redm-runtime.ps1",
-    "ownerSourceGate": "PENDING_COMPAT_R2_RETRY",
-    "runtimeExecuted": false,
-    "gate3": "NOT_RUN",
-    "gate4": "NOT_RUN",
+    "ownerSourceGate": "PENDING_RUNTIME_R3_RETRY",
+    "runtimeExecuted": true,
+    "gate3": "INVALID_NOT_PROVEN",
+    "gate4": "INVALID_NOT_PROVEN",
     "launcherFix": {
       "classification": "LAUNCHER_ONLY",
       "firstOwnerAttempt": "INVALID_BEFORE_GATE",
@@ -182,6 +182,48 @@
       "gate3": "NOT_RUN",
       "gate4": "NOT_RUN",
       "priorDeploySupersededForRuntimeStart": true
+    },
+    "attempt1": {
+      "status": "INVALID",
+      "ownerObservedClientCrash": true,
+      "sourceManifestSha256": "304faf4e2d4c2da5c19bd87c3928eecfc496d4a328410f68c02400ec0c926aab",
+      "evidence": "evidence/runtime/v0.7.56A/v0756a_gate34_20261001T162918Z_1.json",
+      "evidenceSha256": "1a3c2a4750f7192ddbfa124b8036bf88bdeb4eb6f20d7dcb6a8a70dca4e08f08",
+      "checkpoint": "docs/checkpoints/V0.7.56A_RUNTIME_ATTEMPT1_INVALID_CRASH.md",
+      "validIdentityProofs": 0,
+      "expectedIdentityProofs": 60,
+      "validTrials": 0,
+      "expectedTrials": 30,
+      "firstIdentity": "ctb56a_db88_r01_base",
+      "firstIdentityLoaded": true,
+      "firstIdentityPlaying": false,
+      "timeProgression": false,
+      "phaseControl": false,
+      "startedGameTimer": 659458,
+      "completedGameTimer": 661558,
+      "elapsedGameTimerMs": 2100,
+      "taskPlayAnimReached": true,
+      "gate4PoseCaptureReached": false,
+      "classification": "INVALID_MEASUREMENT_APPARATUS"
+    },
+    "fullPlayback": "BLOCKED_AFTER_OWNER_CRASH",
+    "runtimeR3": {
+      "status": "SOURCE_PREPARED_OWNER_GATE_PENDING",
+      "mode": "RESOLVE_ONLY_NO_TASK_PLAY_ANIM",
+      "canonicalKitSha256": "ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79",
+      "transformedFxManifestSha256": "1853c136f3d1fc8dae1f17caaa6b3b70a29b1e05366cd977799949ef654b794c",
+      "transformedClientSha256": "152208391e18f9b71384d564eb6885699e92698b8df09f03ae99bfa76a503ada",
+      "expectedRuntimeSourceFingerprint": "8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31",
+      "fullCommand": "BLOCKED",
+      "probeCommand": "ctb56a_gate34_probe",
+      "probeIdentity": "ctb56a_db88_r01_base",
+      "taskPlayAnimAllowed": false,
+      "deerSpawnAllowed": false,
+      "gate4CaptureAllowed": false,
+      "probe": "RequestAnimDict + HasAnimDictLoaded + GET_ANIM_DURATION only",
+      "successClassification": "RESOLVED_NO_PLAYBACK",
+      "doesNotPassGate3": true,
+      "doesNotPassGate4": true
     }
   }
 }
