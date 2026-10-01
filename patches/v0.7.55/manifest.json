@@ -1,0 +1,62 @@
+{
+  "version": "v0.7.55-alpha",
+  "checkpoint": "Norm-Safe Quaternion Motion Recensus",
+  "baseCheckpoint": "v0.7.54-alpha",
+  "preparedFromRepositoryHead": "b812ede4cabdec9210b9e184dd132b90d6a7219e",
+  "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
+  "patch": "patches/v0.7.55/creaturebridge.incremental.patch",
+  "patchSha256": "0bbfc27ff12e6afbb79d1f04304c6e770f688b886496904ca21203224453c05e",
+  "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
+  "purpose": [
+    "Correct the quaternion angular-distance measurement identified by v0.7.54 as the source of the v0.7.53 tiny false-positive motion signal.",
+    "Rerun the exact Pose Matcher motion census over all 104 alternate IDs with a norm-safe quaternion metric while retaining the legacy metric side-by-side.",
+    "Preserve exact sample contexts, nine deterministic sample times, decoder semantics, position metric, motion epsilon, and all mapping safety restrictions."
+  ],
+  "expectedDelta": {
+    "files": 7,
+    "functional": [
+      "BUILD_ENGINE.bat",
+      "CTB-CreatureBridge.EngineHost/Program.cs",
+      "CodeX.Games.CreatureBridge/Geometry/Rdr2AnimationDiscoveryProbe.cs"
+    ],
+    "packagingDocs": [
+      "CodeX.Games.CreatureBridge/README.md",
+      "HOTFIX_v0.7.55_NORMSAFE_QUATERNION_MOTION_RECENSUS.txt",
+      "README.txt",
+      "VERSION.txt"
+    ]
+  },
+  "expectedOutput": "<rdrfull-prefix>.rsc8-pose-matcher-normsafe-motion-recensus.json",
+  "frozenControls": {
+    "exactPoseMatcherContexts": true,
+    "sampleCount": 9,
+    "decoderSemantics": "unchanged",
+    "positionMetric": "unchanged",
+    "rotationMotionEpsilonRad": 0.00001,
+    "directTags": "controls only"
+  },
+  "measurementChange": {
+    "legacy": "2*acos(abs(dot(qA,qB)))",
+    "corrected": "2*acos(clamp(abs(dot(qA,qB))/(length(qA)*length(qB)),0,1))",
+    "arithmetic": "double component dot and norm"
+  },
+  "scientificRestrictions": {
+    "alternateMapping": false,
+    "ordinalIndexPairing": false,
+    "numericNearest": false,
+    "hungarianAssignment": false,
+    "arbitraryPermutationSearch": false,
+    "scoreDrivenFrameSelection": false,
+    "mappingPromotion": false,
+    "decoderSemanticsChange": false,
+    "samplingPolicyChange": false,
+    "positionMetricChange": false,
+    "motionEpsilonChange": false
+  },
+  "promotesMappings": false,
+  "readyForRsc7Bake": false,
+  "productionRsc7Bake": "BLOCKED",
+  "buildVerified": false,
+  "goldenDeerVerified": false,
+  "nextGate": "scripts/verify-v0755-delta.ps1"
+}
