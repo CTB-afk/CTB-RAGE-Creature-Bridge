@@ -6,7 +6,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
   "patchSha256": "c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961",
-  "status": "OFFLINE_VERIFIED_RUNTIME_STAGING_PASS_DEPLOY_PENDING",
+  "status": "OFFLINE_VERIFIED_RUNTIME_DEPLOY_PASS_RUNTIME_PENDING",
   "purpose": [
     "Prove that the frozen canonical deer carrier can be decoded into a fully writable RawFloat RSC8 representation and saved/reopened without semantic pose drift above frozen epsilons.",
     "Generate 10 known-direct causal calibration targets x 3 repetitions x baseline/pulse = 60 uniquely identified RSC8 YCD resources.",
@@ -81,7 +81,7 @@
   "v0756B": "LOCKED",
   "buildVerified": true,
   "goldenDeerVerified": true,
-  "nextGate": "scripts/prepare-v0756a-redm-runtime.ps1 (deploy)",
+  "nextGate": "RedM runtime: refresh; ensure ctb_v0756a_gate34; F8 ctb56a_gate34",
   "autopilotActivation": false,
   "activationPolicy": "Automatic runs remain paused. Manual candidate execution requires the explicit -PreparedCandidate switch.",
   "sourcePrepared": true,
@@ -156,7 +156,10 @@
       "runtimeSourceFingerprint": "00ae2222af55fb8c707333a2598f5829fe0a5f74ad7555172f3baab01fb6ee0f",
       "packageSha256": "1d550bc2efb8a36898bcb0b623d5bb6622028e1e65a722263e149a3a97af71e2",
       "packagePath": ".repro/v0.7.56A/redm-runtime/CTB-RedM-v0.7.56A-GATE34.zip",
-      "deployed": false
+      "deployed": true,
+      "deployRoot": "F:\\Redm(standlone)\\server-data",
+      "resourcePath": "F:\\Redm(standlone)\\server-data\\resources\\[ctb]\\ctb_v0756a_gate34",
+      "deployedPackageSha256": "d255eb0b34c85acf3543b4ff08bec63246ca8702eab231b01acfcad77edb158c"
     }
   }
 }
