@@ -6,7 +6,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
   "patchSha256": "c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961",
-  "status": "SOURCE_AMENDED_PREBUILD_GATE_PENDING",
+  "status": "PREBUILD_GATE_PASS_BUILD_PENDING",
   "purpose": [
     "Prove that the frozen canonical deer carrier can be decoded into a fully writable RawFloat RSC8 representation and saved/reopened without semantic pose drift above frozen epsilons.",
     "Generate 10 known-direct causal calibration targets x 3 repetitions x baseline/pulse = 60 uniquely identified RSC8 YCD resources.",
@@ -85,9 +85,9 @@
   "autopilotActivation": false,
   "activationPolicy": "Automatic runs remain paused. Manual candidate execution requires the explicit -PreparedCandidate switch.",
   "sourcePrepared": true,
-  "preBuildGateRun": false,
-  "preBuildGateResult": "PENDING",
-  "preBuildGateVerifiedAt": null,
+  "preBuildGateRun": true,
+  "preBuildGateResult": "PASS",
+  "preBuildGateVerifiedAt": "2026-10-01T07:35:00+03:00",
   "manualActivationCommand": "powershell -NoProfile -ExecutionPolicy Bypass -File .\\automation\\ctb-autopilot.ps1 -PreparedCandidate",
   "compileFix": {
     "classification": "COMPILE_ONLY",
