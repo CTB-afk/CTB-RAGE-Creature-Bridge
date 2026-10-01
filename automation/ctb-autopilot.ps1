@@ -2,7 +2,8 @@
 param(
     [string]$ConfigPath,
     [switch]$NoPull,
-    [switch]$ForceRun
+    [switch]$ForceRun,
+    [switch]$PreparedCandidate
 )
 
 $ErrorActionPreference = "Stop"
@@ -212,7 +213,7 @@ try {
         throw "BUILD_MANIFEST scientificState is missing."
     }
 
-    if ($buildManifest.scientificState.autopilotPause -eq $true) {
+    if ($buildManifest.scientificState.autopilotPause -eq $true -and -not $PreparedCandidate) {
         $pauseReason = [string]$buildManifest.scientificState.autopilotPauseReason
         if ([string]::IsNullOrWhiteSpace($pauseReason)) {
             $pauseReason = "Repository scientific state requested an explicit pause."
@@ -228,11 +229,32 @@ try {
         exit 0
     }
 
-    $checkpointAlpha = [string]$buildManifest.scientificState.currentSourceCheckpoint
+    if ($PreparedCandidate) {
+        if ($null -eq $buildManifest.scientificState.preparedCandidate) {
+            throw "-PreparedCandidate was requested but BUILD_MANIFEST has no preparedCandidate."
+        }
+
+        $candidate = $buildManifest.scientificState.preparedCandidate
+        if ([string]$candidate.activation -ne "MANUAL_ONLY_AFTER_SOURCE_REVIEW") {
+            throw "Prepared candidate is not authorized for manual activation."
+        }
+        if ([string]$candidate.preBuildGate -ne "PASS") {
+            throw "Prepared candidate pre-build gate is not recorded as PASS."
+        }
+
+        $checkpointAlpha = [string]$candidate.checkpoint
+        $gateRel = [string]$candidate.gate
+        $overlayManifestRel = [string]$candidate.manifest
+        Write-Stage "MANUAL PREPARED CANDIDATE ACTIVATION: $checkpointAlpha"
+    }
+    else {
+        $checkpointAlpha = [string]$buildManifest.scientificState.currentSourceCheckpoint
+        $gateRel = [string]$buildManifest.scientificState.currentGate
+        $overlayManifestRel = [string]$buildManifest.scientificState.currentSourceManifest
+    }
+
     $checkpoint = $checkpointAlpha -replace "-alpha$",""
-    $gateRel = [string]$buildManifest.scientificState.currentGate
     $gatePath = Join-Path $RepoRoot ($gateRel -replace "/","\")
-    $overlayManifestRel = [string]$buildManifest.scientificState.currentSourceManifest
     $overlayManifestPath = Join-Path $RepoRoot ($overlayManifestRel -replace "/","\")
 
     Assert-Path $gatePath "Current checkpoint gate"
