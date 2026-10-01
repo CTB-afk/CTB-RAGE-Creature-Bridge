@@ -69,7 +69,7 @@ Materials/fur are not complete; that belongs to Milestone 7.
 
 ## Milestone 5 — Animation source + namespace research
 
-Status: **ACTIVE — late stage; v0.7.54 verified / v0.7.55 source prepared**
+Status: **ACTIVE — late stage; v0.7.55 owner verified / v0.7.56A authorized**
 
 ### Completed
 
@@ -94,43 +94,23 @@ The body animation namespace contains:
 
 The 104 alternate IDs are not direct CPed tags and do not yet have an authoritative mapping to the 311-bone exported skeleton.
 
-### Current checkpoint
+### Latest verified checkpoint
 
-`v0.7.53-alpha — Exact Sample Alternate Motion Census`
+`v0.7.55-alpha — Norm-Safe Quaternion Motion Recensus`
 
-Status: **OWNER VERIFIED / PREFLIGHT PASS**
-
-Result: `alternateObserved=104/104`, `alternateMoving=13`, `positionMoving=0`, mapping promotion **NO**.
-
-Next target: `v0.7.54-alpha — Alternate Quaternion Raw-State / Quantization Discriminator`
-
-### Approved post-v0.7.55 causal plan
-
-v0.7.56 is **future plan only** until v0.7.55 owner verification completes.
+Status: **OWNER VERIFIED / PASS**
 
 ```text
-v0.7.56A Causal Perturbation Calibration
-  10 known direct IDs
-  3 repetitions each
-  local-space relative-to-parent response
-  cache/reload proof
-        ↓
-v0.7.56B Alternate Causal Fingerprinting
-  8–16 IDs / batch
-  orthogonal temporal codes
-  guard frames
-  local-space correlation
-        ↓
-Effect Classification
-        ↓
-Authoritative Effect Map
+legacy alternate moving=13
+norm-safe alternate moving=0
+direct moving=41 -> 41
 ```
 
-World-space motion is not primary identity evidence.
+### Next authorized checkpoint
 
-Independent future research path: direct-only Partial RSC7 Bake with explicit unresolved-track drops, `SilentDrop=false`, and no automatic discard of the 23 zero/special tracks.
+`v0.7.56A-alpha — Causal Perturbation Calibration`
 
-See `docs/plans/V0.7.56_CAUSAL_PERTURBATION_PLAN.md`.
+10 known direct IDs, one independent trial each, 3 repetitions, parent-local transform response, and cache/reload proof. v0.7.56B remains blocked until 56A passes.
 
 Exit criteria for Milestone 5:
 
@@ -277,7 +257,7 @@ Goal: conversion should become deterministic enough that manual work is mainly c
 
 ```text
 NOW
-v0.7.54 raw quaternion / quantization discriminator
+v0.7.56A causal perturbation calibration
         |
         v
 authoritative 104-ID resolution
