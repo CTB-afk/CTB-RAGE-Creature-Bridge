@@ -104,6 +104,34 @@ Result: `alternateObserved=104/104`, `alternateMoving=13`, `positionMoving=0`, m
 
 Next target: `v0.7.54-alpha — Alternate Quaternion Raw-State / Quantization Discriminator`
 
+### Approved post-v0.7.55 causal plan
+
+v0.7.56 is **future plan only** until v0.7.55 owner verification completes.
+
+```text
+v0.7.56A Causal Perturbation Calibration
+  10 known direct IDs
+  3 repetitions each
+  local-space relative-to-parent response
+  cache/reload proof
+        ↓
+v0.7.56B Alternate Causal Fingerprinting
+  8–16 IDs / batch
+  orthogonal temporal codes
+  guard frames
+  local-space correlation
+        ↓
+Effect Classification
+        ↓
+Authoritative Effect Map
+```
+
+World-space motion is not primary identity evidence.
+
+Independent future research path: direct-only Partial RSC7 Bake with explicit unresolved-track drops, `SilentDrop=false`, and no automatic discard of the 23 zero/special tracks.
+
+See `docs/plans/V0.7.56_CAUSAL_PERTURBATION_PLAN.md`.
+
 Exit criteria for Milestone 5:
 
 - complete authoritative mapping for every production-required animation track;
