@@ -1,37 +1,56 @@
-# CodeX.Games.CreatureBridge
+# CodeX.Games.CreatureBridge — Foundation Source
 
-CodeX overlay module for **CTB RAGE Creature Bridge**.
+This directory contains CTB-owned **foundation/static-pipeline source** for CTB RAGE Creature Bridge.
 
-This project is the game-format/conversion layer used by the repository's headless EngineHost. It is copied into a local CodeX source tree for build/testing; CodeX itself is not vendored here.
+> **Important:** `src/CodeX.Games.CreatureBridge/` is not the canonical source for the current v0.7.53 EngineBuild research checkpoint.
 
-## Implemented areas
+## Canonical active EngineBuild
 
-- live RDR2/GTA V archive scanning;
-- dependency/evidence manifests;
-- metadata graph walking;
-- RDR2 MetaPed deer assembly;
-- game-neutral `SkeletonIR` / skin IR foundation;
-- composite skeleton resolution;
-- GTA75, Hybrid and preferred RDR-FULL research paths;
-- indexed RDR skin semantic extraction;
-- GTAV1 vertex-layout normalization;
-- skin transfer validation/round-trip diagnostics;
-- real GTA YDR candidate construction;
-- RDR2 YCD/YAD animation discovery;
-- RSC8 channel decode probes;
-- locomotion-focused candidate ranking in v0.6.6 source.
+The current research implementation is reconstructed deterministically from:
 
-## Current preferred architecture
+```text
+pinned CodeX dependency
++
+patches/v0.7.45 full-source baseline
++
+incremental checkpoint patches through the current checkpoint
+```
+
+Use:
+
+`scripts/reconstruct-enginebuild.ps1`
+
+and the current manifest under `patches/`.
+
+Do not implement current animation-research changes in this directory unless a checkpoint explicitly migrates the canonical source model back into `src/`.
+
+## Role of this directory
+
+This directory remains useful for:
+
+- CTB-owned architecture and IR foundations;
+- static geometry / skeleton / skin pipeline source;
+- repository-level code organization;
+- future consolidation after the patch-driven research phase.
+
+It may intentionally lag the active EngineBuild research source.
+
+## Architecture
 
 ```text
 RDR2 RSC8 / MetaPed
  -> assembled creature
  -> CreatureIR
  -> RDR-FULL skeleton + translated skin/geometry
+ -> AnimationIR / authoritative track map
  -> GTA RSC7 resources
  -> FiveM runtime
 ```
 
-GTA75/Hybrid remain useful comparison/fallback paths, but the high-fidelity target is to preserve the source RDR creature rig and animation semantics where the GTA runtime permits it.
+For current implementation authority read, in order:
 
-See the repository root `README.md` and `docs/` for the full architecture, current status and roadmap.
+1. `AGENT.MD`
+2. `docs/CURRENT_HANDOFF.md`
+3. `docs/CURRENT_STATUS.md`
+4. the current checkpoint manifest/docs
+5. `repro/BUILD_MANIFEST.json`

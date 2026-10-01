@@ -1,0 +1,32 @@
+# CTB RAGE Creature Bridge — local/build hygiene
+
+# .NET / IDE outputs
+**/bin/
+**/obj/
+.vs/
+.idea/
+.vscode/
+TestResults/
+artifacts/
+
+# Local reconstruction workspaces created by repository scripts
+.repro/
+
+# Local synchronized research references
+Ref/_sources/
+
+# Temporary/editor/OS files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*.user
+*.suo
+Thumbs.db
+.DS_Store
+
+# Local environment / secrets
+.env
+.env.*
+!.env.example

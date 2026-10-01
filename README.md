@@ -145,10 +145,30 @@ Only after the gate reports PASS:
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for milestone details.
 
-## Repository layout
+## Source model
+
+The repository intentionally contains three different source roles:
 
 ```text
 src/CodeX.Games.CreatureBridge/
+    CTB-owned foundation/static-pipeline source.
+    It may lag active animation research.
+
+patches/ + pinned CodeX dependency
+    Canonical active EngineBuild research source.
+    Reconstruct with scripts/reconstruct-enginebuild.ps1.
+
+Ref/
+    Research/reference mirrors used for cross-checking.
+    Not automatically an authoritative build source.
+```
+
+The current dependency provenance authority is `upstream/CODEX_REVISION`. The machine-readable distinction between live scientific state and the older fresh-clone reproducibility baseline is in `repro/BUILD_MANIFEST.json`.
+
+## Repository layout
+
+```text
+src/CodeX.Games.CreatureBridge/   foundation/static-pipeline source
     Adapters/
     ArchiveScanning/
     Diagnostics/
@@ -170,7 +190,7 @@ docs/
     checkpoints/
 
 patches/
-    reproducible checkpoint deltas
+    canonical checkpoint deltas for active EngineBuild reconstruction
 
 scripts/
     reconstruction / verification gates

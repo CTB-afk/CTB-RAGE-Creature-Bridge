@@ -57,7 +57,30 @@ ProductionRsc7Bake=BLOCKED
 
 This section is informational only. The live source of truth is always `CURRENT_HANDOFF.md` and `CURRENT_STATUS.md`.
 
-## 3. Branch rules
+## 3. Canonical source model
+
+Agents must distinguish the three source roles in this repository:
+
+```text
+src/CodeX.Games.CreatureBridge/
+= CTB-owned foundation/static-pipeline source
+= may intentionally lag active animation research
+
+pinned CodeX dependency + patches/
+= canonical active EngineBuild research source
+= reconstruct with scripts/reconstruct-enginebuild.ps1
+
+Ref/
+= research/reference mirrors
+= useful for cross-checking only
+= not automatically an authoritative build source
+```
+
+For active checkpoint work, follow the checkpoint manifest and reconstructed EngineBuild source. Do not edit `src/` and assume that change automatically belongs to the current research checkpoint.
+
+The CodeX dependency authority remains the exact provenance recorded in `upstream/CODEX_REVISION` unless a later checkpoint explicitly migrates it.
+
+## 4. Branch rules
 
 ### main
 
@@ -81,7 +104,7 @@ Default behavior:
 
 PR #2 remains draft until the agreed merge gates are satisfied.
 
-## 4. One checkpoint = one research question
+## 5. One checkpoint = one research question
 
 Every research checkpoint must answer one clearly defined question.
 
@@ -105,7 +128,7 @@ change runtime AI
 
 Do not silently expand checkpoint scope. If the scientific question changes, create the next checkpoint.
 
-## 5. Checkpoint lifecycle
+## 6. Checkpoint lifecycle
 
 ```text
 RESEARCH QUESTION
@@ -135,7 +158,7 @@ Allowed status language:
 
 Never describe source-only work as verified.
 
-## 6. Verification rules
+## 7. Verification rules
 
 A source change is not verified because the code looks correct, a patch exists, or a manifest was generated.
 
@@ -153,7 +176,7 @@ source
 
 Never claim a later verification level than the evidence supports.
 
-## 7. Fail closed
+## 8. Fail closed
 
 When evidence is incomplete or ambiguous:
 
@@ -175,7 +198,7 @@ For current animation-namespace research, do not promote a mapping based on:
 
 Correlation is evidence, not automatically authoritative identity.
 
-## 8. Production RSC7 bake gate
+## 9. Production RSC7 bake gate
 
 Do not enable the production RSC7 animation bake while the track map is incomplete.
 
@@ -198,7 +221,7 @@ ProductionRsc7Bake=BLOCKED
 
 Never flip these flags only to test downstream features.
 
-## 9. Golden Deer regression oracle
+## 10. Golden Deer regression oracle
 
 `A_C_Deer_01` is the golden regression creature.
 
@@ -213,7 +236,7 @@ Stable facts:
 
 If a checkpoint changes one of these, treat it as a regression until explained and compared with the previous verified checkpoint.
 
-## 10. Preserve scientific history
+## 11. Preserve scientific history
 
 Never delete or rewrite failed scientific results because a later checkpoint fixed them.
 
@@ -243,7 +266,7 @@ Live state belongs in:
 
 Do not turn live status files into giant history logs.
 
-## 11. Documentation ownership
+## 12. Documentation ownership
 
 ### README.md
 Project overview, architecture, high-level current state, critical path, and source-of-truth links.
@@ -263,7 +286,7 @@ Chronological immutable attempt/result history. Append; do not rewrite old resul
 ### docs/checkpoints/
 Checkpoint-specific research plan, execution contract, build result, Golden Deer result, and evidence interpretation.
 
-## 12. Checkpoint package
+## 13. Checkpoint package
 
 A normal checkpoint should look recognizable:
 
@@ -295,7 +318,7 @@ The manifest should record:
 - expected output;
 - next gate.
 
-## 13. Reproducibility
+## 14. Reproducibility
 
 Do not:
 
@@ -317,13 +340,13 @@ If a canonical patch changes before verification, update its hash and invalidate
 
 If a verified patch must change, create a new checkpoint.
 
-## 14. Third-party source
+## 15. Third-party source
 
 Do not casually vendor large third-party source trees.
 
 CodeX remains an external/pinned dependency. This repository should primarily contain CTB-owned source, patches, manifests, scripts, evidence, documentation, and small permitted references.
 
-## 15. Code-change discipline
+## 16. Code-change discipline
 
 Before editing code:
 
@@ -351,7 +374,7 @@ Avoid:
 - silent data loss;
 - undocumented magic thresholds.
 
-## 16. Diagnostics
+## 17. Diagnostics
 
 Diagnostics should answer a question, not only dump data.
 
@@ -377,7 +400,7 @@ For bounded scans always report:
 
 A truncated scan is never exhaustive.
 
-## 17. Quality-loss reporting
+## 18. Quality-loss reporting
 
 Never hide conversion loss.
 
@@ -396,7 +419,7 @@ Report where applicable:
 - root-motion differences;
 - material/fur fallback.
 
-## 18. Commands for the owner
+## 19. Commands for the owner
 
 PowerShell commands sent to the owner must be:
 
@@ -411,7 +434,7 @@ Do not send Golden Deer/preflight commands before the build passes.
 
 Do not send production bake commands while the production gate is blocked.
 
-## 19. Commit rules
+## 20. Commit rules
 
 Each commit should have one clear purpose.
 
@@ -443,7 +466,7 @@ docs: align live status with v0.7.53
 
 Avoid meaningless messages such as `update`, `changes`, `test`, `final`, or `final2`.
 
-## 20. File hygiene
+## 21. File hygiene
 
 Do not commit:
 
@@ -457,7 +480,7 @@ Do not commit:
 
 Every committed generated artifact must have a reason to exist.
 
-## 21. Naming
+## 22. Naming
 
 Versions:
 
@@ -477,7 +500,7 @@ Verification scripts:
 
 Do not create competing names for the same checkpoint unless compatibility requires it.
 
-## 22. No hidden state
+## 23. No hidden state
 
 Important state must not live only in a conversation.
 
@@ -491,7 +514,7 @@ Before ending a meaningful project action, the repository should record:
 
 A brand-new chat should be able to resume safely from `AGENT.MD` + `CURRENT_HANDOFF.md`.
 
-## 23. Agent completion checklist
+## 24. Agent completion checklist
 
 Before declaring a task complete:
 
@@ -509,7 +532,7 @@ Before declaring a task complete:
 - [ ] Did not commit private credentials.
 - [ ] Repository remains understandable without this chat.
 
-## 24. Current immediate action
+## 25. Current immediate action
 
 At creation of this file, the next owner action is:
 

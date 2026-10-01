@@ -1,33 +1,43 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "project": "CTB RAGE Creature Bridge",
   "activeBranch": "feature/milestone-02-geometry",
-  "verifiedCheckpoint": "v0.7.45-alpha",
-  "pendingCheckpoint": "v0.7.46-alpha",
+  "scientificState": {
+    "latestOwnerVerifiedCheckpoint": "v0.7.52-alpha",
+    "currentSourceCheckpoint": "v0.7.53-alpha",
+    "currentSourceManifest": "patches/v0.7.53/manifest.json",
+    "currentGate": "scripts/verify-v0753-delta.ps1",
+    "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
+    "rsc7TrackMapAuthoritative": false,
+    "productionRsc7Bake": false,
+    "blocker": "104 alternate RSC8 animation BoneIds do not yet have an authoritative mapping to the exported RDR-FULL skeleton"
+  },
+  "canonicalSource": {
+    "activeEngineBuild": "pinned CodeX dependency plus checkpoint patch chain",
+    "reconstructionScript": "scripts/reconstruct-enginebuild.ps1",
+    "fullSourceBaseline": "patches/v0.7.45/manifest.json",
+    "currentOverlayManifest": "patches/v0.7.53/manifest.json",
+    "foundationSource": "src/CodeX.Games.CreatureBridge",
+    "foundationSourceRole": "CTB-owned foundation/static-pipeline source; may intentionally lag the active research EngineBuild",
+    "researchReferenceMirror": "Ref/CodeX-main",
+    "researchReferenceRole": "research/reference mirror only; not automatically the authoritative build dependency"
+  },
   "codeX": {
     "pinType": "source-archive-sha256",
     "filename": "CodeX-main.7z",
     "sha256": "33a5d1428423e31ed24e6b07c301a0d5ffc0ce1dafda7967ec2165409527f34b",
     "sizeBytes": 32556246,
     "gitOrigin": null,
-    "gitCommit": null
+    "gitCommit": null,
+    "provenanceFile": "upstream/CODEX_REVISION"
   },
   "toolchain": {
     "dotnetSdk": "10.0.401",
     "targetFramework": "net7.0-windows",
     "runtime": "win-x64"
   },
-  "reconstruction": {
-    "script": "scripts/reconstruct-enginebuild.ps1",
-    "verificationScript": "scripts/verify-repro.ps1",
-    "verifiedOverlayManifest": "patches/v0.7.45/manifest.json",
-    "pendingOverlayManifest": "patches/v0.7.46/manifest.json"
-  },
-  "safety": {
-    "productionRsc7Bake": false,
-    "reason": "104 non-zero animation BoneIds are not yet authoritative"
-  },
-  "reproducibility": {
+  "reproducibilityBaseline": {
+    "checkpoint": "v0.7.45-alpha",
     "status": "VERIFIED_WITH_DIAGNOSTIC_WARNINGS",
     "date": "2026-09-21",
     "sourceCommit": "59981a754270ff2d769e4f50bc0997da337e69a4",
@@ -37,8 +47,16 @@
     "primaryPreflightExitCode": 0,
     "freshPreflightExitCode": 0,
     "artifactComparisonsPassed": 23,
-    "checkpoint": "docs/checkpoints/V0.7.45_WINDOWS_REPRO_VERIFIED.md",
-    "evidence": "evidence/repro/v0.7.45-2026-09-21",
-    "pendingCheckpointFrozen": true
+    "evidenceCheckpoint": "docs/checkpoints/V0.7.45_WINDOWS_REPRO_VERIFIED.md",
+    "evidenceDirectory": "evidence/repro/v0.7.45-2026-09-21",
+    "note": "This is the last separately recorded fresh-clone reproducibility baseline. It is not the latest scientific checkpoint."
+  },
+  "safety": {
+    "productionRsc7Bake": false,
+    "reason": "104 alternate animation BoneIds are not yet authoritative"
+  },
+  "metadata": {
+    "updatedDate": "2026-10-01",
+    "updatedForRepositoryHead": "45b2962ada1adbe1976b5ce51d296bc5ee74bc1c"
   }
 }
