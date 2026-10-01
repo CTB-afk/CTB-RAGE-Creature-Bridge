@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / RUNTIME ATTEMPT #1 INVALID + CRASH / runtime-r3 SOURCE GATE PASS / DEPLOY PENDING**
+- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / ATTEMPT #1 INVALID + CRASH / runtime-r3 DEPLOY PASS / SAFE PROBE PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -485,3 +485,23 @@ Production RSC7     = BLOCKED
 ```
 
 Next authorized action is runtime-r3 deployment only.
+
+
+### runtime-r3 deployment — OWNER PASS
+
+```text
+Runtime source fingerprint = 8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31
+Verified YCD identities     = 60 / 60
+Seed bone profile           = 150 / 150
+Package SHA256              = fb80f9faa27b4ee2d42d82015629d9cf6c2cae8f61a4733ccfb07856588fa21e
+Deployed resource           = F:\Redm(standlone)\server-data\resources\[ctb]\ctb_v0756a_gate34
+```
+
+Next authorized action is **resolve-only probe only**:
+
+```text
+FXServer: refresh; ensure ctb_v0756a_gate34
+RedM F8: ctb56a_gate34_probe
+```
+
+Do not run `ctb56a_gate34`; full playback remains blocked after the owner crash.
