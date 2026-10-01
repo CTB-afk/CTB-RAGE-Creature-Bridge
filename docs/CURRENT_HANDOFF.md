@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / RUNTIME SOURCE READY / OWNER SOURCE GATE PENDING**
+- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / RUNTIME SOURCE GATE PASS / STAGING PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -284,7 +284,19 @@ Prepared and frozen:
 - `scripts/verify-v0756a-runtime-source.ps1`
 - `scripts/prepare-v0756a-redm-runtime.ps1`
 
-The repository-side reconstructed snapshot bytes match the frozen SHA. This is source preparation only; the owner Windows source gate has not run.
+The repository-side reconstructed snapshot bytes match the frozen SHA.
+
+Owner Windows source gate: **PASS**
+
+```text
+Runtime source fingerprint:
+00ae2222af55fb8c707333a2598f5829fe0a5f74ad7555172f3baab01fb6ee0f
+
+Runtime kit SHA-256:
+ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79
+```
+
+GATE-3/GATE-4 themselves remain NOT_RUN.
 
 ### Runtime source-gate launcher fix
 
@@ -297,10 +309,10 @@ Classification: **launcher-only fix**. The frozen runtime kit bytes and SHA-256 
 ### Next owner action
 
 ```powershell
-git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0756a-runtime-source.ps1
+git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\prepare-v0756a-redm-runtime.ps1 -NoDeploy
 ```
 
-Do not deploy the RedM resource until this source gate passes. v0.7.56B remains locked and Autopilot remains paused.
+Run staging with `-NoDeploy` next. This must verify 60/60 YCD identities and 150/150 seed bones before any RedM deployment. v0.7.56B remains locked and Autopilot remains paused.
 
 
 ### Evidence packaging note
