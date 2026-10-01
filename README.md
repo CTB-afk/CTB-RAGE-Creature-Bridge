@@ -6,7 +6,7 @@ The goal is not a one-off deer export. The project is building a reusable bridge
 
 > **Active branch:** `feature/milestone-02-geometry`  
 > **Latest owner-verified scientific checkpoint:** `v0.7.53-alpha` — **ALTERNATE MOTION CENSUS PASS / MAPPING UNRESOLVED**  
-> **Current verified source checkpoint:** `v0.7.53-alpha` — **GATE + BUILD + GOLDEN DEER PASS**  
+> **Current source checkpoint:** `v0.7.54-alpha` — **SOURCE READY / PRE-BUILD GATE PENDING**  
 > **Production RSC7 YCD:** **BLOCKED** until the 104 unresolved alternate animation BoneIds have an authoritative track mapping.
 
 ## Architecture
@@ -91,37 +91,39 @@ Production RSC7 YCD = BLOCKED
 
 No ordinal pairing, numeric-nearest mapping, arbitrary permutation search or heuristic mapping promotion is accepted as production evidence.
 
-## Current checkpoint — v0.7.53-alpha
+## Current checkpoint — v0.7.54-alpha
 
-Checkpoint: **Exact Sample Alternate Motion Census**
+Checkpoint: **Alternate Quaternion Raw-State / Quantization Discriminator**
 
 Purpose:
 
-- reuse the exact PED-linked Pose Matcher sample population proven in v0.7.50;
-- reuse the exact clip-time and channel-aware quaternion semantics proven in v0.7.52;
-- sample unresolved alternate BoneIds across 9 deterministic clip times;
-- measure local position/rotation motion and recurrence across distinct ClipSets;
-- gather evidence before designing any alternate-to-native mapping experiment.
+- freeze the 13 tiny synchronized alternate IDs verified by v0.7.53;
+- preserve exact Pose Matcher contexts, sample times and quaternion decoder semantics;
+- capture raw channel/token/quantization state for those 13 IDs and direct controls;
+- distinguish encoded source-state changes from quantization/compression or decoder/interpolation floor behavior.
 
 Current state:
 
 - source prepared;
-- canonical patch corrected after owner-side gates caught invalid hunk counts and three remaining v0.7.52 context mismatches; intended v0.7.53 research logic is unchanged;
-- canonical patch SHA-256:
-  `84436c627bc0bb9157cca489e669066d1060d0b5b9be297076c457f2021098e5`
-- pre-build delta gate: **PASS**;
-- canonical reconstruction: **PASS**;
-- owner CodeX/EngineHost build: **PASS**;
-- Golden Deer preflight: **PASS**;
-- alternate-motion artifact: **PRODUCED**;
-- all 104 alternate IDs observed; 13 show only tiny synchronized rotational variation;
-- no mapping promoted; production bake remains **BLOCKED**.
+- canonical patch SHA-256: `5c5892d2386a7dcd93ce6dfa6509045a079d6c0b71cec4b2985f90b195b33813`;
+- pre-build gate pending;
+- build not yet verified;
+- Golden Deer v0.7.54 artifact does not yet exist;
+- production RSC7 bake remains blocked.
 
-### Next research action
+Expected artifact:
 
-Prepare v0.7.54 as an evidence-only **raw quaternion / quantization discriminator** for the 13 tiny synchronized alternate rotation signals.
+`*.rsc8-pose-matcher-quaternion-raw-state.json`
 
-Do not modify verified v0.7.53 patch bytes and do not enable production RSC7 bake.
+### Next owner action
+
+Run the manual Autopilot from the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.ps1
+```
+
+The gate must PASS before the Autopilot proceeds to build and Golden Deer.
 
 ## Roadmap
 
