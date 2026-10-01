@@ -1386,3 +1386,22 @@ Canonical patch SHA-256 remains:
 `c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961`
 
 Classification: **PREBUILD_GATE_PASS_BUILD_PENDING**. Autopilot remains paused. GATE-1/GATE-2 are implemented but not yet run; GATE-3/GATE-4 are NOT_RUN; v0.7.56B remains locked.
+
+## 2026-10-01 — v0.7.56A amended owner build PASS
+
+The owner reconstructed the amended canonical v0.7.56A source and completed the real CodeX/EngineHost build successfully.
+
+```text
+CodeX.Core                  PASS
+CodeX.Games.RDR2            PASS
+CodeX.Games.GTA5            PASS
+CodeX.Games.CreatureBridge  PASS
+CTB-CreatureBridge.EngineHost PASS
+blocking errors             0
+warnings                    5
+BUILD SUCCESS
+```
+
+The two CreatureBridge CS8321 warnings are unused local functions and the remaining warnings are the existing net7.0-windows EOL warning. They did not block the build.
+
+Classification: **BUILD VERIFIED / OFFLINE GATE-1+GATE-2 PREFLIGHT PENDING**. No RedM/runtime evidence has been run. GATE-3/GATE-4 remain NOT_RUN; v0.7.56B and production RSC7 bake remain locked.
