@@ -1179,3 +1179,70 @@ Gate:
 `scripts/verify-v0754-delta.ps1`
 
 No owner build or Golden Deer v0.7.54 result has been claimed yet. Production RSC7 bake remains blocked.
+
+
+## 2026-10-01 — v0.7.54 raw-state discriminator owner result
+
+**Result:** **PREFLIGHT VERIFIED — QUATERNION ANGULAR-DISTANCE NUMERICAL FLOOR**
+
+Uploaded research bundle:
+
+`golden-deer-v0.7.54.candidate.rdrfull.research-bundle.zip`
+
+Bundle creation UTC:
+
+`2026-10-01T03:06:03.9001506Z`
+
+Raw-state summary:
+
+```text
+Samples=22
+Observations=959
+DirectControlObservations=855
+DirectControlIdsObserved=45
+TargetAlternateIds=13
+TargetAlternateIdsObserved=13
+TargetAlternateIdsWithDecodedMotion=13
+TargetAlternateIdsWithRawStateChange=0
+TargetAlternateIdsWithDecodedMotionWithoutRawStateChange=13
+ObservationErrors=0
+```
+
+All 13 target alternates are StaticQuaternion tracks with one raw state, zero transitions, zero scalar step and zero frame-level angular range.
+
+Nine direct-control observations reproduce the same legacy false-positive plateau with unchanged raw state.
+
+A norm-corrected offline comparison over the supplied sample quaternions yields a maximum target angle of approximately `1.0745380149674385e-7 rad`, below the frozen `1e-5 rad` motion epsilon.
+
+Classification: the v0.7.53 13-ID signal was a numerical angular-distance floor, not encoded alternate-bone motion.
+
+Production mapping/bake gates remain closed.
+
+Detailed evidence: `docs/checkpoints/V0.7.54_GOLDEN_DEER_RESULT.md`.
+
+
+## 2026-10-01 — v0.7.55 source checkpoint prepared
+
+**Question:** after a norm-safe quaternion angular-distance correction, do any of the 104 alternate IDs retain real motion in the same exact Pose Matcher sample population?
+
+Only the quaternion angular-distance measurement changes.
+
+Patch:
+
+`patches/v0.7.55/creaturebridge.incremental.patch`
+
+SHA-256:
+
+`0bbfc27ff12e6afbb79d1f04304c6e770f688b886496904ca21203224453c05e`
+
+Gate:
+
+`scripts/verify-v0755-delta.ps1`
+
+Expected artifact:
+
+`*.rsc8-pose-matcher-normsafe-motion-recensus.json`
+
+Status: **SOURCE READY / PRE-BUILD GATE PENDING**.
+
+No build/preflight result is claimed yet. Production RSC7 bake remains blocked.
