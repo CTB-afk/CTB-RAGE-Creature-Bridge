@@ -104,7 +104,13 @@ The largest alternate norm-safe residual is `1.6858739404357617e-7 rad`, far bel
 
 The motion-census branch is closed. The next authorized stage is **v0.7.56A Causal Perturbation Calibration** using 10 known direct IDs, 3 repetitions each, parent-local transforms, and a cache/reload proof.
 
-v0.7.56B remains blocked until calibration passes.
+The offline source candidate now generates **60 uniquely identified baseline/pulse YCD resources** (10 known direct IDs × 3 repetitions × 2 variants), reopens them, and verifies normalization fidelity plus target-only semantic delta.
+
+Runtime cache identity and true local rotation are still NOT RUN.
+
+The active automated checkpoint remains v0.7.55 and Autopilot is paused until explicit activation.
+
+v0.7.56B remains blocked until the full 30/30 runtime calibration passes.
 
 
 ## Roadmap
