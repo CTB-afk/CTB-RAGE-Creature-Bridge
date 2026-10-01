@@ -23,7 +23,7 @@ $Defaults = [ordered]@{
     gta5Root = "F:\games\Grand Theft Auto V"
     creature = "deer"
     autoPull = $true
-    runOnlyWhenHeadChanges = $true
+    runOnlyWhenScientificFingerprintChanges = $true
     keepLooseDiagnostics = $true
 }
 
@@ -223,24 +223,53 @@ try {
     Assert-Path $overlayManifestPath "Current checkpoint manifest"
     $overlayManifest = Read-JsonFile $overlayManifestPath
 
+    $reconstructScript = Join-Path $RepoRoot "scripts\reconstruct-enginebuild.ps1"
+    Assert-Path $reconstructScript "EngineBuild reconstruction script"
+
+    $gateSha = (Get-FileHash -LiteralPath $gatePath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $reconstructSha = (Get-FileHash -LiteralPath $reconstructScript -Algorithm SHA256).Hash.ToLowerInvariant()
+    $patchSha = [string]$overlayManifest.patchSha256
+    $codeXPin = [string]$buildManifest.codeX.sha256
+    $fingerprintText = "$checkpointAlpha|$patchSha|$gateSha|$reconstructSha|$codeXPin"
+    $fingerprintBytes = [System.Text.Encoding]::UTF8.GetBytes($fingerprintText)
+    $fingerprintHasher = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $scientificFingerprint = ([System.BitConverter]::ToString($fingerprintHasher.ComputeHash($fingerprintBytes))).Replace("-","").ToLowerInvariant()
+    }
+    finally {
+        $fingerprintHasher.Dispose()
+    }
+
     Write-Stage "Checkpoint: $checkpointAlpha"
     Write-Stage "Gate: $gateRel"
+    Write-Stage "Scientific fingerprint: $scientificFingerprint"
 
     $priorState = Read-JsonFile $StatePath
+    $priorFingerprintMatches = $false
+    if ($null -ne $priorState -and $priorState.status -eq "SUCCESS") {
+        if ($null -ne $priorState.PSObject.Properties["lastSuccessfulScientificFingerprint"]) {
+            $priorFingerprintMatches = $priorState.lastSuccessfulScientificFingerprint -eq $scientificFingerprint
+        }
+        elseif (
+            $priorState.lastSuccessfulCheckpoint -eq $checkpointAlpha -and
+            [string]$buildManifest.scientificState.latestOwnerVerifiedCheckpoint -eq $checkpointAlpha
+        ) {
+            $priorFingerprintMatches = $true
+        }
+    }
+
     if (
         -not $ForceRun -and
-        [bool]$Config.runOnlyWhenHeadChanges -and
-        $null -ne $priorState -and
-        $priorState.status -eq "SUCCESS" -and
-        $priorState.lastSuccessfulHead -eq $head -and
-        $priorState.lastSuccessfulCheckpoint -eq $checkpointAlpha
+        [bool]$Config.runOnlyWhenScientificFingerprintChanges -and
+        $priorFingerprintMatches
     ) {
-        Write-Stage "Same HEAD/checkpoint already completed successfully. Nothing to do."
+        Write-Stage "Scientific checkpoint inputs already passed. Documentation-only HEAD changes do not require a rerun."
         Write-State ([ordered]@{
             status = "SUCCESS"
             checkedAt = (Get-Date).ToString("o")
             lastSuccessfulHead = $head
             lastSuccessfulCheckpoint = $checkpointAlpha
+            lastSuccessfulScientificFingerprint = $scientificFingerprint
             lastRunDirectory = $priorState.lastRunDirectory
             lastArtifact = $priorState.lastArtifact
             lastSummary = $priorState.lastSummary
@@ -257,9 +286,6 @@ try {
     if ($gateResult.Output -notmatch "\[PASS\]") {
         throw "Checkpoint gate exited 0 but did not emit an explicit [PASS] marker."
     }
-
-    $reconstructScript = Join-Path $RepoRoot "scripts\reconstruct-enginebuild.ps1"
-    Assert-Path $reconstructScript "EngineBuild reconstruction script"
 
     $workRoot = Join-Path $RuntimeRoot ("work\" + $checkpoint)
     Write-Stage "Reconstructing canonical EngineBuild: $checkpoint"
@@ -438,6 +464,7 @@ try {
         lastSuccessfulAt = (Get-Date).ToString("o")
         lastSuccessfulHead = $head
         lastSuccessfulCheckpoint = $checkpointAlpha
+        lastSuccessfulScientificFingerprint = $scientificFingerprint
         lastRunDirectory = $CurrentRunDir
         lastArtifact = $artifact.FullName
         lastSummary = $summaryPath
