@@ -1,9 +1,19 @@
 [CmdletBinding()]
 param(
-    [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    [string]$RepoRoot
 )
 
 $ErrorActionPreference = 'Stop'
+
+$scriptPath = $MyInvocation.MyCommand.Path
+if ([string]::IsNullOrWhiteSpace($scriptPath)) { throw 'Cannot resolve this verifier script path.' }
+$scriptDir = Split-Path -Parent $scriptPath
+if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
+    $RepoRoot = (Resolve-Path (Join-Path $scriptDir '..')).Path
+}
+else {
+    $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
+}
 $ExpectedKitSha = 'ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79'
 $PartNames = @(
     'CTB-RedM-v0.7.56A-GATE34-kit.b64.part00',
