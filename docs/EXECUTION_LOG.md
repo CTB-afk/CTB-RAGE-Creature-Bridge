@@ -1548,3 +1548,29 @@ Deployed resource: F:\Redm(standlone)\server-data\resources\[ctb]\ctb_v0756a_gat
 Classification: **DEPLOY PASS / RUNTIME NOT RUN**.
 
 The resource is now ready for manual FXServer `refresh; ensure ctb_v0756a_gate34` and RedM F8 `ctb56a_gate34`. GATE-3/GATE-4 remain NOT_RUN until the saved runtime result is reviewed.
+
+
+## 2026-10-01 — v0.7.56A first RedM runtime start — manifest INVALID
+
+FXServer startup reached the deployed resource but rejected it before resource script startup:
+
+```text
+Warning: Resource ctb_v0756a_gate34 does not contain the RedM pre-release warning in fxmanifest.lua.
+Please add rdr3_warning 'I acknowledge that this is a prerelease build of RedM, and I am aware my resources *will* become incompatible once RedM ships.' to fxmanifest.lua in this resource.
+Couldn't start resource ctb_v0756a_gate34.
+```
+
+Classification: **INVALID BEFORE GATE / MANIFEST-ONLY**.
+
+No GATE-3 or GATE-4 runtime evidence executed. The existing deployment evidence remains valid as file deployment evidence only, not as runtime-start evidence.
+
+A deterministic compatibility-r2 transform was added to both outer runtime wrappers. It preserves the canonical runtime kit SHA `ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79`, adds the required `rdr3_warning`, bumps only the resource version label to `0.7.56A-runtime-r2`, writes UTF-8 without BOM, and requires:
+
+```text
+compat fxmanifest SHA256 = 4f242288d01a4d2e26a0bfb1c4b48d03afd49f36907f239bb6f564559dfb2a15
+expected source fingerprint = 304faf4e2d4c2da5c19bd87c3928eecfc496d4a328410f68c02400ec0c926aab
+```
+
+Scientific client/server logic, target IDs, pulse policy, frozen noise thresholds, PASS rules, v0.7.56B lock, and production RSC7 block are unchanged.
+
+Next action: rerun the runtime source gate. Previous source-gate/deploy evidence is preserved historically but superseded for runtime start by compatibility-r2.
