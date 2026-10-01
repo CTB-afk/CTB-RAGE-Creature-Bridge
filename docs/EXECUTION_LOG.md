@@ -1530,3 +1530,21 @@ Classification: **STAGING PASS / DEPLOY NOT RUN**.
 A deploy preflight was subsequently added to the outer wrapper so `server.cfg` must exist before any resource copy is attempted. This is deployment hardening only; the frozen runtime kit bytes and scientific semantics are unchanged.
 
 GATE-3/GATE-4 remain NOT_RUN; v0.7.56B remains LOCKED; production RSC7 remains BLOCKED.
+
+
+## 2026-10-01 — v0.7.56A RedM deployment owner PASS
+
+Owner reran the preparation wrapper with the actual RedM server-data root.
+
+```text
+ServerDataRoot: F:\Redm(standlone)\server-data
+[PASS] v0.7.56A RedM runtime package prepared.
+Verified YCD identities: 60 / 60
+Seed bone profile: 150 / 150
+Deployed package SHA256: d255eb0b34c85acf3543b4ff08bec63246ca8702eab231b01acfcad77edb158c
+Deployed resource: F:\Redm(standlone)\server-data\resources\[ctb]\ctb_v0756a_gate34
+```
+
+Classification: **DEPLOY PASS / RUNTIME NOT RUN**.
+
+The resource is now ready for manual FXServer `refresh; ensure ctb_v0756a_gate34` and RedM F8 `ctb56a_gate34`. GATE-3/GATE-4 remain NOT_RUN until the saved runtime result is reviewed.
