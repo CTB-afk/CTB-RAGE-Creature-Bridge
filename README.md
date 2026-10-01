@@ -183,12 +183,13 @@ repro/
 
 Read in this order when continuing work:
 
-1. [docs/CURRENT_HANDOFF.md](docs/CURRENT_HANDOFF.md) — what to do next.
-2. [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — proven state and blocker.
-3. [docs/checkpoints/V0.7.52_GOLDEN_DEER_CLIPTIME_RESULT.md](docs/checkpoints/V0.7.52_GOLDEN_DEER_CLIPTIME_RESULT.md) — latest verified scientific result.
-4. [docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md](docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md) — current experiment.
-5. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — chronological pass/fail history.
-6. [docs/PROJECT_MASTER_PLAN.md](docs/PROJECT_MASTER_PLAN.md) — long-term architecture and success definition.
+1. [AGENT.MD](AGENT.MD) — repository operating rules for agents/automation.
+2. [docs/CURRENT_HANDOFF.md](docs/CURRENT_HANDOFF.md) — what to do next.
+3. [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md) — proven state and blocker.
+4. [docs/checkpoints/V0.7.52_GOLDEN_DEER_CLIPTIME_RESULT.md](docs/checkpoints/V0.7.52_GOLDEN_DEER_CLIPTIME_RESULT.md) — latest verified scientific result.
+5. [docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md](docs/checkpoints/V0.7.53_EXACT_SAMPLE_ALTERNATE_MOTION_SOURCE.md) — current experiment.
+6. [docs/EXECUTION_LOG.md](docs/EXECUTION_LOG.md) — chronological pass/fail history.
+7. [docs/PROJECT_MASTER_PLAN.md](docs/PROJECT_MASTER_PLAN.md) — long-term architecture and success definition.
 
 Historical failures and rejected hypotheses are intentionally preserved in the execution log/checkpoints instead of being duplicated in the live status files.
 

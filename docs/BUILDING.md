@@ -79,5 +79,13 @@ source change
 
 ## Current checkpoint
 
-- `v0.6.5-alpha`: verified runtime checkpoint
-- `v0.6.6-alpha`: source checkpoint, pending owner build/test
+Do not maintain live version numbers in this build guide.
+
+Before building, read:
+
+1. `AGENT.MD`
+2. `docs/CURRENT_HANDOFF.md`
+3. `docs/CURRENT_STATUS.md`
+4. the active checkpoint execution contract in `docs/checkpoints/`
+
+The active checkpoint defines the required gate, build order, expected artifacts and verification state.

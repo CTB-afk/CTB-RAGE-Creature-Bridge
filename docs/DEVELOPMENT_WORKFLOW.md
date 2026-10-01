@@ -104,8 +104,19 @@ Do not merge it solely because a source package was produced. Merge only when th
 
 ## Current tracking
 
+Live checkpoint state is **not duplicated here**.
+
+Always read:
+
+1. `AGENT.MD`
+2. `docs/CURRENT_HANDOFF.md`
+3. `docs/CURRENT_STATUS.md`
+
+Current project tracking:
+
 - Master roadmap: Issue #3
-- Active animation/YCD task: Issue #4
+- Golden Deer research PR: PR #2
 - Execution history: `docs/EXECUTION_LOG.md`
-- Current verified runtime checkpoint: `v0.6.5-alpha`
-- Current source checkpoint: `v0.6.6-alpha` pending validation
+- Detailed checkpoint evidence: `docs/checkpoints/`
+
+Do not add version-specific “current checkpoint” values to this workflow file. Those belong in `CURRENT_HANDOFF.md` and `CURRENT_STATUS.md`.
