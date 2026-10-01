@@ -15,9 +15,10 @@ Last updated: 2026-10-01
 | Direct-tag PointCloud calibration | **PASS** |
 | v0.7.53 alternate-motion census | **SUPERSEDED for tiny-motion classification** |
 | v0.7.54 raw-state discriminator | **PREFLIGHT VERIFIED** |
+| v0.7.55 norm-safe recensus | **OWNER VERIFIED — 13 -> 0** |
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
-| Current source experiment | **v0.7.55 SOURCE READY / PRE-BUILD GATE PENDING** |
+| Next authorized experiment | **v0.7.56A Causal Perturbation Calibration** |
 | Complete authoritative RSC7 track map | **NO** |
 | Production RSC7 YCD bake | **BLOCKED intentionally** |
 
@@ -90,31 +91,56 @@ Detailed evidence:
 
 `docs/checkpoints/V0.7.54_GOLDEN_DEER_RESULT.md`
 
-## Current source — v0.7.55
-
-Checkpoint:
-
-**Norm-Safe Quaternion Motion Recensus**
-
-Status:
+## Latest verified checkpoint — v0.7.55
 
 ```text
-SOURCE_READY_PREBUILD_GATE_PENDING
-buildVerified=false
-goldenDeerVerified=false
-readyForRsc7Bake=false
-productionRsc7Bake=BLOCKED
+Samples=22
+Observations=1721
+
+Direct:
+LegacyMoving=41
+NormSafeMoving=41
+
+Alternates:
+Observed=104/104
+LegacyMoving=13
+NormSafeMoving=0
+RotationMoving=0
+PositionMoving=0
+ClearedByNormSafeMetric=13
 ```
 
-v0.7.55 changes only quaternion angular-distance measurement and reruns all 104 alternates plus direct controls.
+Maximum alternate norm-safe residual:
 
-Expected artifact:
+`1.6858739404357617e-7 rad`
 
-`*.rsc8-pose-matcher-normsafe-motion-recensus.json`
+Frozen epsilon:
 
-Patch SHA-256:
+`1e-5 rad`
 
-`0bbfc27ff12e6afbb79d1f04304c6e770f688b886496904ca21203224453c05e`
+Conclusion:
+
+**v0.7.55 closes the motion-census branch. The 13 legacy movers were numerical false positives.**
+
+Detailed evidence:
+
+`docs/checkpoints/V0.7.55_GOLDEN_DEER_RESULT.md`
+
+## Next authorized experiment — v0.7.56A
+
+**Causal Perturbation Calibration**
+
+Only the 10 known direct-ID calibration stage is authorized. v0.7.56B alternates remain blocked until 56A passes.
+
+Primary response evidence:
+
+```text
+LocalPosition(child relative to parent)
+LocalRotation(child relative to parent)
+DeltaLocalTransform
+```
+
+World-space movement is secondary diagnostic evidence only.
 
 ## Production blocker
 
