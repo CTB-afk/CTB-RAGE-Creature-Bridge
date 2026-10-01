@@ -128,7 +128,7 @@ Patch:
 
 Patch SHA-256:
 
-`de5d169c48e31e05b71f99e9f887d7f19ce158ecde3496e23eb25861cfcead17`
+`84436c627bc0bb9157cca489e669066d1060d0b5b9be297076c457f2021098e5`
 
 The initial pre-build gate rejected malformed unified-diff hunk counts. A later owner Autopilot run on 2026-10-01 reconstructed v0.7.52 successfully but exposed three remaining non-scientific v0.7.53 patch-context mismatches: the Program diagnostic-list context omitted the existing PointCloud artifact line, the Probe insertion context was short by one blank line, and README.txt used a stale v0.7.52 header. Those contexts were corrected without changing the intended alternate-motion census logic. The gate must be rerun against the corrected patch.
 

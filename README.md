@@ -108,7 +108,7 @@ Current state:
 - source prepared;
 - canonical patch corrected after owner-side gates caught invalid hunk counts and three remaining v0.7.52 context mismatches; intended v0.7.53 research logic is unchanged;
 - canonical patch SHA-256:
-  `de5d169c48e31e05b71f99e9f887d7f19ce158ecde3496e23eb25861cfcead17`
+  `84436c627bc0bb9157cca489e669066d1060d0b5b9be297076c457f2021098e5`
 - build not yet verified;
 - Golden Deer v0.7.53 result does not yet exist.
 

@@ -1102,4 +1102,17 @@ Git rejected three v0.7.53 hunks against the canonical reconstructed v0.7.52 sou
 
 Classification: **PACKAGING / PATCH-CONTEXT FAILURE — NOT A SCIENTIFIC RESULT**.
 
-The alternate-motion census logic and safety restrictions were not changed. The patch was rebased onto the actual canonical v0.7.52 reconstruction and re-pinned from `55412ef7f1c566011e12cc1fc758b718115873797bcf78582af4686f6087ceb2` to `de5d169c48e31e05b71f99e9f887d7f19ce158ecde3496e23eb25861cfcead17`. Production RSC7 bake remains blocked.
+The alternate-motion census logic and safety restrictions were not changed. The patch was rebased onto the actual canonical v0.7.52 reconstruction and re-pinned from `55412ef7f1c566011e12cc1fc758b718115873797bcf78582af4686f6087ceb2` to `84436c627bc0bb9157cca489e669066d1060d0b5b9be297076c457f2021098e5`. Production RSC7 bake remains blocked.
+
+
+## 2026-10-01 — v0.7.53 canonical patch SHA pin correction
+
+The owner-side pre-build gate computed the canonical committed-patch SHA using the repository's authoritative `Get-GitBlobBytes + Ensure-TrailingLf + SHA-256` path.
+
+Correct SHA-256:
+
+`84436c627bc0bb9157cca489e669066d1060d0b5b9be297076c457f2021098e5`
+
+A prior documentation/tooling update temporarily recorded an incorrect locally calculated SHA. The patch bytes themselves were not changed by this correction, and no scientific logic or safety gate changed.
+
+Classification: **METADATA / HASH-PIN CORRECTION — NOT A SCIENTIFIC RESULT**.
