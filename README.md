@@ -213,6 +213,24 @@ Read in this order when continuing work:
 
 Historical failures and rejected hypotheses are intentionally preserved in the execution log/checkpoints instead of being duplicated in the live status files.
 
+## Local Autopilot
+
+The repository includes a Windows local Autopilot that can run the current checkpoint pipeline without manual interaction:
+
+```text
+git pull --ff-only
+ -> checkpoint gate
+ -> canonical EngineBuild reconstruction
+ -> CodeX / EngineHost build
+ -> Golden Deer preflight
+ -> expected research artifact validation
+ -> logs + machine-readable summary
+```
+
+See [automation/README.md](automation/README.md).
+
+The Autopilot is deliberately fail-closed: it does not reset/stash owner work, merge branches, promote mappings, or enable production RSC7 bake.
+
 ## Engineering rules
 
 - RDR2-first architecture.

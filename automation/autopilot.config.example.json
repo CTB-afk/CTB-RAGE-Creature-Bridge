@@ -1,0 +1,11 @@
+{
+  "branch": "feature/milestone-02-geometry",
+  "remote": "origin",
+  "codeXRoot": "F:\\Project_and_myfile\\app\\CodeX-main",
+  "rdr2Root": "F:\\SteamLibrary\\steamapps\\common\\Red Dead Redemption 2",
+  "gta5Root": "F:\\games\\Grand Theft Auto V",
+  "creature": "deer",
+  "autoPull": true,
+  "runOnlyWhenHeadChanges": true,
+  "keepLooseDiagnostics": true
+}

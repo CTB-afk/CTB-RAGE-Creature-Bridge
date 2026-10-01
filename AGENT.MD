@@ -532,7 +532,34 @@ Before declaring a task complete:
 - [ ] Did not commit private credentials.
 - [ ] Repository remains understandable without this chat.
 
-## 25. Current immediate action
+## 25. Local automation boundary
+
+The repository may use `automation/ctb-autopilot.ps1` for unattended local execution.
+
+Autopilot is allowed to:
+
+- fetch/pull the active branch with `--ff-only`;
+- run the current checkpoint gate;
+- reconstruct the canonical EngineBuild;
+- build the local CodeX/EngineHost overlay;
+- run Golden Deer/preflight;
+- collect expected checkpoint artifacts;
+- write local logs/state under `.autopilot/`.
+
+Autopilot must not:
+
+- reset or stash owner work;
+- force-push;
+- merge branches;
+- edit scientific thresholds;
+- promote alternate mappings;
+- change `ReadyForRsc7Bake`;
+- authorize production RSC7 bake;
+- automatically claim a scientific hypothesis is proven.
+
+A successful automated run proves execution/evidence production only. Scientific interpretation remains governed by the checkpoint contract and recorded evidence.
+
+## 26. Current immediate action
 
 At creation of this file, the next owner action is:
 
