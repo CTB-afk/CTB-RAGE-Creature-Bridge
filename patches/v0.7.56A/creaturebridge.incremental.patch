@@ -24,7 +24,7 @@ diff --git a/CodeX.Games.CreatureBridge/Geometry/Rdr2CausalPerturbationOfflinePr
 new file mode 100644
 --- /dev/null
 +++ b/CodeX.Games.CreatureBridge/Geometry/Rdr2CausalPerturbationOfflineProbe.cs
-@@ -0,0 +1,1147 @@
+@@ -0,0 +1,1157 @@
 +using CodeX.Core.Utilities;
 +using CodeX.Games.CreatureBridge.IR;
 +using CodeX.Games.RDR2.Files;
@@ -686,14 +686,24 @@ new file mode 100644
 +                baseline.BoneIds.Items.Zip(pulse.BoneIds.Items, (a, b) =>
 +                    a.BoneId == b.BoneId && a.TypeId == b.TypeId && a.TrackId == b.TrackId).All(x => x);
 +
++            var baselineClips = baselineYcd.Clips.Clips ?? Array.Empty<Rsc8Clip>();
++            var pulseClips = pulseYcd.Clips.Clips ?? Array.Empty<Rsc8Clip>();
++            var baselineClip = baselineClips.Length == 1 ? baselineClips[0] as Rsc8ClipSingle : null;
++            var pulseClip = pulseClips.Length == 1 ? pulseClips[0] as Rsc8ClipSingle : null;
 +            var referenceTopologyInvariant =
-+                (baselineYcd.Clips.Clips?.Length ?? 0) == 1 &&
-+                (pulseYcd.Clips.Clips?.Length ?? 0) == 1 &&
-+                (baselineYcd.Clips.AnimMapCount == pulseYcd.Clips.AnimMapCount) &&
-+                (baselineYcd.Clips.AnimDicts.Count == pulseYcd.Clips.AnimDicts.Count) &&
++                baselineClip != null &&
++                pulseClip != null &&
++                baselineYcd.Clips.AnimMapCount == 1 &&
++                pulseYcd.Clips.AnimMapCount == 1 &&
++                baselineYcd.Clips.AnimDicts.Count == 1 &&
++                pulseYcd.Clips.AnimDicts.Count == 1 &&
++                baselineClip.AnimationHash.Hash == pulseClip.AnimationHash.Hash &&
++                baselineClip.StartTime == pulseClip.StartTime &&
++                baselineClip.EndTime == pulseClip.EndTime &&
++                baselineClip.Speed == pulseClip.Speed &&
 +                string.Equals(
-+                    AnimationLeaf((baselineYcd.Clips.Clips[0] as Rsc8ClipSingle)?.Name),
-+                    AnimationLeaf((pulseYcd.Clips.Clips[0] as Rsc8ClipSingle)?.Name),
++                    AnimationLeaf(baselineClip.Name),
++                    AnimationLeaf(pulseClip.Name),
 +                    StringComparison.OrdinalIgnoreCase);
 +
 +            var pulseMagnitudePass =
