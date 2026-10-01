@@ -106,7 +106,7 @@ Evidence:
 
 ## Prepared checkpoint — v0.7.56A
 
-**PRE-BUILD GATE PENDING AFTER COMPILE-ONLY PATCH AMENDMENT. Automatic Autopilot remains PAUSED.**
+**PRE-BUILD GATE PASS AFTER COMPILE-ONLY PATCH AMENDMENT. Automatic Autopilot remains PAUSED.**
 
 The active build checkpoint remains `v0.7.55-alpha` intentionally. The prepared v0.7.56A candidate is recorded in `BUILD_MANIFEST.scientificState.preparedCandidate`.
 
@@ -249,7 +249,7 @@ The PASS above was against the superseded patch SHA `04bd789344da78ec32b0c3ea949
 Current state:
 
 ```text
-PRE-BUILD GATE                    PENDING RE-RUN
+PRE-BUILD GATE                    PASS
 GATE-1 Normalization Fidelity     IMPLEMENTED / BUILD PENDING
 GATE-2 Target-Only Offline Delta  IMPLEMENTED / BUILD PENDING
 GATE-3 Runtime Cache Identity     NOT RUN
@@ -261,7 +261,7 @@ v0.7.56B                          LOCKED
 ### Next owner command
 
 ```powershell
-git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0756a-delta.ps1
+$codeXRoot='F:\Project_and_myfile\app\CodeX-main'; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reconstruct-enginebuild.ps1 -Checkpoint v0.7.56A -OutputRoot .\.repro\v0.7.56A; if ($LASTEXITCODE -eq 0) { @($codeXRoot,'') | & cmd.exe /c ".\.repro\v0.7.56A\BUILD_ENGINE.bat" }
 ```
 
-Do not run `-PreparedCandidate` yet. The prepared-candidate runner remains fail-closed while `preBuildGate=PENDING`. Ordinary scheduled/manual Autopilot calls remain paused.
+The amended candidate is build-ready manually. Ordinary scheduled/manual Autopilot calls remain paused; do not use RedM/runtime gates yet.
