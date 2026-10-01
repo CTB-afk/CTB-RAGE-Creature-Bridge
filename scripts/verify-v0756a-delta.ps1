@@ -167,10 +167,10 @@ try {
         "CompareBaselineToPulse",
         "NonTargetChangedSamples",
         "OFFLINE_READY_RUNTIME_PENDING",
-        "RuntimeCacheIdentityGate = \"NOT_RUN\"",
-        "TrueLocalRotationGate = \"NOT_RUN\"",
-        "V0756B = \"LOCKED\"",
-        "ProductionRsc7Bake = \"BLOCKED\""
+        'RuntimeCacheIdentityGate = "NOT_RUN"',
+        'TrueLocalRotationGate = "NOT_RUN"',
+        'V0756B = "LOCKED"',
+        'ProductionRsc7Bake = "BLOCKED"'
     )) {
         if (-not $text.Contains($required)) { throw "Missing v0.7.56A marker: $required" }
     }
