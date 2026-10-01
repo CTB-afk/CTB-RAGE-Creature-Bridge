@@ -18,7 +18,7 @@ Last updated: 2026-10-01
 | v0.7.55 norm-safe recensus | **OWNER VERIFIED — 13 -> 0** |
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
-| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / RUNTIME SOURCE READY / OWNER SOURCE GATE PENDING** |
+| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / RUNTIME SOURCE GATE PASS / STAGING PENDING** |
 | v0.7.56A pre-build gate | **PASS — amended canonical patch** |
 | Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
@@ -233,3 +233,16 @@ Classification: **INVALID BEFORE GATE / LAUNCHER-ONLY**.
 Both `verify-v0756a-runtime-source.ps1` and `prepare-v0756a-redm-runtime.ps1` now resolve `RepoRoot` in the script body via `$MyInvocation.MyCommand.Path`. The frozen kit SHA remains `ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79`.
 
 Owner source gate: **PENDING RETRY**. GATE-3/GATE-4 remain NOT_RUN.
+
+
+### v0.7.56A runtime source gate owner PASS
+
+```text
+[PASS] v0.7.56A runtime GATE-3/GATE-4 source gate passed.
+Runtime source fingerprint = 00ae2222af55fb8c707333a2598f5829fe0a5f74ad7555172f3baab01fb6ee0f
+Runtime kit SHA-256        = ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79
+```
+
+Safety verifier confirmed no `DERIVED_DIRECTION_ONLY` fallback, no `GetPedBoneIndex` mapping, v0.7.56B locked, and production RSC7 blocked.
+
+This is **source verification only**. GATE-3 and GATE-4 remain NOT_RUN. Next authorized action is staging/verification of the 60 YCDs and 150/150 seed-bone profile with `-NoDeploy`.
