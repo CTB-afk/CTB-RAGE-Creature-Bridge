@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / SOURCE+STAGING+DEPLOY PASS / RUNTIME GATE-3+4 PENDING**
+- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / FIRST RUNTIME START INVALID (MANIFEST) / COMPAT-r2 SOURCE GATE PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -369,3 +369,40 @@ ctb56a_gate34
 ```
 
 Do not open v0.7.56B unless the resulting runtime artifact satisfies the frozen 30/30 PASS contract.
+
+
+### First RedM runtime start — INVALID before GATE-3/GATE-4
+
+FXServer rejected `ctb_v0756a_gate34` before creating its script environment:
+
+```text
+Resource ctb_v0756a_gate34 does not contain the RedM pre-release warning in fxmanifest.lua.
+Couldn't start resource ctb_v0756a_gate34.
+```
+
+Classification: **INVALID BEFORE GATE / MANIFEST-ONLY COMPATIBILITY**.
+
+No GATE-3 cache evidence, GATE-4 local-rotation evidence, baseline capture, or pulse capture ran.
+
+Compatibility-r2 is now implemented deterministically by the repository wrappers while keeping the frozen kit bytes unchanged:
+
+```text
+Required manifest line:
+rdr3_warning 'I acknowledge that this is a prerelease build of RedM, and I am aware my resources *will* become incompatible once RedM ships.'
+
+compat fxmanifest SHA256:
+4f242288d01a4d2e26a0bfb1c4b48d03afd49f36907f239bb6f564559dfb2a15
+
+expected runtime fingerprint:
+304faf4e2d4c2da5c19bd87c3928eecfc496d4a328410f68c02400ec0c926aab
+```
+
+The previous source fingerprint `00ae2222af55fb8c707333a2598f5829fe0a5f74ad7555172f3baab01fb6ee0f` and deploy remain preserved as historical evidence but are superseded for runtime start.
+
+### Next owner action
+
+```powershell
+git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0756a-runtime-source.ps1
+```
+
+Only after compatibility-r2 source gate PASS should the RedM resource be rebuilt/redeployed.
