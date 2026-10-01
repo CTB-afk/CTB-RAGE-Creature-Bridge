@@ -6,7 +6,7 @@
   "officialImmutableBaseline": "3cf856cd4d7a05546824dd577705bdd77504aa24",
   "patch": "patches/v0.7.55/creaturebridge.incremental.patch",
   "patchSha256": "0bbfc27ff12e6afbb79d1f04304c6e770f688b886496904ca21203224453c05e",
-  "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
+  "status": "OWNER_VERIFIED_RECENSUS_PASS",
   "purpose": [
     "Correct the quaternion angular-distance measurement identified by v0.7.54 as the source of the v0.7.53 tiny false-positive motion signal.",
     "Rerun the exact Pose Matcher motion census over all 104 alternate IDs with a norm-safe quaternion metric while retaining the legacy metric side-by-side.",
@@ -56,7 +56,25 @@
   "promotesMappings": false,
   "readyForRsc7Bake": false,
   "productionRsc7Bake": "BLOCKED",
-  "buildVerified": false,
-  "goldenDeerVerified": false,
-  "nextGate": "scripts/verify-v0755-delta.ps1"
+  "buildVerified": true,
+  "goldenDeerVerified": true,
+  "nextGate": "scripts/verify-v0755-delta.ps1",
+  "result": "docs/checkpoints/V0.7.55_GOLDEN_DEER_RESULT.md",
+  "verifiedEvidence": {
+    "researchBundle": "golden-deer-v0.7.55.candidate.rdrfull.research-bundle.zip",
+    "samples": 22,
+    "observations": 1721,
+    "directIdsObserved": 45,
+    "legacyDirectIdsWithMotion": 41,
+    "normSafeDirectIdsWithMotion": 41,
+    "alternateNamespaceIds": 104,
+    "alternateIdsObserved": 104,
+    "legacyAlternateIdsWithMotion": 13,
+    "normSafeAlternateIdsWithMotion": 0,
+    "normSafeAlternateIdsWithRotationMotion": 0,
+    "normSafeAlternateIdsWithPositionMotion": 0,
+    "alternateIdsClearedByNormSafeMetric": 13,
+    "maxNormSafeAlternateRotationRad": 1.6858739404357617e-7,
+    "classification": "NORM_SAFE_RECENSUS_CLEARS_ALL_13_LEGACY_FALSE_POSITIVES"
+  }
 }
