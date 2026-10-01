@@ -1430,3 +1430,47 @@ Packaging note: the compact research bundle contains the legacy diagnostic set b
 Current classification: **OFFLINE VERIFIED / RUNTIME GATES PENDING**. GATE-3/GATE-4 remain NOT_RUN, v0.7.56B remains LOCKED, and production RSC7 bake remains BLOCKED.
 
 Evidence checkpoint: `docs/checkpoints/V0.7.56A_OFFLINE_RESULT.md`.
+
+
+## 2026-10-01 — v0.7.56A runtime GATE-3/GATE-4 source prepared
+
+Status: **SOURCE READY / OWNER SOURCE GATE PENDING / RUNTIME NOT RUN**.
+
+Prepared a standalone manual-only RedM causal calibration harness for the already-verified 60-YCD v0.7.56A package.
+
+Canonical runtime kit is preserved as six base64 text parts under `snapshots/redm-lab-v0.7.56A/`. Repository-side reconstruction of the uploaded parts produced:
+
+```text
+bytes  = 18125
+SHA256 = ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79
+files  = 11
+```
+
+Added:
+
+- `scripts/verify-v0756a-runtime-source.ps1`;
+- `scripts/prepare-v0756a-redm-runtime.ps1`;
+- `docs/checkpoints/V0.7.56A_RUNTIME_GATE34_SOURCE.md`;
+- `docs/checkpoints/V0.7.56A_RUNTIME_GATE34_EXECUTION_CONTRACT.md`.
+
+GATE-3 runtime identity requirements include exact dictionary load, exact clip playback, current-time progression, paired-identity exclusion, and deterministic phase control.
+
+GATE-4 uses full `GET_PED_BONE_MATRIX` basis data for the 149 non-root seed bones and the entity matrix for root. No derived-direction fallback is permitted. Missing/invalid matrix evidence is INVALID rather than FAIL.
+
+The first 30 baseline captures occur before any pulse interpretation. The runtime noise thresholds and dominance rules are frozen in the source/contract before owner evidence.
+
+Safety remains unchanged:
+
+```text
+GATE-3 = NOT_RUN
+GATE-4 = NOT_RUN
+v0.7.56B = LOCKED
+Rsc7TrackMapAuthoritative = false
+ReadyForRsc7Bake = NO
+ProductionRsc7Bake = BLOCKED
+Autopilot = PAUSED
+```
+
+Next owner action is the source gate only:
+
+`git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0756a-runtime-source.ps1`
