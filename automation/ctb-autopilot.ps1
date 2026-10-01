@@ -64,11 +64,29 @@ function Invoke-LoggedCommand {
     $lines += "START: $((Get-Date).ToString('o'))"
     $lines += ""
 
-    $output = @(& $FilePath @Arguments 2>&1)
-    $exitCode = $LASTEXITCODE
+    # Windows PowerShell 5.1 can surface normal native stderr (for example
+    # Git's "From https://..." progress line) as ErrorRecord objects. With the
+    # repository-wide ErrorActionPreference=Stop that can incorrectly abort an
+    # otherwise successful native command. Native command success is determined
+    # by its process exit code, so temporarily use Continue while capturing
+    # merged stdout/stderr and restore the caller preference immediately after.
+    $previousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        $output = @(& $FilePath @Arguments 2>&1)
+        $exitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorActionPreference
+    }
 
     foreach ($line in $output) {
-        $text = [string]$line
+        if ($line -is [System.Management.Automation.ErrorRecord]) {
+            $text = [string]$line.Exception.Message
+        }
+        else {
+            $text = [string]$line
+        }
         $lines += $text
         Write-Host $text
     }
