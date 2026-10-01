@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / SOURCE GATE PASS / STAGING PASS / DEPLOY PENDING**
+- prepared candidate: **v0.7.56A-alpha — OFFLINE VERIFIED / SOURCE+STAGING+DEPLOY PASS / RUNTIME GATE-3+4 PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -342,3 +342,30 @@ NoDeploy selected; resource was staged only.
 ```
 
 Deployment has not happened yet. GATE-3/GATE-4 remain NOT_RUN.
+
+
+### RedM deployment owner PASS
+
+```text
+Resource: ctb_v0756a_gate34
+ServerDataRoot: F:\Redm(standlone)\server-data
+Deployed resource: F:\Redm(standlone)\server-data\resources\[ctb]\ctb_v0756a_gate34
+Verified YCD identities: 60 / 60
+Seed bone profile: 150 / 150
+Deployed package SHA256: d255eb0b34c85acf3543b4ff08bec63246ca8702eab231b01acfcad77edb158c
+```
+
+Deployment is verified only. No runtime causal trial has run yet.
+
+Next manual runtime sequence:
+
+```text
+FXServer console:
+refresh
+ensure ctb_v0756a_gate34
+
+RedM F8 after joining:
+ctb56a_gate34
+```
+
+Do not open v0.7.56B unless the resulting runtime artifact satisfies the frozen 30/30 PASS contract.
