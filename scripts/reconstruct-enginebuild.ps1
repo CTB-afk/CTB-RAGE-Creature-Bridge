@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet("v0.7.45", "v0.7.46", "v0.7.47", "v0.7.48", "v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54")]
+    [ValidateSet("v0.7.45", "v0.7.46", "v0.7.47", "v0.7.48", "v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54", "v0.7.55")]
     [string]$Checkpoint = "v0.7.45",
     [string]$OutputRoot
 )
@@ -98,6 +98,7 @@ $IncrementalPatch51 = $null
 $IncrementalPatch52 = $null
 $IncrementalPatch53 = $null
 $IncrementalPatch54 = $null
+$IncrementalPatch55 = $null
 
 try {
     [System.IO.File]::WriteAllBytes($FullPatch, $fullPatchBytes)
@@ -119,7 +120,7 @@ try {
         git apply --whitespace=nowarn $FullPatch
         if ($LASTEXITCODE -ne 0) { throw "v0.7.45 git apply failed." }
 
-        if ($Checkpoint -in @("v0.7.46", "v0.7.47", "v0.7.48", "v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54")) {
+        if ($Checkpoint -in @("v0.7.46", "v0.7.47", "v0.7.48", "v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54", "v0.7.55")) {
             $incrementalBytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.46/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incrementalBytes "57287261999c8db0be5eccf3d94e496e955ffb01bae0af54db44006becd2bc95" "v0.7.46 canonical incremental patch"
 
@@ -132,7 +133,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "v0.7.46 git apply failed." }
         }
 
-        if ($Checkpoint -in @("v0.7.47", "v0.7.48", "v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54")) {
+        if ($Checkpoint -in @("v0.7.47", "v0.7.48", "v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54", "v0.7.55")) {
             $incremental47Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.47/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incremental47Bytes "c3b266fd4def4216bbe50574753ed602c5f3fc6e4fffd3e2bfbfeb4a96641213" "v0.7.47 canonical incremental patch"
 
@@ -145,7 +146,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "v0.7.47 git apply failed." }
         }
 
-        if ($Checkpoint -in @("v0.7.48", "v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54")) {
+        if ($Checkpoint -in @("v0.7.48", "v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54", "v0.7.55")) {
             $incremental48Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.48/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incremental48Bytes "1feb4d369fc6799ebffe08136b0cace0cb6a294335f772417a41e7501e0b7b20" "v0.7.48 canonical incremental patch"
 
@@ -158,7 +159,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "v0.7.48 git apply failed." }
         }
 
-        if ($Checkpoint -in @("v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54")) {
+        if ($Checkpoint -in @("v0.7.49", "v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54", "v0.7.55")) {
             $incremental49Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.49/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incremental49Bytes "703961d9b32023468eb2d7976c1f8dcacf4da6ee7cbc21348a1abbb407dcc0e9" "v0.7.49 canonical incremental patch"
 
@@ -171,7 +172,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "v0.7.49 git apply failed." }
         }
 
-        if ($Checkpoint -in @("v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54")) {
+        if ($Checkpoint -in @("v0.7.50", "v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54", "v0.7.55")) {
             $incremental50Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.50/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incremental50Bytes "c08f31c019e2fe3ab7a821935a5f9a8e55981bf39b1003eaef74e8c5acf1e503" "v0.7.50 canonical incremental patch"
 
@@ -184,7 +185,7 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "v0.7.50 git apply failed." }
         }
 
-        if ($Checkpoint -in @("v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54")) {
+        if ($Checkpoint -in @("v0.7.51", "v0.7.52", "v0.7.53", "v0.7.54", "v0.7.55")) {
             $incremental51Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.51/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incremental51Bytes "cc975f120917fa2029083b2bd78044a7c82e5acec8eae99cb760c6bfe5bee437" "v0.7.51 canonical incremental patch"
             $IncrementalPatch51 = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0751-" + [Guid]::NewGuid().ToString("N") + ".patch")
@@ -194,7 +195,7 @@ try {
             git apply --whitespace=nowarn $IncrementalPatch51
             if ($LASTEXITCODE -ne 0) { throw "v0.7.51 git apply failed." }
         }
-        if ($Checkpoint -in @("v0.7.52", "v0.7.53", "v0.7.54")) {
+        if ($Checkpoint -in @("v0.7.52", "v0.7.53", "v0.7.54", "v0.7.55")) {
             $incremental52Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.52/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incremental52Bytes "69ea0979abf44a000a7fea62e183a16fc1c93130faa7d010ddda7939a7c0ee11" "v0.7.52 canonical incremental patch"
             $IncrementalPatch52 = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0752-" + [Guid]::NewGuid().ToString("N") + ".patch")
@@ -204,7 +205,7 @@ try {
             git apply --whitespace=nowarn $IncrementalPatch52
             if ($LASTEXITCODE -ne 0) { throw "v0.7.52 git apply failed." }
         }
-        if ($Checkpoint -in @("v0.7.53", "v0.7.54")) {
+        if ($Checkpoint -in @("v0.7.53", "v0.7.54", "v0.7.55")) {
             $incremental53Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.53/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incremental53Bytes "84436c627bc0bb9157cca489e669066d1060d0b5b9be297076c457f2021098e5" "v0.7.53 canonical incremental patch"
             $IncrementalPatch53 = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0753-" + [Guid]::NewGuid().ToString("N") + ".patch")
@@ -214,7 +215,7 @@ try {
             git apply --whitespace=nowarn $IncrementalPatch53
             if ($LASTEXITCODE -ne 0) { throw "v0.7.53 git apply failed." }
         }
-        if ($Checkpoint -eq "v0.7.54") {
+        if ($Checkpoint -in @("v0.7.54", "v0.7.55")) {
             $incremental54Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.54/creaturebridge.incremental.patch")
             Assert-BytesSha256 $incremental54Bytes "5c5892d2386a7dcd93ce6dfa6509045a079d6c0b71cec4b2985f90b195b33813" "v0.7.54 canonical incremental patch"
             $IncrementalPatch54 = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0754-" + [Guid]::NewGuid().ToString("N") + ".patch")
@@ -223,6 +224,16 @@ try {
             if ($LASTEXITCODE -ne 0) { throw "v0.7.54 git apply --check failed." }
             git apply --whitespace=nowarn $IncrementalPatch54
             if ($LASTEXITCODE -ne 0) { throw "v0.7.54 git apply failed." }
+        }
+        if ($Checkpoint -eq "v0.7.55") {
+            $incremental55Bytes = Ensure-TrailingLf (Get-GitBlobBytes "patches/v0.7.55/creaturebridge.incremental.patch")
+            Assert-BytesSha256 $incremental55Bytes "0bbfc27ff12e6afbb79d1f04304c6e770f688b886496904ca21203224453c05e" "v0.7.55 canonical incremental patch"
+            $IncrementalPatch55 = Join-Path ([System.IO.Path]::GetTempPath()) ("ctb-v0755-" + [Guid]::NewGuid().ToString("N") + ".patch")
+            [System.IO.File]::WriteAllBytes($IncrementalPatch55, $incremental55Bytes)
+            git apply --check --whitespace=nowarn $IncrementalPatch55
+            if ($LASTEXITCODE -ne 0) { throw "v0.7.55 git apply --check failed." }
+            git apply --whitespace=nowarn $IncrementalPatch55
+            if ($LASTEXITCODE -ne 0) { throw "v0.7.55 git apply failed." }
         }
     }
     finally {
@@ -268,5 +279,8 @@ finally {
     }
     if ($IncrementalPatch54 -and (Test-Path -LiteralPath $IncrementalPatch54)) {
         Remove-Item -LiteralPath $IncrementalPatch54 -Force
+    }
+    if ($IncrementalPatch55 -and (Test-Path -LiteralPath $IncrementalPatch55)) {
+        Remove-Item -LiteralPath $IncrementalPatch55 -Force
     }
 }
