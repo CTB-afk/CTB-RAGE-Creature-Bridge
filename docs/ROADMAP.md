@@ -69,7 +69,7 @@ Materials/fur are not complete; that belongs to Milestone 7.
 
 ## Milestone 5 — Animation source + namespace research
 
-Status: **ACTIVE — late stage; v0.7.53 owner verified**
+Status: **ACTIVE — late stage; v0.7.54 source prepared**
 
 ### Completed
 
