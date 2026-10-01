@@ -18,7 +18,7 @@ Last updated: 2026-10-01
 | v0.7.55 norm-safe recensus | **OWNER VERIFIED — 13 -> 0** |
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
-| Prepared candidate | **v0.7.56A offline GATE-1/GATE-2 — BUILD VERIFIED / PREFLIGHT PENDING** |
+| Prepared candidate | **v0.7.56A — OFFLINE GATE-1/GATE-2 VERIFIED / RUNTIME GATE-3/GATE-4 PENDING** |
 | v0.7.56A pre-build gate | **PASS — amended canonical patch** |
 | Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
@@ -166,8 +166,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.p
 ### v0.7.56A offline source preparation
 
 ```text
-GATE-1 Normalization Fidelity     IMPLEMENTED / PREFLIGHT PENDING
-GATE-2 Target-Only Offline Delta  IMPLEMENTED / PREFLIGHT PENDING
+GATE-1 Normalization Fidelity     PASS
+GATE-2 Target-Only Offline Delta  PASS
 GATE-3 Runtime Cache Identity     NOT RUN
 GATE-4 True Local Rotation        NOT RUN
 
@@ -186,3 +186,22 @@ The first owner build reached the prepared v0.7.56A source and failed before GAT
 Canonical fix: `caseIndex % 3 switch` -> `(caseIndex % 3) switch`. This is compile-only; the deterministic X/Y/Z axis policy and all frozen scientific parameters are unchanged.
 
 The prior pre-build PASS is superseded because the canonical patch bytes changed. New patch SHA-256: `c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961`. Next action: rerun `scripts/verify-v0756a-delta.ps1`. Autopilot remains paused.
+
+
+### v0.7.56A offline owner result
+
+```text
+Trials=30/30
+GeneratedResources=60/60
+NormalizationGatePass=PASS
+TargetOnlyDeltaGatePass=PASS
+ReopenGatePass=PASS
+OfflineGatePass=PASS
+Classification=OFFLINE_READY_RUNTIME_PENDING
+RuntimeCacheIdentityGate=NOT_RUN
+TrueLocalRotationGate=NOT_RUN
+```
+
+The writable RSC8 normalization/pulse path is now offline-verified. This does not identify any alternate BoneId. Runtime GATE-3/GATE-4 remain mandatory before v0.7.56A can be considered complete; v0.7.56B and production RSC7 bake remain locked.
+
+Detailed evidence: `docs/checkpoints/V0.7.56A_OFFLINE_RESULT.md`.
