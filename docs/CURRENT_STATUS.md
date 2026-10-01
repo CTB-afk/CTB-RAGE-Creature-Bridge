@@ -18,7 +18,7 @@ Last updated: 2026-10-01
 | v0.7.55 norm-safe recensus | **OWNER VERIFIED — 13 -> 0** |
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
-| Prepared candidate | **v0.7.56A — OFFLINE GATE-1/GATE-2 VERIFIED / RUNTIME GATE-3/GATE-4 PENDING** |
+| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / RUNTIME SOURCE READY / OWNER SOURCE GATE PENDING** |
 | v0.7.56A pre-build gate | **PASS — amended canonical patch** |
 | Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
@@ -205,3 +205,20 @@ TrueLocalRotationGate=NOT_RUN
 The writable RSC8 normalization/pulse path is now offline-verified. This does not identify any alternate BoneId. Runtime GATE-3/GATE-4 remain mandatory before v0.7.56A can be considered complete; v0.7.56B and production RSC7 bake remain locked.
 
 Detailed evidence: `docs/checkpoints/V0.7.56A_OFFLINE_RESULT.md`.
+
+
+### v0.7.56A runtime GATE-3/GATE-4 source
+
+Status: **SOURCE READY / OWNER SOURCE GATE PENDING / RUNTIME NOT RUN**.
+
+Frozen kit SHA-256:
+
+`ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79`
+
+The harness proves exact runtime dictionary/clip identity and animation-time progression for GATE-3, then uses full `GET_PED_BONE_MATRIX` basis data to derive parent-local transforms for GATE-4. Any cache/measurement/native failure is INVALID rather than scientific FAIL. All 30 baseline identities run before pulse interpretation so the noise model is frozen first.
+
+Owner source gate is still pending:
+
+`scripts/verify-v0756a-runtime-source.ps1`
+
+GATE-3/GATE-4 remain NOT_RUN; v0.7.56B and production RSC7 remain locked.
