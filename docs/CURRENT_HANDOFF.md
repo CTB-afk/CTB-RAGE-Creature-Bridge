@@ -9,9 +9,9 @@ This is the **first file to read when continuing the project**.
 - repo: `CTB-afk/CTB-RAGE-Creature-Bridge`
 - active branch: `feature/milestone-02-geometry`
 - draft PR: **#2**
-- latest owner-verified scientific checkpoint: **v0.7.54-alpha**
-- current source checkpoint: **v0.7.55-alpha**
-- current source status: **SOURCE READY / PRE-BUILD GATE PENDING**
+- latest owner-verified scientific checkpoint: **v0.7.55-alpha**
+- current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
+- next source checkpoint: **v0.7.56A-alpha — causal calibration design/implementation now authorized**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -64,34 +64,64 @@ Evidence:
 
 `docs/checkpoints/V0.7.54_GOLDEN_DEER_RESULT.md`
 
-## Current research question — v0.7.55
+## Latest verified result — v0.7.55
 
-**Norm-Safe Quaternion Motion Recensus**
-
-Question:
-
-After correcting quaternion angular distance for actual quaternion norms, do any of the 104 alternate IDs show real motion in the exact Pose Matcher sample population?
-
-Only one measurement changes:
+**Norm-Safe Quaternion Motion Recensus: PASS**
 
 ```text
-legacy:
-2 * acos(abs(dot(qA,qB)))
+Samples=22
+Observations=1721
+DirectIdsObserved=45
+LegacyDirectIdsWithMotion=41
+NormSafeDirectIdsWithMotion=41
 
-v0.7.55:
-cosHalf = abs(dot(qA,qB)) / (length(qA) * length(qB))
-angle = 2 * acos(clamp(cosHalf,0,1))
+AlternateNamespaceIds=104
+AlternateIdsObserved=104
+LegacyAlternateIdsWithMotion=13
+NormSafeAlternateIdsWithMotion=0
+NormSafeAlternateIdsWithRotationMotion=0
+NormSafeAlternateIdsWithPositionMotion=0
+AlternateIdsClearedByNormSafeMetric=13
 ```
 
-Frozen:
+Official closure:
 
-- exact sample population;
-- same 9 deterministic sample times;
-- decoder semantics;
-- position metric;
-- 1e-5 rad rotation epsilon;
-- direct controls;
-- mapping restrictions.
+```text
+13 moving -> 0 moving
+```
+
+The direct-control count remains `41 -> 41`, so the norm-safe correction removes the numerical false positives without suppressing real control motion.
+
+Maximum norm-safe alternate residual:
+
+`1.6858739404357617e-7 rad`
+
+Frozen threshold:
+
+`1e-5 rad`
+
+Evidence:
+
+`docs/checkpoints/V0.7.55_GOLDEN_DEER_RESULT.md`
+
+## Next authorized checkpoint — v0.7.56A
+
+**Causal Perturbation Calibration**
+
+v0.7.56B remains blocked until v0.7.56A passes.
+
+Frozen calibration requirements:
+
+- 10 known direct IDs;
+- one ID per independent trial;
+- 3 repetitions per ID;
+- local-space child-relative-parent transforms as primary evidence;
+- unique dictionary/clip identity or proven reload for every trial;
+- PASS only on 10/10 expected-bone wins;
+- no unrelated local bone above the frozen noise threshold;
+- no Hungarian, nearest, numeric, ordinal or similarity-based identity inference.
+
+The CodeX RDR2 stack contains a real RSC8 YCD write path through `YcdFile.Save()` / `Rsc8DataWriter.Build(58)`. Runtime parent-local rotation capability must still be owner-proven and therefore remains part of the v0.7.56A fail-closed capability gate.
 
 ## Frozen safety state
 
@@ -119,19 +149,6 @@ Expected artifact:
 
 `*.rsc8-pose-matcher-normsafe-motion-recensus.json`
 
-## Immediate owner action
-
-Autopilot remains manual.
-
-From the repository root:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.ps1
-```
-
-It must run the v0.7.55 gate first and fail closed on any gate/build/artifact error.
-
-Do not run production RSC7 bake.
 
 
 ## Approved post-v0.7.55 direction
