@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — offline GATE-1/GATE-2 source prepared, pre-build NOT RUN, not activated**
+- prepared candidate: **v0.7.56A-alpha — compile-only fix applied, pre-build re-run PENDING, not activated**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -106,7 +106,7 @@ Evidence:
 
 ## Prepared checkpoint — v0.7.56A
 
-**PRE-BUILD GATE PASS. Automatic Autopilot remains PAUSED; v0.7.56A is manual-only.**
+**PRE-BUILD GATE PENDING AFTER COMPILE-ONLY PATCH AMENDMENT. Automatic Autopilot remains PAUSED.**
 
 The active build checkpoint remains `v0.7.55-alpha` intentionally. The prepared v0.7.56A candidate is recorded in `BUILD_MANIFEST.scientificState.preparedCandidate`.
 
@@ -119,7 +119,7 @@ Runtime GATE-3 Cache Identity and GATE-4 True Local Rotation remain `NOT_RUN`.
 
 Prepared patch SHA-256:
 
-`04bd789344da78ec32b0c3ea9498f8c7cf160ddd599babdf1894d92ec0d3dd5b`
+`c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961`
 
 Pre-build gate:
 
@@ -234,7 +234,7 @@ Full approved plan:
 `docs/plans/V0.7.56_CAUSAL_PERTURBATION_PLAN.md`
 
 
-## v0.7.56A pre-build gate result
+## v0.7.56A pre-build gate history
 
 Owner run:
 
@@ -244,9 +244,12 @@ v0.7.56A reconstruction = PASS
 v0.7.56A OFFLINE PRE-BUILD DELTA GATE = PASS
 ```
 
+The PASS above was against the superseded patch SHA `04bd789344da78ec32b0c3ea9498f8c7cf160ddd599babdf1894d92ec0d3dd5b`. The first real owner build then exposed compile-only CS0019 in `AxisForCase`. The canonical patch was corrected without changing scientific semantics; amended SHA: `c9f0af38b875dd3b80f7cf0c9fa27196cb6a943e7329872c3045cdc6b3a5e961`. The pre-build gate must therefore be rerun.
+
 Current state:
 
 ```text
+PRE-BUILD GATE                    PENDING RE-RUN
 GATE-1 Normalization Fidelity     IMPLEMENTED / BUILD PENDING
 GATE-2 Target-Only Offline Delta  IMPLEMENTED / BUILD PENDING
 GATE-3 Runtime Cache Identity     NOT RUN
