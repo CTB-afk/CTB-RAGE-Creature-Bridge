@@ -12,7 +12,7 @@
     "productionRsc7Bake": false,
     "blocker": "Motion-census ambiguity is closed (13 legacy alternate movers -> 0 norm-safe). The remaining blocker is authoritative identity/effect resolution for 104 alternate BoneIds; next authorized stage is v0.7.56A direct causal calibration.",
     "latestResult": "docs/checkpoints/V0.7.55_GOLDEN_DEER_RESULT.md",
-    "nextResearchTarget": "v0.7.56A runtime-r3 resolve-only source gate; then one-identity no-playback clip lookup probe",
+    "nextResearchTarget": "Deploy runtime-r3 crash-safe resource, then run one-identity ctb56a_gate34_probe only",
     "v0753": {
       "ownerVerifiedHead": "3b947115a1c757865bdb2c6fb94612e3a822a2df",
       "ownerVerifiedAt": "2026-10-01T05:15:40+03:00",
@@ -65,11 +65,11 @@
       "readyForRsc7Bake": false
     },
     "autopilotPause": true,
-    "autopilotPauseReason": "Automatic runs remain paused. Owner runtime attempt #1 was INVALID and followed by a RedM client crash; full TaskPlayAnim playback is blocked. runtime-r3 resolve-only source gate is the only authorized next action.",
+    "autopilotPauseReason": "runtime-r3 crash-safe source gate passed. Full TaskPlayAnim playback remains blocked; only deploy and one-identity resolve-only probe are authorized.",
     "preparedCandidate": {
       "checkpoint": "v0.7.56A-alpha",
       "scope": "OFFLINE_ONLY_GATE1_GATE2",
-      "status": "OFFLINE_VERIFIED_RUNTIME_ATTEMPT1_INVALID_CRASH_RUNTIME_R3_SOURCE_GATE_PENDING",
+      "status": "OFFLINE_VERIFIED_RUNTIME_ATTEMPT1_INVALID_CRASH_RUNTIME_R3_SOURCE_GATE_PASS_DEPLOY_PENDING",
       "manifest": "patches/v0.7.56A/manifest.json",
       "gate": "scripts/verify-v0756a-delta.ps1",
       "patch": "patches/v0.7.56A/creaturebridge.incremental.patch",
@@ -77,7 +77,7 @@
       "expectedOutput": "<rdrfull-prefix>.rsc8-causal-perturbation-offline.json",
       "expectedTrials": 30,
       "expectedResources": 60,
-      "runtimeGates": "ATTEMPT1_INVALID_RUNTIME_R3_RESOLVE_ONLY_SOURCE_GATE_PENDING",
+      "runtimeGates": "ATTEMPT1_INVALID_RUNTIME_R3_SOURCE_GATE_PASS_DEPLOY_PENDING",
       "v0756B": "LOCKED",
       "activation": "MANUAL_ONLY_AFTER_SOURCE_REVIEW",
       "preBuildGate": "PASS",
@@ -103,12 +103,12 @@
         "kitSha256": "ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79",
         "sourceGate": "scripts/verify-v0756a-runtime-source.ps1",
         "prepareScript": "scripts/prepare-v0756a-redm-runtime.ps1",
-        "sourceGateStatus": "PENDING_RUNTIME_R3_RETRY",
+        "sourceGateStatus": "PASS_RUNTIME_R3",
         "runtimeExecuted": true,
         "gate3": "INVALID_NOT_PROVEN",
         "gate4": "INVALID_NOT_PROVEN",
         "launcherFix": "RepoRoot resolution moved from parameter default to script body; scientific runtime kit unchanged.",
-        "sourceFingerprint": "00ae2222af55fb8c707333a2598f5829fe0a5f74ad7555172f3baab01fb6ee0f",
+        "sourceFingerprint": "8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31",
         "stagingStatus": "DEPLOY_PASS",
         "staging": {
           "verifiedYcdIdentities": "60/60",
@@ -151,13 +151,20 @@
         },
         "fullPlayback": "BLOCKED_AFTER_OWNER_CRASH",
         "runtimeR3": {
-          "status": "SOURCE_PREPARED_OWNER_GATE_PENDING",
+          "status": "SOURCE_GATE_PASS_DEPLOY_PENDING",
           "mode": "RESOLVE_ONLY_NO_TASK_PLAY_ANIM",
           "transformedFxManifestSha256": "1853c136f3d1fc8dae1f17caaa6b3b70a29b1e05366cd977799949ef654b794c",
           "transformedClientSha256": "152208391e18f9b71384d564eb6885699e92698b8df09f03ae99bfa76a503ada",
           "expectedRuntimeSourceFingerprint": "8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31",
           "probeCommand": "ctb56a_gate34_probe",
-          "fullCommand": "BLOCKED"
+          "fullCommand": "BLOCKED",
+          "ownerSourceGateResult": "PASS",
+          "verifiedFxManifestSha256": "1853c136f3d1fc8dae1f17caaa6b3b70a29b1e05366cd977799949ef654b794c",
+          "verifiedClientSha256": "152208391e18f9b71384d564eb6885699e92698b8df09f03ae99bfa76a503ada",
+          "verifiedRuntimeSourceFingerprint": "8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31",
+          "verifiedCanonicalKitSha256": "ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79",
+          "deployStatus": "NOT_RUN",
+          "runtimeProbeStatus": "NOT_RUN"
         }
       }
     }
