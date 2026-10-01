@@ -3,16 +3,16 @@
   "project": "CTB RAGE Creature Bridge",
   "activeBranch": "feature/milestone-02-geometry",
   "scientificState": {
-    "latestOwnerVerifiedCheckpoint": "v0.7.53-alpha",
-    "currentSourceCheckpoint": "v0.7.54-alpha",
-    "currentSourceManifest": "patches/v0.7.54/manifest.json",
-    "currentGate": "scripts/verify-v0754-delta.ps1",
+    "latestOwnerVerifiedCheckpoint": "v0.7.54-alpha",
+    "currentSourceCheckpoint": "v0.7.55-alpha",
+    "currentSourceManifest": "patches/v0.7.55/manifest.json",
+    "currentGate": "scripts/verify-v0755-delta.ps1",
     "status": "SOURCE_READY_PREBUILD_GATE_PENDING",
     "rsc7TrackMapAuthoritative": false,
     "productionRsc7Bake": false,
-    "blocker": "The 104 alternate BoneIds remain unmapped; v0.7.54 must discriminate the 13 tiny synchronized quaternion signals at raw encoded-state level before any later correlation experiment.",
-    "latestResult": "docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md",
-    "nextResearchTarget": "v0.7.54 alternate quaternion raw-state / quantization discriminator",
+    "blocker": "The 104 alternate BoneIds remain unmapped. v0.7.54 proved the prior 13-ID motion signal was a quaternion angular-distance numerical floor; v0.7.55 must recensus all 104 with the norm-safe metric before the next identity experiment.",
+    "latestResult": "docs/checkpoints/V0.7.54_GOLDEN_DEER_RESULT.md",
+    "nextResearchTarget": "v0.7.55 norm-safe quaternion motion recensus",
     "v0753": {
       "ownerVerifiedHead": "3b947115a1c757865bdb2c6fb94612e3a822a2df",
       "ownerVerifiedAt": "2026-10-01T05:15:40+03:00",
@@ -28,13 +28,30 @@
       "alternateIdsWithMotionAcrossAtLeastTwoClipSets": 13,
       "positionMovingAlternateIds": 0,
       "readyForRsc7Bake": false
+    },
+    "v0754": {
+      "evidence": "golden-deer-v0.7.54.candidate.rdrfull.research-bundle.zip",
+      "bundleCreatedUtc": "2026-10-01T03:06:03.9001506Z",
+      "preflight": "PASS",
+      "samples": 22,
+      "observations": 959,
+      "directControlObservations": 855,
+      "directControlIdsObserved": 45,
+      "targetAlternateIds": 13,
+      "targetAlternateIdsObserved": 13,
+      "targetAlternateIdsWithRawStateChange": 0,
+      "targetAlternateIdsWithDecodedMotionWithoutRawStateChange": 13,
+      "observationErrors": 0,
+      "maxNormCorrectedTargetAngleRad": 1.0745380149674385e-7,
+      "classification": "QUATERNION_ANGULAR_DISTANCE_NUMERICAL_FLOOR",
+      "readyForRsc7Bake": false
     }
   },
   "canonicalSource": {
     "activeEngineBuild": "pinned CodeX dependency plus checkpoint patch chain",
     "reconstructionScript": "scripts/reconstruct-enginebuild.ps1",
     "fullSourceBaseline": "patches/v0.7.45/manifest.json",
-    "currentOverlayManifest": "patches/v0.7.53/manifest.json",
+    "currentOverlayManifest": "patches/v0.7.55/manifest.json",
     "foundationSource": "src/CodeX.Games.CreatureBridge",
     "foundationSourceRole": "CTB-owned foundation/static-pipeline source; may intentionally lag the active research EngineBuild",
     "researchReferenceMirror": "Ref/CodeX-main",
@@ -77,6 +94,8 @@
     "updatedDate": "2026-10-01",
     "verifiedRepositoryHead": "3b947115a1c757865bdb2c6fb94612e3a822a2df",
     "verifiedRunTimestamp": "2026-10-01T05:15:40+03:00",
-    "currentSourcePreparedFrom": "10444d7ea685a0936426b636e4e913088f091794"
+    "currentSourcePreparedFrom": "10444d7ea685a0936426b636e4e913088f091794",
+    "latestVerifiedEvidenceCheckpoint": "v0.7.54-alpha",
+    "latestVerifiedBundleCreatedUtc": "2026-10-01T03:06:03.9001506Z"
   }
 }
