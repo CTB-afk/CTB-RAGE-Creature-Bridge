@@ -13,19 +13,17 @@ Last updated: 2026-10-01
 | RSC8 animation decoding | **PASS** |
 | Exact Pose Matcher sample -> animation bridge | **PASS** |
 | Direct-tag PointCloud calibration | **PASS / reconfirmed in v0.7.53** |
-| v0.7.53 alternate-motion census | **PASS / evidence produced** |
+| v0.7.53 alternate-motion census | **PREFLIGHT VERIFIED** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
+| Current source experiment | **v0.7.54 SOURCE READY / PRE-BUILD GATE PENDING** |
 | Complete authoritative RSC7 track map | **NO** |
 | Production RSC7 YCD bake | **BLOCKED intentionally** |
-| Next research target | **v0.7.54 raw quaternion / quantization discriminator** |
 
 ## Latest owner-verified checkpoint — v0.7.53
 
 Owner-verified HEAD:
 
 `3b947115a1c757865bdb2c6fb94612e3a822a2df`
-
-Execution:
 
 ```text
 PRE_BUILD_DELTA_GATE=PASS
@@ -36,47 +34,49 @@ EXPECTED_ARTIFACT=PASS
 AUTOPILOT=SUCCESS
 ```
 
-Direct calibration remained valid:
+Scientific result:
 
 ```text
-samples=22
-successful=19
-clipSets=12
-orderWins=19/19
-similarityPass=16/19
-movingBeatsBind=15/19
-directGate=YES
-```
-
-Alternate-motion census:
-
-```text
-observations=1721
-directObserved=45
-directMoving=41
 alternateObserved=104/104
 alternateMoving=13
 multiClipMoving=13
 positionMoving=0
+91/104 rotation-static in the census
 ```
 
-Moving alternate IDs:
+The 13 moving alternates exhibit tiny synchronized decoded rotation only. That is not identity evidence.
+
+## Current source — v0.7.54
+
+Checkpoint:
+
+**Alternate Quaternion Raw-State / Quantization Discriminator**
+
+Status:
 
 ```text
-0x4A20 0x5D7A 0x5D7C 0x5DA0 0x5DAC
-0x5DD1 0x5DD9 0x5DDE 0x5DEE 0x5DEF
-0x5DF2 0x5DFF 0x5E00
+SOURCE_READY_PREBUILD_GATE_PENDING
+buildVerified=false
+goldenDeerVerified=false
+readyForRsc7Bake=false
+productionRsc7Bake=BLOCKED
 ```
 
-Signal shape:
+Purpose:
 
-- 91/104 have zero decoded rotation range.
-- 11 moving IDs peak at ~0.03956°.
-- 2 moving IDs peak at ~0.05595°.
-- the same 13 move together in 8 contexts / 6 ClipSets.
-- no alternate crosses the frozen position-motion threshold.
+- preserve exact v0.7.53 contexts and 9-time sampling;
+- preserve quaternion decoder semantics;
+- inspect raw encoded state behind the 13 tiny signals;
+- compare raw-state transitions with decoded motion;
+- use direct tags as controls.
 
-Interpretation: weak synchronized signal, consistent with quantization/compression or decoder-floor behavior, but not yet proven.
+Patch SHA-256:
+
+`5c5892d2386a7dcd93ce6dfa6509045a079d6c0b71cec4b2985f90b195b33813`
+
+Expected output:
+
+`*.rsc8-pose-matcher-quaternion-raw-state.json`
 
 ## Production blocker
 
@@ -86,20 +86,16 @@ ReadyForRsc7Bake=NO
 ProductionRsc7Bake=BLOCKED
 ```
 
-The deterministic bake-input manifest remains valid:
+No v0.7.54 outcome can promote a mapping by itself.
 
-```text
-canonicalMappings=5/5
-animationRefs=10/10
-uniqueAnimations=7
-trackMapAuthoritative=NO
-readyForProductionBake=NO
+## Manual execution mode
+
+The local Autopilot is not scheduled. The owner starts it manually.
+
+Current one-line entry point:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\automation\ctb-autopilot.ps1
 ```
 
-## Next research target
-
-v0.7.54 must inspect raw encoded quaternion state behind the 13 tiny synchronized signals before any mapping experiment.
-
-Detailed latest evidence:
-
-`docs/checkpoints/V0.7.53_GOLDEN_DEER_RESULT.md`
+The Autopilot must fail closed at the v0.7.54 gate/build/artifact checks.
