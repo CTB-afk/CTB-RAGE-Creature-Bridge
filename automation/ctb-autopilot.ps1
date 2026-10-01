@@ -212,6 +212,22 @@ try {
         throw "BUILD_MANIFEST scientificState is missing."
     }
 
+    if ($buildManifest.scientificState.autopilotPause -eq $true) {
+        $pauseReason = [string]$buildManifest.scientificState.autopilotPauseReason
+        if ([string]::IsNullOrWhiteSpace($pauseReason)) {
+            $pauseReason = "Repository scientific state requested an explicit pause."
+        }
+        Write-Stage "AUTOPILOT PAUSED: $pauseReason"
+        Write-State ([ordered]@{
+            status = "PAUSED"
+            checkedAt = (Get-Date).ToString("o")
+            repositoryHead = $head
+            reason = $pauseReason
+            lastRunDirectory = $CurrentRunDir
+        })
+        exit 0
+    }
+
     $checkpointAlpha = [string]$buildManifest.scientificState.currentSourceCheckpoint
     $checkpoint = $checkpointAlpha -replace "-alpha$",""
     $gateRel = [string]$buildManifest.scientificState.currentGate
