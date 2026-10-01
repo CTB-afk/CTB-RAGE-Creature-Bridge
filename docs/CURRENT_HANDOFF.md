@@ -11,7 +11,7 @@ This is the **first file to read when continuing the project**.
 - draft PR: **#2**
 - latest owner-verified scientific checkpoint: **v0.7.55-alpha**
 - current executable checkpoint: **v0.7.55-alpha — OWNER VERIFIED / CLOSED**
-- prepared candidate: **v0.7.56A-alpha — compile-only fix applied, pre-build re-run PENDING, not activated**
+- prepared candidate: **v0.7.56A-alpha — PRE-BUILD PASS / BUILD VERIFIED / GATE-1+2 PENDING**
 - production RSC7 YCD: **BLOCKED intentionally**
 - local Autopilot mode: **MANUAL ONLY**
 
@@ -250,18 +250,14 @@ Current state:
 
 ```text
 PRE-BUILD GATE                    PASS
-GATE-1 Normalization Fidelity     IMPLEMENTED / BUILD PENDING
-GATE-2 Target-Only Offline Delta  IMPLEMENTED / BUILD PENDING
+GATE-1 Normalization Fidelity     IMPLEMENTED / PREFLIGHT PENDING
+GATE-2 Target-Only Offline Delta  IMPLEMENTED / PREFLIGHT PENDING
 GATE-3 Runtime Cache Identity     NOT RUN
 GATE-4 True Local Rotation        NOT RUN
 Automatic Autopilot              PAUSED
 v0.7.56B                          LOCKED
 ```
 
-### Next owner command
+### Next owner action
 
-```powershell
-$codeXRoot='F:\Project_and_myfile\app\CodeX-main'; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\reconstruct-enginebuild.ps1 -Checkpoint v0.7.56A -OutputRoot .\.repro\v0.7.56A; if ($LASTEXITCODE -eq 0) { @($codeXRoot,'') | & cmd.exe /c ".\.repro\v0.7.56A\BUILD_ENGINE.bat" }
-```
-
-The amended candidate is build-ready manually. Ordinary scheduled/manual Autopilot calls remain paused; do not use RedM/runtime gates yet.
+Run the already-built EngineHost against Golden Deer for the offline GATE-1/GATE-2 evidence only. Autopilot remains paused; GATE-3/GATE-4 and RedM remain locked.
