@@ -18,7 +18,7 @@ Last updated: 2026-10-01
 | v0.7.55 norm-safe recensus | **OWNER VERIFIED — 13 -> 0** |
 | v0.7.53 13-ID tiny motion signal | **NUMERICAL ANGULAR-METRIC FALSE POSITIVE** |
 | 104 alternate BoneId mapping | **BLOCKED / unresolved** |
-| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / FIRST RUNTIME START INVALID (MANIFEST) / COMPAT-r2 SOURCE GATE PENDING** |
+| Prepared candidate | **v0.7.56A — OFFLINE VERIFIED / RUNTIME ATTEMPT #1 INVALID + CRASH / runtime-r3 SOURCE GATE PENDING** |
 | v0.7.56A pre-build gate | **PASS — amended canonical patch** |
 | Autopilot | **PAUSED / manual candidate switch only** |
 | Complete authoritative RSC7 track map | **NO** |
@@ -299,3 +299,33 @@ Expected compat fingerprint    = 304faf4e2d4c2da5c19bd87c3928eecfc496d4a328410f6
 ```
 
 Source gate must be rerun before redeployment.
+
+
+### v0.7.56A Runtime Attempt #1 — INVALID + crash safety freeze
+
+Owner runtime artifact is preserved at `evidence/runtime/v0.7.56A/v0756a_gate34_20261001T162918Z_1.json` and classified **INVALID**, not scientific FAIL.
+
+```text
+ValidIdentityProofs        = 0 / 60
+ValidTrials                = 0 / 30
+RuntimeCacheIdentityGate   = INVALID / NOT PROVEN
+TrueLocalRotationGate      = INVALID / NOT PROVEN
+First dictionary loaded    = YES
+First clip playing         = NO
+TaskPlayAnim attempt       = YES
+GATE-4 pose capture        = NO
+Owner client crash         = YES
+```
+
+The first baseline stopped after about 2.1 seconds. No pulse trial was reached. Offline GATE-1/GATE-2 remain PASS and are not invalidated by this runtime apparatus failure.
+
+Full playback is now **BLOCKED**. runtime-r3 introduces only a one-identity resolve-only diagnostic using dictionary load + `GET_ANIM_DURATION`; it does not spawn the deer and does not call `TaskPlayAnim`.
+
+```text
+runtime-r3 fxmanifest SHA = 1853c136f3d1fc8dae1f17caaa6b3b70a29b1e05366cd977799949ef654b794c
+runtime-r3 client SHA     = 152208391e18f9b71384d564eb6885699e92698b8df09f03ae99bfa76a503ada
+expected fingerprint      = 8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31
+next source gate          = scripts/verify-v0756a-runtime-source.ps1
+```
+
+v0.7.56B remains LOCKED and production RSC7 remains BLOCKED.
