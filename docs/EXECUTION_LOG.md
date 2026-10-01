@@ -1625,3 +1625,28 @@ expected fingerprint   = 8a774033c824e02642d89433bf10c08c300192a2587bb797bcc6188
 ```
 
 The resolve-only probe uses one dictionary and a non-playing clip-duration lookup. It cannot pass GATE-3/GATE-4 and cannot unlock v0.7.56B. Owner must run the runtime-r3 source gate before any redeploy.
+
+
+## 2026-10-01 — runtime-r3 crash-safe source gate owner PASS
+
+Owner command:
+
+```powershell
+git pull --ff-only; powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-v0756a-runtime-source.ps1
+```
+
+Result:
+
+```text
+[PASS] RedM manifest compatibility applied
+Compatibility fxmanifest SHA256 = 1853c136f3d1fc8dae1f17caaa6b3b70a29b1e05366cd977799949ef654b794c
+[PASS] runtime-r3 crash-safe client applied
+runtime-r3 client SHA256 = 152208391e18f9b71384d564eb6885699e92698b8df09f03ae99bfa76a503ada
+Runtime source fingerprint = 8a774033c824e02642d89433bf10c08c300192a2587bb797bcc618840da0bd31
+Runtime kit SHA256 = ac6b2e3156eb2fffeecd9dc08335b07c832d013c0e69290980e3602b676b3d79
+GATE-3/GATE-4 runtime SOURCE GATE = PASS
+```
+
+Classification: **runtime-r3 SOURCE GATE PASS / DEPLOY PENDING**.
+
+This does not reclassify attempt #1 and does not pass GATE-3 or GATE-4. Full `ctb56a_gate34` remains blocked. Only deployment followed by `ctb56a_gate34_probe` is authorized.
