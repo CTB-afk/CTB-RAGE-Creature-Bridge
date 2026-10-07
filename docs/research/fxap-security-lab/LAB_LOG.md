@@ -72,3 +72,20 @@ Overall V1 verification gate      PASS
 The CodeX projects emitted only `NETSDK1138` warnings because their existing target framework is `net7.0-windows`. No build error remained.
 
 V1 source/build/self-test is now owner verified. The next evidence gate is execution against the exact open/protected/peer YDR samples.
+
+## 2026-10-07 - Owner real-sample attempt #1
+
+Classification: **INVALID BEFORE REAL-SAMPLE ANALYSIS / PLACEHOLDER PATHS**
+
+The V1 build and CodeX oracle both passed again, but the real-sample stage did not start because the command still used the documentation placeholder paths under `C:\PATH\...`.
+
+No sample bytes were analyzed and no security classification changed.
+
+Preflight hardening added:
+
+- require all three sample paths together;
+- reject documentation placeholder paths explicitly;
+- verify all three files exist before any build starts;
+- print the resolved sample paths before running the gate.
+
+This avoids repeating the expensive CodeX build when the real sample inputs are invalid.
