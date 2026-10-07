@@ -25,6 +25,7 @@ internal static class Program
                 "oracle" => RunOracle(options),
                 "mutate" => RunMutate(options),
                 "scan" => RunScan(options),
+                "corpus" => RunCorpus(options),
                 "all" => RunAll(options),
                 "selftest" => RunSelfTest(),
                 _ => throw new ArgumentException($"Unknown command: {command}")
@@ -129,6 +130,32 @@ internal static class Program
 
         Console.WriteLine(JsonSerializer.Serialize(report, ReportWriter.JsonOptions));
         return report.DuplicateNonceCount == 0 ? 0 : 4;
+    }
+
+    private static int RunCorpus(Dictionary<string, string> options)
+    {
+        if (!options.TryGetValue("open-root", out var openRoot) || string.IsNullOrWhiteSpace(openRoot))
+            throw new ArgumentException("Missing required option --open-root <directory>.");
+        if (!options.TryGetValue("protected-root", out var protectedRoot) || string.IsNullOrWhiteSpace(protectedRoot))
+            throw new ArgumentException("Missing required option --protected-root <directory>.");
+
+        var output = Utility.GetOutputDirectory(options, "ctb-fxap-blackbox-corpus");
+        var codeX = options.TryGetValue("codex-oracle", out var exe) ? Path.GetFullPath(exe) : null;
+        var report = BlackBoxCorpusAnalyzer.Analyze(openRoot, protectedRoot, codeX);
+        ReportWriter.WriteBlackBoxCorpusReport(report, output);
+
+        Console.WriteLine($"[CTB-FXAP-Lab] Corpus classification: {report.Classification}");
+        Console.WriteLine($"[CTB-FXAP-Lab] OPEN RSC7 files: {report.OpenRsc7Files}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Protected FXAP files: {report.ProtectedFxapFiles}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Matched pairs: {report.MatchedPairs}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Unique nonces: {report.UniqueNonces}/{report.ProtectedFxapFiles}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Duplicate nonce count: {report.DuplicateNonceCount}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Canonical Ed25519-shape signatures: {report.SignatureScalarCanonicalCount}/{report.ProtectedFxapFiles}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Cross-file duplicate payload blocks 16: {report.CrossFileDuplicatePayloadBlocks16}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Cross-file duplicate payload blocks 32: {report.CrossFileDuplicatePayloadBlocks32}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Weakness-signal pairs: {report.WeaknessSignalPairs}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Output: {output}");
+        return 0;
     }
 
     private static int RunAll(Dictionary<string, string> options)
@@ -300,6 +327,7 @@ Commands:
   oracle   --ydr <candidate.ydr> [--codex-oracle <exe>] [--output <json>]
   mutate   --protected <protected.ydr> --peer <peer-protected.ydr> [--output <dir>]
   scan     --path <file-or-dir> [--output <json>]
+  corpus   --open-root <dir> --protected-root <dir> [--codex-oracle <exe>] [--output <dir>]
   all      --open <open.ydr> --protected <protected.ydr> --peer <peer-protected.ydr>
            [--codex-oracle <exe>] [--output <dir>]
   selftest

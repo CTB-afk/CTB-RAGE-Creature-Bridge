@@ -126,3 +126,8 @@ RUN_FXAP_RUNTIME_TEST.cmd
 The launcher self-elevates, locates the canonical protected `prop_cto_bonna.ydr` under `F:\fivem(standalone)\urban_prop_cto`, SHA-guards the target, creates a verified backup, stages BASELINE plus all 18 mutations one at a time, records the observed result, and restores the original protected YDR in a `finally` block.
 
 Evidence is written under `artifacts/fxap-lab/runtime-gate/<timestamp>/`.
+
+
+## V2 black-box reverse engineering
+
+The active FXAP direction now supports source-free black-box research. Run RUN_FXAP_BLACKBOX_RE.cmd to analyze the full OPEN/FXAP corpus without receiving the protector project.

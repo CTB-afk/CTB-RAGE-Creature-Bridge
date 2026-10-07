@@ -293,3 +293,11 @@ This closes the CodeWalker baseline viewer check for the canonical open RSC7 sam
 Added `RUN_FXAP_RUNTIME_TEST.cmd` and `scripts/run-fxap-runtime-mutation-gate.ps1`.
 
 The harness SHA-guards the canonical target, makes a verified backup, stages BASELINE plus all 18 deterministic mutations one by one, records owner-observed runtime results to JSON/CSV/log evidence, and restores the original YDR in a finally block even when stopped early.
+
+## 2026-10-07 - V2 source-free black-box RE prepared
+
+Owner set the research constraint: do not depend on receiving the protector/encryptor project.
+
+Added a full-corpus black-box analyzer and one-click runner. V2A compares all discoverable OPEN RSC7 and protected FXAP YDR files and adds nonce/signature derivation checks, cross-file block reuse, repeating-XOR detection, size/entropy relationships, and CodeX semantic validation.
+
+Status: SOURCE READY / OWNER CORPUS RUN PENDING.

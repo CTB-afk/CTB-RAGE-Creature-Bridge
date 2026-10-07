@@ -1,6 +1,10 @@
-0.1.1
+0.2.0
 
-V1 hardening patch:
-- real-sample all gate now requires CodeX semantic PASS when --codex-oracle is supplied
-- real-sample security gate requires STATIC_RESISTANT
-- console summary prints structural, CodeX, known-plaintext, and mutation status
+V2 black-box corpus research:
+- full OPEN/FXAP corpus matching
+- nonce reuse and derivation tests
+- signature collision/canonical-shape census
+- direct SHA-512 signature-hash checks
+- cross-file payload block reuse checks
+- repeating-XOR period scan
+- CodeX semantic validation for matched OPEN resources

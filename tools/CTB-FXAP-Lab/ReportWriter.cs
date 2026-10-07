@@ -67,6 +67,53 @@ internal static class ReportWriter
         File.WriteAllText(Path.Combine(outputDirectory, "fxap-analysis.md"), md.ToString());
     }
 
+    public static void WriteBlackBoxCorpusReport(BlackBoxCorpusReport report, string outputDirectory)
+    {
+        Directory.CreateDirectory(outputDirectory);
+        WriteObject(report, Path.Combine(outputDirectory, "fxap-blackbox-corpus.json"));
+
+        var md = new StringBuilder();
+        md.AppendLine("# CTB FXAP Lab - Black-box Corpus Analysis");
+        md.AppendLine();
+        md.AppendLine($"- Tool: {report.ToolVersion}");
+        md.AppendLine($"- Created UTC: {report.CreatedUtc:O}");
+        md.AppendLine($"- Classification: **{report.Classification}**");
+        md.AppendLine($"- OPEN RSC7 files: {report.OpenRsc7Files}");
+        md.AppendLine($"- Protected FXAP files: {report.ProtectedFxapFiles}");
+        md.AppendLine($"- Matched pairs: {report.MatchedPairs}");
+        md.AppendLine($"- Unique nonces: {report.UniqueNonces}/{report.ProtectedFxapFiles}");
+        md.AppendLine($"- Duplicate nonce count: {report.DuplicateNonceCount}");
+        md.AppendLine($"- Canonical Ed25519-shape signatures: {report.SignatureScalarCanonicalCount}/{report.ProtectedFxapFiles}");
+        md.AppendLine($"- Cross-file duplicate payload blocks (16): {report.CrossFileDuplicatePayloadBlocks16}");
+        md.AppendLine($"- Cross-file duplicate payload blocks (32): {report.CrossFileDuplicatePayloadBlocks32}");
+        md.AppendLine($"- Weakness-signal pairs: {report.WeaknessSignalPairs}");
+        md.AppendLine();
+
+        md.AppendLine("## Version/flag groups");
+        md.AppendLine();
+        foreach (var group in report.VersionFlagGroups.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            md.AppendLine($"- {group.Key}: {group.Value}");
+        md.AppendLine();
+
+        md.AppendLine("## Matched pairs");
+        md.AppendLine();
+        md.AppendLine("| File | Open | Protected | Payload | Entropy | Static | Repeat-XOR mismatch | CodeX |");
+        md.AppendLine("|---|---:|---:|---:|---:|---|---:|---|");
+        foreach (var pair in report.Pairs)
+        {
+            var codeX = pair.CodeXPass is null ? "n/a" : pair.CodeXPass.Value ? "PASS" : "FAIL";
+            md.AppendLine($"| {pair.FileName} | {pair.OpenSize} | {pair.ProtectedSize} | {pair.PayloadSize} | {pair.PayloadEntropyBitsPerByte:F6} | {pair.KnownPlaintextAssessment} | {pair.BestRepeatingXorMismatchRate:F6} | {codeX} |");
+        }
+
+        md.AppendLine();
+        md.AppendLine("## Interpretation");
+        md.AppendLine();
+        md.AppendLine("BLACKBOX_NO_STATIC_BREAK means this bounded corpus pass found no simple static recovery route.");
+        md.AppendLine("It does not prove that decryption is impossible and it does not identify the runtime key source.");
+
+        File.WriteAllText(Path.Combine(outputDirectory, "fxap-blackbox-corpus.md"), md.ToString());
+    }
+
     public static void WriteObject<T>(T value, string path) =>
         File.WriteAllText(path, JsonSerializer.Serialize(value, JsonOptions));
 }

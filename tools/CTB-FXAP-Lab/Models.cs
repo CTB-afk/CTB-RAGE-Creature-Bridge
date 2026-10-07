@@ -126,7 +126,65 @@ internal sealed class FxapScanReport
     public List<FxapScanRecord> Files { get; set; } = new();
 }
 
+internal sealed class BlackBoxPairRecord
+{
+    public string FileName { get; set; } = "";
+    public string OpenPath { get; set; } = "";
+    public string ProtectedPath { get; set; } = "";
+    public string OpenSha256 { get; set; } = "";
+    public string ProtectedSha256 { get; set; } = "";
+    public long OpenSize { get; set; }
+    public long ProtectedSize { get; set; }
+    public int PayloadSize { get; set; }
+    public long SizeDelta { get; set; }
+    public double PayloadToOpenRatio { get; set; }
+    public int OpenDecompressedSize { get; set; }
+    public double PayloadToDecompressedRatio { get; set; }
+    public string VersionFlagsHex { get; set; } = "";
+    public string NonceHex { get; set; } = "";
+    public bool SignatureScalarCanonicalEd25519Shape { get; set; }
+    public double PayloadEntropyBitsPerByte { get; set; }
+    public bool Rsc7StructuralPass { get; set; }
+    public bool? CodeXPass { get; set; }
+    public string KnownPlaintextAssessment { get; set; } = "UNPROVEN";
+    public int BestXorOffset { get; set; }
+    public double BestXorEntropyBitsPerByte { get; set; }
+    public int BestXorUniqueByteCount { get; set; }
+    public int CommonPrefixBytesOpenVsPayload { get; set; }
+    public int CommonSuffixBytesOpenVsPayload { get; set; }
+    public int AlignedOpenPayloadBlockCollisions16 { get; set; }
+    public int AlignedOpenPayloadBlockCollisions32 { get; set; }
+    public int BestRepeatingXorPeriod { get; set; }
+    public double BestRepeatingXorMismatchRate { get; set; } = 1.0;
+    public List<string> NonceDerivationMatches { get; set; } = new();
+    public List<string> SignatureRawHashMatches { get; set; } = new();
+}
+
+internal sealed class BlackBoxCorpusReport
+{
+    public string ToolVersion { get; set; } = VersionInfo.Version;
+    public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
+    public string OpenRoot { get; set; } = "";
+    public string ProtectedRoot { get; set; } = "";
+    public int OpenRsc7Files { get; set; }
+    public int ProtectedFxapFiles { get; set; }
+    public int MatchedPairs { get; set; }
+    public int UniqueNonces { get; set; }
+    public int DuplicateNonceCount { get; set; }
+    public List<string> DuplicateNonces { get; set; } = new();
+    public List<string> DuplicateSignatures { get; set; } = new();
+    public int SignatureScalarCanonicalCount { get; set; }
+    public bool AllSignatureScalarsCanonical { get; set; }
+    public Dictionary<string, int> VersionFlagGroups { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public int CrossFileDuplicatePayloadBlocks16 { get; set; }
+    public int CrossFileDuplicatePayloadBlocks32 { get; set; }
+    public int WeaknessSignalPairs { get; set; }
+    public string Classification { get; set; } = "UNPROVEN";
+    public List<string> UnmatchedProtectedFiles { get; set; } = new();
+    public List<BlackBoxPairRecord> Pairs { get; set; } = new();
+}
+
 internal static class VersionInfo
 {
-    public const string Version = "0.1.1";
+    public const string Version = "0.2.0";
 }
