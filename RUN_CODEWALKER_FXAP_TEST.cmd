@@ -10,7 +10,7 @@ if not "%errorlevel%"=="0" (
     exit /b
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\run-codewalker-fxap-test.ps1" -RepoRoot "%~dp0"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\run-codewalker-fxap-test.ps1"
 set "RC=%errorlevel%"
 
 echo.

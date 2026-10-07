@@ -1,7 +1,4 @@
-param(
-    [Parameter(Mandatory = $true)]
-    [string]$RepoRoot
-)
+param()
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
@@ -77,7 +74,7 @@ function Find-CodeWalker {
     return $null
 }
 
-$RepoRoot = [System.IO.Path]::GetFullPath($RepoRoot.TrimEnd('\'))
+$RepoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $gtav = 'F:\games\Grand Theft Auto V'
 $mods = Join-Path $gtav 'mods'
 $testDir = Join-Path $mods 'CTB_FXAP_TEST'

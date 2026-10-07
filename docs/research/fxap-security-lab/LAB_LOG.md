@@ -267,3 +267,15 @@ The launcher was restructured instead of patching the one expression:
 - CodeWalker is launched in explorer mode when discovered.
 
 The owner still runs one file only: `RUN_CODEWALKER_FXAP_TEST.cmd`.
+
+## 2026-10-07 - CodeWalker launcher repo-root argument fix
+
+Owner execution failed before staging because the CMD wrapper passed its trailing-backslash working directory through `-RepoRoot`, and Windows command-line quoting produced an illegal path string for `Path.GetFullPath`.
+
+Fix:
+
+- removed the `-RepoRoot` argument entirely from the CMD wrapper;
+- `run-codewalker-fxap-test.ps1` now derives the repository root directly from `$PSScriptRoot\..`;
+- this removes the CMD trailing-backslash/quote boundary completely.
+
+The owner still launches only `RUN_CODEWALKER_FXAP_TEST.cmd`.
