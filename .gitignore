@@ -15,6 +15,14 @@ artifacts/
 # Local synchronized research references
 Ref/_sources/
 
+# FXAP owner-only raw samples
+# Keep private/open/protected YDR bytes local to the owner's checkout.
+evidence/fxap-security-lab/samples/*.ydr
+evidence/fxap-security-lab/samples/*.7z
+evidence/fxap-security-lab/samples/*.zip
+evidence/fxap-security-lab/samples/.local-manifest.json
+!evidence/fxap-security-lab/samples/README.md
+
 # Temporary/editor/OS files
 *.tmp
 *.temp

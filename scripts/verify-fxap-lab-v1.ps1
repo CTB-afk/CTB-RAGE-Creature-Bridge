@@ -10,11 +10,37 @@ $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $buildScript = Join-Path $repoRoot 'tools\CTB-FXAP-Lab\BUILD.ps1'
 $runScript = Join-Path $repoRoot 'tools\CTB-FXAP-Lab\RUN.ps1'
 
+$repoSamples = Join-Path $repoRoot 'evidence\fxap-security-lab\samples'
+$repoOpen = Join-Path $repoSamples 'prop_cto_bonna_OPEN.ydr'
+$repoProtected = Join-Path $repoSamples 'prop_cto_bonna_FXAP.ydr'
+$repoPeer = Join-Path $repoSamples 'prop_cto_edgymint_FXAP.ydr'
+
+function Get-Magic([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return '' }
+    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    if ($bytes.Length -lt 4) { return '' }
+    return [System.Text.Encoding]::ASCII.GetString($bytes, 0, 4)
+}
+
 $sampleArgs = @($OpenYdr, $ProtectedYdr, $PeerProtectedYdr)
 $providedCount = @($sampleArgs | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
 
 if (($providedCount -gt 0) -and ($providedCount -lt 3)) {
     throw 'Real-sample mode requires all three paths: -OpenYdr, -ProtectedYdr, and -PeerProtectedYdr.'
+}
+
+if ($providedCount -eq 0) {
+    if (
+        (Get-Magic $repoOpen) -eq 'RSC7' -and
+        (Get-Magic $repoProtected) -eq 'FXAP' -and
+        (Get-Magic $repoPeer) -eq 'FXAP'
+    ) {
+        $OpenYdr = $repoOpen
+        $ProtectedYdr = $repoProtected
+        $PeerProtectedYdr = $repoPeer
+        $providedCount = 3
+        Write-Host '[GATE] Using repo-local owner samples automatically.' -ForegroundColor Cyan
+    }
 }
 
 $runRealSample = ($providedCount -eq 3)
@@ -28,15 +54,24 @@ if ($runRealSample) {
 
     foreach ($entry in $samples.GetEnumerator()) {
         if ($entry.Value -match '^[A-Za-z]:\PATH(\|$)') {
-            throw "$($entry.Key) still uses the example placeholder path: $($entry.Value). Replace C:\PATH\... with the real file path on your PC."
+            throw "$($entry.Key) still uses the example placeholder path: $($entry.Value)."
         }
 
         $resolved = [System.IO.Path]::GetFullPath($entry.Value)
         if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) {
             throw "$($entry.Key) file not found: $resolved"
         }
-
         $samples[$entry.Key] = $resolved
+    }
+
+    if ((Get-Magic $samples.OpenYdr) -ne 'RSC7') {
+        throw "OpenYdr must begin with RSC7: $($samples.OpenYdr)"
+    }
+    if ((Get-Magic $samples.ProtectedYdr) -ne 'FXAP') {
+        throw "ProtectedYdr must begin with FXAP: $($samples.ProtectedYdr)"
+    }
+    if ((Get-Magic $samples.PeerProtectedYdr) -ne 'FXAP') {
+        throw "PeerProtectedYdr must begin with FXAP: $($samples.PeerProtectedYdr)"
     }
 
     $OpenYdr = $samples.OpenYdr
@@ -47,6 +82,10 @@ if ($runRealSample) {
     Write-Host "  OpenYdr          : $OpenYdr" -ForegroundColor DarkGray
     Write-Host "  ProtectedYdr     : $ProtectedYdr" -ForegroundColor DarkGray
     Write-Host "  PeerProtectedYdr : $PeerProtectedYdr" -ForegroundColor DarkGray
+}
+else {
+    Write-Host '[INFO] No repo-local owner samples found. Running build/self-test only.' -ForegroundColor Yellow
+    Write-Host '[INFO] To install them automatically: .\scripts\import-fxap-owner-samples.ps1' -ForegroundColor Yellow
 }
 
 Write-Host '[GATE] CTB-FXAP-Lab V1 source/build/self-test' -ForegroundColor Cyan
