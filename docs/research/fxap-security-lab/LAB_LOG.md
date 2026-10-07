@@ -1,22 +1,25 @@
 # FXAP Security Lab Log
 
-## 2026-10-07 — Lab created
+## 2026-10-07 - Lab created
 
-Classification: `SIDE RESEARCH`
+Classification: SIDE RESEARCH
 
-Established a dedicated section for authorized CTB asset-protection research.
+Initial findings recorded: container/metadata exposure, unique tested nonce candidates, no simple static known-plaintext break, valid RSC7 version-165 open baseline, exact decompressed page-size match, and CodeX/CodeWalker oracle plan.
 
-Initial recorded findings:
+## 2026-10-07 - V1 source implemented
 
-- outer 7z layer can be inspected independently of protected YDR confidentiality;
-- FXAP framing was isolated from the archive layer;
-- protected samples show unique 12-byte nonce/IV candidates in the tested set;
-- no static fixed/repeating XOR or simple repeated-block break was found;
-- exact open/protected YDR pair acquired;
-- open YDR validated as RSC7 version 165;
-- decompressed open resource size equals the RSC7 virtual+physical page contract;
-- CodeX identified as the primary structural RSC7/YDR oracle;
-- CodeWalker retained as the independent second oracle;
-- mutation testing remains the next runtime evidence step.
+Implemented tools/CTB-FXAP-Lab/ with:
 
-No Creature Bridge scientific checkpoint or production gate was changed.
+- FXAP parser and entropy/block diagnostics;
+- known-plaintext bounded XOR/pattern probe;
+- RSC7 header/DEFLATE/page-size structural oracle;
+- optional CodeX semantic oracle adapter;
+- FXAP nonce directory scanner;
+- complete deterministic 18-file mutation generator;
+- JSON/Markdown reports;
+- synthetic self-test;
+- repository verification gate script.
+
+Status remains SOURCE IMPLEMENTED / OWNER BUILD GATE PENDING because the current assistant execution environment has no pinned .NET/Windows CodeX build environment.
+
+No Creature Bridge scientific checkpoint or production gate changed.

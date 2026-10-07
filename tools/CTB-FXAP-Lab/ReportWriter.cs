@@ -1,0 +1,72 @@
+using System.Text;
+using System.Text.Json;
+
+namespace CTB.FXAPLab;
+
+internal static class ReportWriter
+{
+    public static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    public static void WritePairReport(PairReport report, string outputDirectory)
+    {
+        Directory.CreateDirectory(outputDirectory);
+        File.WriteAllText(
+            Path.Combine(outputDirectory, "fxap-analysis.json"),
+            JsonSerializer.Serialize(report, JsonOptions));
+
+        var md = new StringBuilder();
+        md.AppendLine("# CTB FXAP Lab - Pair Analysis");
+        md.AppendLine();
+        md.AppendLine($"- Tool: {report.ToolVersion}");
+        md.AppendLine($"- Created UTC: {report.CreatedUtc:O}");
+        md.AppendLine($"- Classification: **{report.OverallClassification}**");
+        md.AppendLine();
+        md.AppendLine("## Open RSC7");
+        md.AppendLine();
+        md.AppendLine($"- SHA-256: `{report.Open.Sha256}`");
+        md.AppendLine($"- Size: {report.Open.Size:N0}");
+        md.AppendLine($"- Version: {report.Open.Version}");
+        md.AppendLine($"- Virtual size: {report.Open.VirtualSize:N0}");
+        md.AppendLine($"- Physical size: {report.Open.PhysicalSize:N0}");
+        md.AppendLine($"- Expected decompressed: {report.Open.ExpectedDecompressedSize:N0}");
+        md.AppendLine($"- Actual decompressed: {report.Open.DecompressedSize:N0}");
+        md.AppendLine($"- Built-in structural oracle: **{report.Open.BuiltInStructuralPass}**");
+        md.AppendLine($"- Oracle classification: **{report.Open.Classification}**");
+        if (report.Open.CodeX is not null)
+            md.AppendLine($"- CodeX: **{report.Open.CodeX.Classification}** / pass={report.Open.CodeX.Pass}");
+        md.AppendLine();
+        md.AppendLine("## Protected FXAP");
+        md.AppendLine();
+        md.AppendLine($"- SHA-256: `{report.Protected.Sha256}`");
+        md.AppendLine($"- Size: {report.Protected.Size:N0}");
+        md.AppendLine($"- Header size: {report.Protected.HeaderSize}");
+        md.AppendLine($"- Payload size: {report.Protected.PayloadSize:N0}");
+        md.AppendLine($"- Nonce candidate: `{report.Protected.NonceHex}`");
+        md.AppendLine($"- Payload entropy: {report.Protected.PayloadEntropyBitsPerByte:F8} bits/byte");
+        md.AppendLine($"- Ed25519 canonical-scalar shape: {report.Protected.SignatureScalarCanonicalEd25519Shape}");
+        md.AppendLine();
+        md.AppendLine("## Known-plaintext probe");
+        md.AppendLine();
+        md.AppendLine($"- Size delta: {report.KnownPlaintext.SizeDelta:N0}");
+        md.AppendLine($"- Payload length == open length: {report.KnownPlaintext.ProtectedPayloadEqualsOpenLength}");
+        md.AppendLine($"- Embedded RSC7 magic: {report.KnownPlaintext.ContainsRsc7MagicInProtectedPayload}");
+        md.AppendLine($"- Embedded 16-byte open prefix: {report.KnownPlaintext.ContainsOpenPrefixInProtectedPayload}");
+        md.AppendLine($"- Best XOR offset: {report.KnownPlaintext.BestXorOffset}");
+        md.AppendLine($"- Best XOR entropy: {report.KnownPlaintext.BestXorEntropyBitsPerByte:F8}");
+        md.AppendLine($"- Best XOR unique bytes: {report.KnownPlaintext.BestXorUniqueByteCount}");
+        md.AppendLine($"- Static assessment: **{report.KnownPlaintext.StaticAssessment}**");
+        md.AppendLine();
+        md.AppendLine("## Findings");
+        md.AppendLine();
+        foreach (var finding in report.Findings) md.AppendLine($"- {finding}");
+
+        File.WriteAllText(Path.Combine(outputDirectory, "fxap-analysis.md"), md.ToString());
+    }
+
+    public static void WriteObject<T>(T value, string path) =>
+        File.WriteAllText(path, JsonSerializer.Serialize(value, JsonOptions));
+}
