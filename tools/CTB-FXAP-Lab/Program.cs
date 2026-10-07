@@ -27,6 +27,7 @@ internal static class Program
                 "mutate" => RunMutate(options),
                 "scan" => RunScan(options),
                 "corpus" => RunCorpus(options),
+                "transform" => RunTransform(options),
                 "all" => RunAll(options),
                 "selftest" => RunSelfTest(),
                 _ => throw new ArgumentException($"Unknown command: {command}")
@@ -155,6 +156,32 @@ internal static class Program
         Console.WriteLine($"[CTB-FXAP-Lab] Cross-file duplicate payload blocks 16: {report.CrossFileDuplicatePayloadBlocks16}");
         Console.WriteLine($"[CTB-FXAP-Lab] Cross-file duplicate payload blocks 32: {report.CrossFileDuplicatePayloadBlocks32}");
         Console.WriteLine($"[CTB-FXAP-Lab] Weakness-signal pairs: {report.WeaknessSignalPairs}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Output: {output}");
+        return 0;
+    }
+
+    private static int RunTransform(Dictionary<string, string> options)
+    {
+        if (!options.TryGetValue("open-root", out var openRoot) || string.IsNullOrWhiteSpace(openRoot))
+            throw new ArgumentException("Missing required option --open-root <directory>.");
+        if (!options.TryGetValue("protected-root", out var protectedRoot) || string.IsNullOrWhiteSpace(protectedRoot))
+            throw new ArgumentException("Missing required option --protected-root <directory>.");
+
+        var output = Utility.GetOutputDirectory(options, "ctb-fxap-transform-analysis");
+        var report = PreEncryptionTransformAnalyzer.Analyze(openRoot, protectedRoot);
+        ReportWriter.WritePreEncryptionTransformReport(report, output);
+
+        Console.WriteLine($"[CTB-FXAP-Lab] Transform classification: {report.Classification}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Matched pairs: {report.MatchedPairs}");
+        Console.WriteLine($"[CTB-FXAP-Lab] payload ~= {report.PayloadVsOpenSlope:F9} * open + {report.PayloadVsOpenIntercept:F3}");
+        Console.WriteLine($"[CTB-FXAP-Lab] size-model R^2: {report.PayloadVsOpenR2:F9}");
+        if (report.BestAggregateCandidate is not null)
+        {
+            var b = report.BestAggregateCandidate;
+            Console.WriteLine(
+                $"[CTB-FXAP-Lab] Best built-in candidate: {b.Name} + tail {b.AssumedTailOverhead} " +
+                $"MAD={b.MeanAbsoluteDelta:F3} max={b.MaxAbsoluteDelta} exact={b.ExactMatches}/{b.PairCount}");
+        }
         Console.WriteLine($"[CTB-FXAP-Lab] Output: {output}");
         return 0;
     }
@@ -356,6 +383,7 @@ Commands:
   mutate   --protected <protected.ydr> --peer <peer-protected.ydr> [--output <dir>]
   scan     --path <file-or-dir> [--output <json>]
   corpus   --open-root <dir> --protected-root <dir> [--codex-oracle <exe>] [--output <dir>]
+  transform --open-root <dir> --protected-root <dir> [--output <dir>]
   all      --open <open.ydr> --protected <protected.ydr> --peer <peer-protected.ydr>
            [--codex-oracle <exe>] [--output <dir>]
   selftest

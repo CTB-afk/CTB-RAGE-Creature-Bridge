@@ -184,6 +184,56 @@ internal sealed class BlackBoxCorpusReport
     public List<BlackBoxPairRecord> Pairs { get; set; } = new();
 }
 
+internal sealed class TransformSizeCandidate
+{
+    public string Name { get; set; } = "";
+    public int CandidateSize { get; set; }
+    public int AssumedTailOverhead { get; set; }
+    public int ExpectedPayloadSize { get; set; }
+    public long PayloadDelta { get; set; }
+    public long AbsoluteDelta { get; set; }
+    public bool Exact { get; set; }
+}
+
+internal sealed class PreEncryptionTransformPair
+{
+    public string FileName { get; set; } = "";
+    public int OpenSize { get; set; }
+    public int OpenCompressedBodySize { get; set; }
+    public int DecompressedSize { get; set; }
+    public int ProtectedSize { get; set; }
+    public int PayloadSize { get; set; }
+    public TransformSizeCandidate? BestCandidate { get; set; }
+    public List<TransformSizeCandidate> Candidates { get; set; } = new();
+}
+
+internal sealed class TransformAggregateCandidate
+{
+    public string Name { get; set; } = "";
+    public int AssumedTailOverhead { get; set; }
+    public int PairCount { get; set; }
+    public int ExactMatches { get; set; }
+    public double MeanAbsoluteDelta { get; set; }
+    public long MaxAbsoluteDelta { get; set; }
+    public double MeanSignedDelta { get; set; }
+}
+
+internal sealed class PreEncryptionTransformReport
+{
+    public string ToolVersion { get; set; } = VersionInfo.Version;
+    public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
+    public string OpenRoot { get; set; } = "";
+    public string ProtectedRoot { get; set; } = "";
+    public int MatchedPairs { get; set; }
+    public double PayloadVsOpenSlope { get; set; }
+    public double PayloadVsOpenIntercept { get; set; }
+    public double PayloadVsOpenR2 { get; set; }
+    public string Classification { get; set; } = "UNPROVEN";
+    public TransformAggregateCandidate? BestAggregateCandidate { get; set; }
+    public List<TransformAggregateCandidate> AggregateCandidates { get; set; } = new();
+    public List<PreEncryptionTransformPair> Pairs { get; set; } = new();
+}
+
 internal static class VersionInfo
 {
     public const string Version = "0.2.0";

@@ -114,6 +114,58 @@ internal static class ReportWriter
         File.WriteAllText(Path.Combine(outputDirectory, "fxap-blackbox-corpus.md"), md.ToString());
     }
 
+    public static void WritePreEncryptionTransformReport(PreEncryptionTransformReport report, string outputDirectory)
+    {
+        Directory.CreateDirectory(outputDirectory);
+        WriteObject(report, Path.Combine(outputDirectory, "fxap-pre-encryption-transform.json"));
+
+        var md = new StringBuilder();
+        md.AppendLine("# CTB FXAP Lab - V2B Pre-encryption Transform Analysis");
+        md.AppendLine();
+        md.AppendLine($"- Classification: **{report.Classification}**");
+        md.AppendLine($"- Matched pairs: {report.MatchedPairs}");
+        md.AppendLine($"- Payload/open slope: {report.PayloadVsOpenSlope:F9}");
+        md.AppendLine($"- Payload/open intercept: {report.PayloadVsOpenIntercept:F3}");
+        md.AppendLine($"- Payload/open R^2: {report.PayloadVsOpenR2:F9}");
+        md.AppendLine();
+
+        if (report.BestAggregateCandidate is not null)
+        {
+            var best = report.BestAggregateCandidate;
+            md.AppendLine("## Best built-in size model");
+            md.AppendLine();
+            md.AppendLine($"- Candidate: {best.Name}");
+            md.AppendLine($"- Assumed tail overhead: {best.AssumedTailOverhead}");
+            md.AppendLine($"- Mean absolute delta: {best.MeanAbsoluteDelta:F3}");
+            md.AppendLine($"- Maximum absolute delta: {best.MaxAbsoluteDelta}");
+            md.AppendLine($"- Exact matches: {best.ExactMatches}/{best.PairCount}");
+            md.AppendLine();
+        }
+
+        md.AppendLine("## Top aggregate candidates");
+        md.AppendLine();
+        md.AppendLine("| Candidate | Tail | Pairs | Exact | Mean abs delta | Max abs delta | Mean signed delta |");
+        md.AppendLine("|---|---:|---:|---:|---:|---:|---:|");
+        foreach (var item in report.AggregateCandidates.Take(20))
+            md.AppendLine($"| {item.Name} | {item.AssumedTailOverhead} | {item.PairCount} | {item.ExactMatches} | {item.MeanAbsoluteDelta:F3} | {item.MaxAbsoluteDelta} | {item.MeanSignedDelta:F3} |");
+
+        md.AppendLine();
+        md.AppendLine("## Per-pair best candidates");
+        md.AppendLine();
+        md.AppendLine("| File | Open | Payload | Best candidate | Tail | Candidate size | Delta |");
+        md.AppendLine("|---|---:|---:|---|---:|---:|---:|");
+        foreach (var pair in report.Pairs)
+        {
+            var best = pair.BestCandidate;
+            if (best is null) continue;
+            md.AppendLine($"| {pair.FileName} | {pair.OpenSize} | {pair.PayloadSize} | {best.Name} | {best.AssumedTailOverhead} | {best.CandidateSize} | {best.PayloadDelta} |");
+        }
+
+        File.WriteAllText(
+            Path.Combine(outputDirectory, "fxap-pre-encryption-transform.md"),
+            md.ToString());
+    }
+
     public static void WriteObject<T>(T value, string path) =>
         File.WriteAllText(path, JsonSerializer.Serialize(value, JsonOptions));
 }

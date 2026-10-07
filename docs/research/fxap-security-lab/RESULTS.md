@@ -131,3 +131,22 @@ First full-corpus owner run observed 11/11 exact OPEN/FXAP pairs, 11/11 unique n
 Provisional classification: `BLACKBOX_NO_STATIC_BREAK`.
 
 The run's Ed25519 canonical-scalar count is superseded before closure because the analyzer used an incorrect subgroup-order constant. Rerun after the correction is required before using the signature-shape metric.
+
+
+## V2A full-corpus black-box closure
+
+Corrected V2A owner rerun closes the corpus checkpoint as `BLACKBOX_NO_STATIC_BREAK` for the bounded tests.
+
+Evidence:
+
+- 11/11 exact OPEN/FXAP filename pairs;
+- 11/11 unique nonces;
+- 11/11 signature-like fields have canonical Ed25519 scalar shape;
+- 0 duplicate 16-byte cross-file payload blocks;
+- 0 duplicate 32-byte cross-file payload blocks;
+- 0 weakness-signal pairs;
+- all 11 OPEN files pass CodeX semantic validation.
+
+No simple static recovery route was found. This is not proof that decryption is impossible and does not identify the key source or exact cipher.
+
+The 11-pair payload/open size relationship is strongly linear (R^2 about 0.9993), so V2B tests whether a deterministic recompression/pre-encryption transform explains the protected payload sizes.

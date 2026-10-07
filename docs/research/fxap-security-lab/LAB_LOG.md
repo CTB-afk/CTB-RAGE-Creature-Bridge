@@ -355,3 +355,29 @@ Fix:
 - no corpus classification logic was weakened.
 
 V2A status: **RERUN REQUIRED FOR SIGNATURE-SHAPE METRIC**. The nonce/block/XOR/CodeX findings remain independently useful.
+
+
+## 2026-10-07 - V2A owner rerun closed + V2B source prepared
+
+Corrected owner rerun result:
+
+- OPEN RSC7: 11;
+- protected FXAP: 11;
+- matched pairs: 11/11;
+- unique nonces: 11/11;
+- duplicate nonces: 0;
+- canonical Ed25519 scalar shape: 11/11;
+- duplicate cross-file payload blocks: 0 at 16 and 32 bytes;
+- bounded weakness-signal pairs: 0;
+- all matched OPEN resources passed CodeX;
+- classification: `BLACKBOX_NO_STATIC_BREAK`.
+
+The canonical-scalar result is structural evidence only and does not by itself identify Ed25519 as the signature algorithm.
+
+Derived size regression over the 11 pairs is approximately:
+
+`payload ~= 1.04107552 * open + 21111.27`
+
+with `R^2 ~= 0.9993194`.
+
+This strong size relationship motivates V2B pre-encryption transform/recompression analysis. Added one-click `RUN_FXAP_V2B_TRANSFORM.cmd`.
