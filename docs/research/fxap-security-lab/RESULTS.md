@@ -122,3 +122,12 @@ plaintext written to disk-> NO
 geometry usable          -> NO for rejected cases
 integrity/auth error      -> YES or equivalent controlled rejection
 ```
+
+
+## V2A full-corpus black-box pass — provisional
+
+First full-corpus owner run observed 11/11 exact OPEN/FXAP pairs, 11/11 unique nonces, zero duplicate 16/32-byte cross-file payload blocks, zero bounded static weakness signals, and CodeX semantic PASS for all matched OPEN resources.
+
+Provisional classification: `BLACKBOX_NO_STATIC_BREAK`.
+
+The run's Ed25519 canonical-scalar count is superseded before closure because the analyzer used an incorrect subgroup-order constant. Rerun after the correction is required before using the signature-shape metric.

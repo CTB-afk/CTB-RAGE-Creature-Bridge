@@ -326,3 +326,32 @@ Fix:
 - do not disable nullable analysis and do not weaken the build gate.
 
 No corpus bytes were analyzed in the failed attempt, so no V2 security classification changed.
+
+
+## 2026-10-07 - V2A owner corpus run + Ed25519 metric correction
+
+Owner completed the first full V2 corpus run:
+
+- OPEN RSC7 files: 11;
+- protected FXAP files: 11;
+- matched pairs: 11/11;
+- unique nonces: 11/11;
+- duplicate nonce count: 0;
+- cross-file duplicate payload blocks: 0 at 16 and 32 bytes;
+- weakness-signal pairs: 0;
+- all matched OPEN files passed CodeX;
+- provisional corpus classification: `BLACKBOX_NO_STATIC_BREAK`.
+
+QA review found one independent metric bug before closing V2A: `Utility.IsEd25519CanonicalScalarShape` used an incorrect Ed25519 subgroup-order decimal constant. The old constant ended in `...425857`; the correct order is:
+
+`7237005577332262213973186563042994240857116359379907606001950938285454250989`
+
+Therefore the first run's `0/11` canonical-scalar count is invalid and must not be interpreted as evidence against Ed25519.
+
+Fix:
+
+- corrected the subgroup-order constant;
+- added exact boundary self-tests for `S = l - 1` (accept) and `S = l` (reject);
+- no corpus classification logic was weakened.
+
+V2A status: **RERUN REQUIRED FOR SIGNATURE-SHAPE METRIC**. The nonce/block/XOR/CodeX findings remain independently useful.

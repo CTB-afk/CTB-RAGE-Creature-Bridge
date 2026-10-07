@@ -51,7 +51,7 @@ internal static class Utility
     {
         if (signature.Length != 64) return false;
         var scalar = new BigInteger(signature.Slice(32, 32), isUnsigned: true, isBigEndian: false);
-        var order = BigInteger.Parse("723700557733226221397318656304299424085711635937990760600195093828545425857");
+        var order = BigInteger.Parse("7237005577332262213973186563042994240857116359379907606001950938285454250989");
         return scalar < order;
     }
 

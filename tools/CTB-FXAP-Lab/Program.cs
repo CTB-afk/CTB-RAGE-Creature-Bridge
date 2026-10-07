@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -277,6 +278,33 @@ internal static class Program
             var parsed = FxapParser.Inspect(firstPath);
             if (!parsed.MagicValid || parsed.PayloadSize != 1024)
                 throw new InvalidOperationException("FXAP parser self-test failed.");
+
+            // Ed25519 subgroup order l =
+            // 2^252 + 27742317777372353535851937790883648493.
+            // The S half of a canonical Ed25519 signature must satisfy S < l.
+            var ed25519Order = BigInteger.Parse(
+                "7237005577332262213973186563042994240857116359379907606001950938285454250989");
+
+            var canonicalSignature = new byte[64];
+            var canonicalScalar = ed25519Order - BigInteger.One;
+            canonicalScalar.TryWriteBytes(
+                canonicalSignature.AsSpan(32, 32),
+                out _,
+                isUnsigned: true,
+                isBigEndian: false);
+
+            if (!Utility.IsEd25519CanonicalScalarShape(canonicalSignature))
+                throw new InvalidOperationException("Ed25519 canonical scalar lower-bound self-test failed.");
+
+            var nonCanonicalSignature = new byte[64];
+            ed25519Order.TryWriteBytes(
+                nonCanonicalSignature.AsSpan(32, 32),
+                out _,
+                isUnsigned: true,
+                isBigEndian: false);
+
+            if (Utility.IsEd25519CanonicalScalarShape(nonCanonicalSignature))
+                throw new InvalidOperationException("Ed25519 canonical scalar upper-bound self-test failed.");
 
             var mutationDir = Path.Combine(temp, "mutations");
             var manifest = MutationEngine.Generate(firstPath, secondPath, mutationDir);
