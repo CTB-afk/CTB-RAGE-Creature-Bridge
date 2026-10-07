@@ -2,7 +2,7 @@
 
 Date: 2026-10-07
 
-Status: **SOURCE IMPLEMENTED / OWNER BUILD GATE PENDING**
+Status: **OWNER BUILD VERIFIED / V1 GATE PASS**
 
 ## Scope
 
@@ -32,21 +32,52 @@ This prevents false claims from an RSC7 magic coincidence.
 V1 generates the complete 18-file matrix defined in TEST_MATRIX.md: magic, flags, signature, nonce, protected payload, truncation, trailing bytes, peer swaps, and zero-field tests.
 Every mutation is hashed and recorded in manifest.json.
 
-## Build gate
+## Owner verification
 
-Run:
-
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-fxap-lab-v1.ps1
-
-With CodeX:
+Owner command:
 
     powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-fxap-lab-v1.ps1 -WithCodeX
 
-Optional real-sample gate:
+Verified on Windows with repository-pinned .NET SDK 10.0.401.
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-fxap-lab-v1.ps1 -WithCodeX -OpenYdr C:\lab\prop_cto_bonna_OPEN.ydr -ProtectedYdr C:\lab\prop_cto_bonna_FXAP.ydr -PeerProtectedYdr C:\lab\prop_cto_edgymint_FXAP.ydr
+Result:
 
-## Verification status
+```text
+CTB-FXAP-Lab net10.0                     PASS
+Synthetic RSC7 structural oracle         PASS
+FXAP parser                              PASS
+Mutation suite                           18 / 18 PASS
+CodeX.Core net7.0-windows                PASS
+CodeX.Games.GTA5 net7.0-windows          PASS
+CTB-FXAP-CodeXOracle win-x64             PASS
+CodeX overlay cleanup / restore          PASS
+Overall V1 verification gate             PASS
+```
 
-The source is committed, but the current assistant execution environment does not contain the pinned .NET SDK or Windows CodeX runtime.
-Therefore V1 remains SOURCE IMPLEMENTED / OWNER BUILD GATE PENDING until the repository verification script passes on the owner Windows environment.
+CodeX emitted `NETSDK1138` because its existing target is `net7.0-windows`, which is out of support. This is a maintenance warning and did not fail the V1 gate.
+
+## Previous invalid attempt
+
+Owner attempt #1 failed before self-test because the SDK default recursive Compile glob pulled `CodeXOracle/Program.cs` into the main net10.0 project.
+
+That project-boundary defect was fixed by excluding `CodeXOracle\**\*.cs` from the main project's Compile items.
+
+The failure was classified INVALID BEFORE V1 SELFTEST and did not affect the security assessment.
+
+## Next gate — real sample
+
+The next evidence level is the exact owner sample:
+
+- open `prop_cto_bonna.ydr`;
+- matching protected `prop_cto_bonna.ydr`;
+- one peer protected YDR, e.g. `prop_cto_edgymint.ydr`.
+
+Run:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-fxap-lab-v1.ps1 -WithCodeX -OpenYdr "<OPEN_YDR>" -ProtectedYdr "<PROTECTED_BONNA_YDR>" -PeerProtectedYdr "<PEER_PROTECTED_YDR>"
+
+Expected outputs are written under:
+
+`artifacts/fxap-lab/verification-run/`
+
+V1 build verification is closed PASS. Real-sample analysis remains pending.

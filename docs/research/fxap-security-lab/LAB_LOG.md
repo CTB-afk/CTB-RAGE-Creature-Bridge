@@ -44,3 +44,31 @@ Fix:
 - CodeXOracle remains its own `net7.0-windows` executable and is built only by the isolated CodeX stage.
 
 Owner verification must be rerun. No security classification changed.
+
+## 2026-10-07 - Owner build attempt #2
+
+Classification: **PASS / V1 OWNER BUILD VERIFIED**
+
+Owner reran:
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-fxap-lab-v1.ps1 -WithCodeX`
+
+Verified result:
+
+```text
+CTB-FXAP-Lab net10.0 build        PASS
+SELFTEST                          PASS
+RSC7 structural oracle            PASS
+FXAP parser                       PASS
+Mutation count                    18/18 PASS
+CodeX.Core build                  PASS
+CodeX.Games.GTA5 build            PASS
+CTB-FXAP-CodeXOracle build        PASS
+Isolated CodeX overlay            PASS
+AssetBrowser restore              PASS
+Overall V1 verification gate      PASS
+```
+
+The CodeX projects emitted only `NETSDK1138` warnings because their existing target framework is `net7.0-windows`. No build error remained.
+
+V1 source/build/self-test is now owner verified. The next evidence gate is execution against the exact open/protected/peer YDR samples.

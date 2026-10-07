@@ -1,6 +1,6 @@
 # CTB FXAP / FiveM Asset Protection Security Lab
 
-Status: **SIDE RESEARCH / V1 TOOL SOURCE IMPLEMENTED / OWNER BUILD GATE PENDING**
+Status: **SIDE RESEARCH / V1 OWNER BUILD VERIFIED / REAL-SAMPLE GATE PENDING**
 
 Created: 2026-10-07
 
@@ -36,9 +36,25 @@ Current static classification: **STATIC_RESISTANT**.
 
 Source: tools/CTB-FXAP-Lab/
 
-V1 implements FXAP inspection, known-plaintext analysis, RSC7 structural validation, optional CodeX semantic validation, nonce scanning, deterministic 18-case mutations, JSON/Markdown reports, and a self-test.
+V1 implements FXAP inspection, known-plaintext analysis, RSC7 structural validation, CodeX semantic validation, nonce scanning, deterministic 18-case mutations, JSON/Markdown reports, and a self-test.
 
-See V1_IMPLEMENTATION.md for the build gate.
+Owner build verification on 2026-10-07:
+
+```text
+Main net10.0 build            PASS
+Self-test                     PASS
+RSC7 structural oracle        PASS
+FXAP parser                   PASS
+Mutation generator            18/18 PASS
+CodeX semantic oracle build   PASS
+Overall V1 gate               PASS
+```
+
+The existing CodeX target produced only the expected `NETSDK1138` .NET 7 EOL warning.
+
+Next: run the real open/protected/peer sample through the verified gate.
+
+See V1_IMPLEMENTATION.md for the exact command.
 
 ## Lab documents
 
