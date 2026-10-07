@@ -36,9 +36,25 @@ if (-not (Test-Path $gtaProject)) {
     throw "CodeX.Games.GTA5 project not found under: $CodeXRoot"
 }
 
-$oracleProject = Join-Path $PSScriptRoot 'CodeXOracle\CTB-FXAP-CodeXOracle.csproj'
-$oracleOut = Join-Path $repoRoot 'artifacts\fxap-lab\codex-oracle'
+$artifactsRoot = Join-Path $repoRoot 'artifacts\fxap-lab'
+$oracleOut = Join-Path $artifactsRoot 'codex-oracle'
+$oracleWork = Join-Path $artifactsRoot 'codex-oracle-src'
+$oracleSource = Join-Path $PSScriptRoot 'CodeXOracle'
+
+if (Test-Path $oracleWork) { Remove-Item $oracleWork -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $artifactsRoot | Out-Null
+Copy-Item $oracleSource $oracleWork -Recurse -Force
 New-Item -ItemType Directory -Force -Path $oracleOut | Out-Null
+
+$oracleProject = Join-Path $oracleWork 'CTB-FXAP-CodeXOracle.csproj'
+$xml = Get-Content -LiteralPath $oracleProject -Raw
+$escapedGtaProject = [System.Security.SecurityElement]::Escape($gtaProject)
+$xml = [regex]::Replace(
+    $xml,
+    '<ProjectReference Include="[^"]*CodeX.Games.GTA5.csproj"s*/>',
+    ('<ProjectReference Include="{0}" />' -f $escapedGtaProject)
+)
+Set-Content -LiteralPath $oracleProject -Value $xml -Encoding UTF8
 
 $misplacedAssetBrowser = Join-Path $CodeXRoot 'CodeX.Core\BuildSystem\AssetBrowser.cs'
 $disabledAssetBrowser = "$misplacedAssetBrowser.ctb-fxap-disabled"
@@ -60,7 +76,8 @@ try {
         }
     }
 
-    Write-Host '[CTB-FXAP-Lab] Publishing CodeX semantic oracle...' -ForegroundColor Cyan
+    Write-Host "[CTB-FXAP-Lab] CodeX root: $CodeXRoot" -ForegroundColor DarkGray
+    Write-Host '[CTB-FXAP-Lab] Publishing CodeX semantic oracle from isolated overlay...' -ForegroundColor Cyan
     & dotnet publish $oracleProject -c $Configuration -r win-x64 --self-contained true -o $oracleOut
     if ($LASTEXITCODE -ne 0) { throw "CodeX oracle publish failed with exit code $LASTEXITCODE" }
 
