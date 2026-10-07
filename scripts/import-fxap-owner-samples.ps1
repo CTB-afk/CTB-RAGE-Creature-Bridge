@@ -146,6 +146,12 @@ if ($Force -or -not (
     Add-SearchRoot $roots (Split-Path $repoRoot -Parent)
     Add-SearchRoot $roots (Join-Path $env:USERPROFILE 'Downloads')
     Add-SearchRoot $roots (Join-Path $env:USERPROFILE 'Desktop')
+
+    # Owner workstation defaults (authorized CTB-owned samples).
+    # These are probed only when they exist, so other machines remain unaffected.
+    Add-SearchRoot $roots 'F:\fivem(standalone)\urban_prop_cto'
+    Add-SearchRoot $roots 'F:\Project_and_myfile\Keymaster Upload\urban_prop_cto'
+
     foreach ($root in $SearchRoot) { Add-SearchRoot $roots $root }
 
     if (-not [string]::IsNullOrWhiteSpace($SamplePack)) {

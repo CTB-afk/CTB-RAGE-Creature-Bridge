@@ -123,3 +123,16 @@ Fix:
 - added a PowerShell parser preflight for importer and verifier scripts before any sample search/build.
 
 No sample analysis occurred in the failed attempt, so no security classification changed.
+
+## 2026-10-07 - Owner default sample roots
+
+Owner reported the real sample locations:
+
+- protected package/root: `F:\fivem(standalone)\urban_prop_cto`;
+- open source/root: `F:\Project_and_myfile\Keymaster Upload\urban_prop_cto`.
+
+The previous one-command run was launched without `-SearchRoot`, so those directories were not part of the importer search set and the peer `prop_cto_edgymint_FXAP.ydr` was not found.
+
+The importer now probes both owner roots automatically when they exist. Other machines are unaffected because nonexistent roots are ignored.
+
+No sample analysis occurred in the failed attempt; security classification unchanged.
