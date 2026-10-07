@@ -236,3 +236,19 @@ Not closed:
 - CodeWalker dual-oracle proof.
 
 Next milestone: V1.1 runtime mutation gate.
+
+## 2026-10-07 - One-click CodeWalker staging launcher
+
+Added `RUN_CODEWALKER_FXAP_TEST.cmd` at repository root.
+
+Purpose:
+
+- self-elevate once;
+- import/validate owner samples;
+- ensure the 18 mutation artifacts exist;
+- stage OPEN/FXAP/peer/mutations directly under `GTA V\mods\CTB_FXAP_TEST`;
+- avoid CodeWalker drag/drop write attempts that previously returned `Access denied`;
+- generate a local SHA-256/magic evidence report;
+- launch CodeWalker RPF Explorer when CodeWalker is discoverable.
+
+The launcher does not reinterpret CodeWalker failure to view FXAP as runtime rejection. The real V1.1 runtime gate remains separate.

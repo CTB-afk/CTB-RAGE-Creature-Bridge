@@ -100,3 +100,16 @@ Overall V1 verification gate: PASS
 V1 proves static resistance for the tested open/protected pair and validates the open baseline with both the built-in RSC7 structural oracle and CodeX semantic drawable parsing.
 
 V1 does **not** prove runtime dump resistance or runtime mutation rejection. Those remain the next gate.
+
+
+## One-click CodeWalker staging
+
+Use the repository-root launcher:
+
+```text
+RUN_CODEWALKER_FXAP_TEST.cmd
+```
+
+It self-elevates, validates/imports owner samples, ensures the 18-case mutation corpus exists, stages everything under the dedicated `GTA V\mods\CTB_FXAP_TEST` folder, generates a local magic/hash report, and launches CodeWalker RPF Explorer.
+
+This avoids drag/drop imports into the protected GTA `mods` directory and therefore avoids the previously observed Windows `Access denied` import path.
