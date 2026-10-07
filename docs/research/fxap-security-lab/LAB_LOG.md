@@ -279,3 +279,17 @@ Fix:
 - this removes the CMD trailing-backslash/quote boundary completely.
 
 The owner still launches only `RUN_CODEWALKER_FXAP_TEST.cmd`.
+
+## 2026-10-07 - CodeWalker OPEN baseline visually verified
+
+Classification: **PASS / CODEWALKER VIEWER BASELINE**
+
+Owner opened `00_OPEN_RSC7_prop_cto_bonna.ydr` from the staged CodeWalker test folder and visually confirmed that the drawable/geometry rendered normally.
+
+This closes the CodeWalker baseline viewer check for the canonical open RSC7 sample. It does not treat CodeWalker failure on protected FXAP as runtime rejection.
+
+## 2026-10-07 - V1.1 runtime mutation harness added
+
+Added `RUN_FXAP_RUNTIME_TEST.cmd` and `scripts/run-fxap-runtime-mutation-gate.ps1`.
+
+The harness SHA-guards the canonical target, makes a verified backup, stages BASELINE plus all 18 deterministic mutations one by one, records owner-observed runtime results to JSON/CSV/log evidence, and restores the original YDR in a finally block even when stopped early.

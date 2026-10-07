@@ -113,3 +113,16 @@ RUN_CODEWALKER_FXAP_TEST.cmd
 It self-elevates, validates/imports owner samples, ensures the 18-case mutation corpus exists, stages everything under the dedicated `GTA V\mods\CTB_FXAP_TEST` folder, generates a local magic/hash report, and launches CodeWalker RPF Explorer.
 
 This avoids drag/drop imports into the protected GTA `mods` directory and therefore avoids the previously observed Windows `Access denied` import path.
+
+
+## V1.1 one-click runtime mutation gate
+
+After the CodeWalker OPEN baseline is visually confirmed, run:
+
+```text
+RUN_FXAP_RUNTIME_TEST.cmd
+```
+
+The launcher self-elevates, locates the canonical protected `prop_cto_bonna.ydr` under `F:\fivem(standalone)\urban_prop_cto`, SHA-guards the target, creates a verified backup, stages BASELINE plus all 18 mutations one at a time, records the observed result, and restores the original protected YDR in a `finally` block.
+
+Evidence is written under `artifacts/fxap-lab/runtime-gate/<timestamp>/`.
