@@ -66,15 +66,18 @@ if ($runRealSample) {
         PeerProtectedYdr = $PeerProtectedYdr
     }
 
+    $resolvedSamples = [ordered]@{}
     foreach ($entry in $samples.GetEnumerator()) {
-        # Do not use a regex placeholder detector here. A malformed or example
-        # path is rejected deterministically by GetFullPath + Test-Path below.
-        $resolved = [System.IO.Path]::GetFullPath($entry.Value)
+        # Validate each source entry without mutating the collection being
+        # enumerated. PowerShell OrderedDictionary invalidates its enumerator
+        # when an item is assigned during foreach.
+        $resolved = [System.IO.Path]::GetFullPath([string]$entry.Value)
         if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) {
             throw "$($entry.Key) file not found: $resolved"
         }
-        $samples[$entry.Key] = $resolved
+        $resolvedSamples.Add([string]$entry.Key, $resolved)
     }
+    $samples = $resolvedSamples
 
     if ((Get-Magic $samples.OpenYdr) -ne 'RSC7') {
         throw "OpenYdr must begin with RSC7: $($samples.OpenYdr)"

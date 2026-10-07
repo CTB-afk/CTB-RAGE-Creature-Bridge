@@ -157,3 +157,21 @@ Fix:
 - optimized magic probing to read only the first four bytes instead of the entire asset.
 
 No real-sample analysis executed in that failed attempt, so no security classification changed.
+
+## 2026-10-07 - Real-sample ordered-dictionary preflight fix
+
+Classification: **INVALID BEFORE REAL-SAMPLE ANALYSIS / PREFLIGHT FIXED**
+
+The owner sample set was successfully installed and identity-checked, but the verifier stopped while normalizing paths because it assigned back into the same PowerShell `OrderedDictionary` being enumerated.
+
+PowerShell raised:
+
+`Collection was modified; enumeration operation may not execute.`
+
+Fix:
+
+- path normalization now writes to a separate `resolvedSamples` ordered dictionary;
+- the original collection is never mutated during enumeration;
+- the resolved dictionary replaces the source only after enumeration completes.
+
+No real-sample analysis executed in this failed attempt; security classification unchanged.
