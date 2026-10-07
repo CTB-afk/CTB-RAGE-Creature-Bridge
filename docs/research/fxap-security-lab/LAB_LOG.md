@@ -400,3 +400,23 @@ V2B owner result:
 Interpretation: standard single-stream Deflate/Zlib/Gzip/Brotli models do not explain FXAP payload size.
 
 V2C now tests independent chunk/page recompression, including RSC7 Virtual/Physical split and common per-chunk framing/tag overheads.
+
+
+## 2026-10-07 - V2C owner result + V2D zlib parameter search prepared
+
+V2C owner result:
+
+- classification: `NO_BUILTIN_CHUNKED_MODEL`;
+- matched pairs: 11;
+- best aggregate candidate: fixed 8192-byte chunks, Deflate SmallestSize;
+- per-chunk overhead: 0;
+- global tail: 64;
+- mean absolute delta: 1037.455 bytes;
+- maximum absolute delta: 5450 bytes;
+- exact matches: 0/11.
+
+The result is materially closer than V2B's best whole-stream model.
+
+Per-pair evidence is uneven: many resources are within a few hundred bytes of a chunked Deflate-family model, while `mintfusion` and `samra` remain multi-kilobyte outliers under the aggregate .NET profile.
+
+V2D therefore searches zlib parameters unavailable through .NET's coarse CompressionLevel API: level, wrapper, memLevel, strategy, and refined chunk sizes around the 8 KiB signal. It fits one constant framing term across the corpus to distinguish compressor behavior from fixed FXAP framing overhead.

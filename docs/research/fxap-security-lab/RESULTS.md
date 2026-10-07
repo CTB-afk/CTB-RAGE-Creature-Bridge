@@ -159,3 +159,12 @@ V2B is classified `NO_BUILTIN_PRE_ENCRYPTION_SIZE_MODEL`.
 The strong payload/open linear relationship remains real, but none of the tested single-stream compression transforms explains the 11 protected payload sizes. The best candidate, Brotli Optimal plus a 64-byte tail, still has 0/11 exact matches and mean absolute error 8380.091 bytes.
 
 This moves the next discriminator to chunk/page-wise recompression rather than another whole-stream codec-level guess.
+
+
+## V2C closure
+
+V2C is `NO_BUILTIN_CHUNKED_MODEL` under the bounded built-in search.
+
+The best aggregate family is 8 KiB chunked Deflate at SmallestSize, which reduces mean absolute size error to 1037.455 bytes. This is a substantial improvement over V2B, but it is not an exact structural model and must not be treated as recovered framing.
+
+Because multiple individual files land within only tens or hundreds of bytes while two files remain larger outliers, V2D tests fine-grained zlib parameters before abandoning the Deflate-family hypothesis.
