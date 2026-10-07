@@ -168,3 +168,12 @@ V2C is `NO_BUILTIN_CHUNKED_MODEL` under the bounded built-in search.
 The best aggregate family is 8 KiB chunked Deflate at SmallestSize, which reduces mean absolute size error to 1037.455 bytes. This is a substantial improvement over V2B, but it is not an exact structural model and must not be treated as recovered framing.
 
 Because multiple individual files land within only tens or hundreds of bytes while two files remain larger outliers, V2D tests fine-grained zlib parameters before abandoning the Deflate-family hypothesis.
+
+
+## V2D closure / corrected interpretation
+
+V2D numerically produced `ZLIB_PROFILE_SIGNAL`, but QA model discrimination shows it is not unique support for a zlib pre-encryption transform.
+
+The best zlib candidate has 393.182-byte in-sample MAD with one exact match. However, leave-one-out validation is worse than a simple linear model based only on OPEN RSC7 size. The zlib profile is therefore classified as **non-discriminative correlation**, not recovered compression/framing.
+
+The next checkpoint is V2E cryptographic-envelope structure, including full Ed25519 signature-shape validation and nonce analysis.

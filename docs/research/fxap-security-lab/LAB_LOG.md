@@ -420,3 +420,30 @@ The result is materially closer than V2B's best whole-stream model.
 Per-pair evidence is uneven: many resources are within a few hundred bytes of a chunked Deflate-family model, while `mintfusion` and `samra` remain multi-kilobyte outliers under the aggregate .NET profile.
 
 V2D therefore searches zlib parameters unavailable through .NET's coarse CompressionLevel API: level, wrapper, memLevel, strategy, and refined chunk sizes around the 8 KiB signal. It fits one constant framing term across the corpus to distinguish compressor behavior from fixed FXAP framing overhead.
+
+
+## 2026-10-07 - V2D owner result + QA discrimination
+
+V2D owner result:
+
+- classification emitted by search: `ZLIB_PROFILE_SIGNAL`;
+- matched pairs: 11;
+- coarse profiles: 2025;
+- refined profiles: 1836;
+- best profile: raw Deflate, level 5, memLevel 8, default strategy, 33792-byte chunks;
+- fitted constant: 23108;
+- mean absolute residual: 393.182 bytes;
+- max residual: 802 bytes;
+- exact residuals: 1/11.
+
+QA re-evaluation found that this profile is not yet discriminative evidence of the actual pre-encryption transform.
+
+Using the same 11 pair sizes:
+
+- simple OPEN-size linear leave-one-out MAE is about 438.301 bytes;
+- zlib-base linear leave-one-out MAE is about 505.753 bytes;
+- zlib-base fixed-slope/constant leave-one-out MAE is about 508.909 bytes.
+
+Therefore the zlib candidate does not outperform the simpler size-only baseline out of sample. V2D's search label remains a useful numerical signal but must not be treated as recovered framing.
+
+V2E was added to formalize this discriminator and to strengthen the signature-field test from S-only canonicality to full Ed25519 R-encoding + S-scalar structural validation.
