@@ -28,7 +28,7 @@ function Test-Sample([string]$Path, [string]$ExpectedMagic) {
 
 function Copy-Sample([string]$Source, [string]$Target, [string]$ExpectedMagic) {
     if (-not (Test-Sample $Source $ExpectedMagic)) {
-        throw "Refusing sample with wrong magic. Expected $ExpectedMagic: $Source"
+        throw "Refusing sample with wrong magic. Expected ${ExpectedMagic}: $Source"
     }
     Copy-Item -LiteralPath $Source -Destination $Target -Force
     Write-Host "[IMPORT] $ExpectedMagic -> $Target" -ForegroundColor Green

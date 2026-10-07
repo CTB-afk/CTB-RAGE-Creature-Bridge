@@ -10,9 +10,33 @@ $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $importScript = Join-Path $PSScriptRoot 'import-fxap-owner-samples.ps1'
 $verifyScript = Join-Path $PSScriptRoot 'verify-fxap-lab-v1.ps1'
 
+function Assert-PowerShellSyntax([string]$Path) {
+    $tokens = $null
+    $errors = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile(
+        $Path,
+        [ref]$tokens,
+        [ref]$errors
+    )
+
+    if ($errors.Count -gt 0) {
+        Write-Host "[SYNTAX FAIL] $Path" -ForegroundColor Red
+        foreach ($err in $errors) {
+            Write-Host ("  Line {0}, Col {1}: {2}" -f $err.Extent.StartLineNumber, $err.Extent.StartColumnNumber, $err.Message) -ForegroundColor Red
+        }
+        throw "PowerShell syntax validation failed: $Path"
+    }
+
+    Write-Host "[SYNTAX PASS] $Path" -ForegroundColor DarkGray
+}
+
 Write-Host '============================================================' -ForegroundColor DarkCyan
-Write-Host ' CTB FXAP OWNER SAMPLE — IMPORT + VERIFY' -ForegroundColor Cyan
+Write-Host ' CTB FXAP OWNER SAMPLE - IMPORT + VERIFY' -ForegroundColor Cyan
 Write-Host '============================================================' -ForegroundColor DarkCyan
+
+Write-Host '[0/2] PowerShell syntax preflight...' -ForegroundColor Cyan
+Assert-PowerShellSyntax $importScript
+Assert-PowerShellSyntax $verifyScript
 
 $importArgs = @()
 if ($SearchRoot.Count -gt 0) {

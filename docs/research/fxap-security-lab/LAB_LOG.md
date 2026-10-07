@@ -103,3 +103,23 @@ Repository additions:
 - `verify-fxap-lab-v1.ps1` automatically consumes valid repo-local samples.
 
 This keeps owner asset bytes inside the working project without placing them permanently in Git history.
+
+## 2026-10-07 - Owner sample runner parse fix
+
+Classification: **INVALID BEFORE SAMPLE IMPORT / POWERSHELL PARSER FIXED**
+
+Owner execution reached the one-command wrapper, but PowerShell 5.1 rejected one interpolated string in `import-fxap-owner-samples.ps1`:
+
+```text
+Expected $ExpectedMagic: $Source
+```
+
+PowerShell interpreted `$ExpectedMagic:` as a scoped/drive-style variable reference.
+
+Fix:
+
+- changed it to `${ExpectedMagic}:`;
+- changed the wrapper banner to ASCII-only text to avoid console mojibake;
+- added a PowerShell parser preflight for importer and verifier scripts before any sample search/build.
+
+No sample analysis occurred in the failed attempt, so no security classification changed.
