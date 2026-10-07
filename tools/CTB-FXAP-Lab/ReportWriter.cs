@@ -166,6 +166,59 @@ internal static class ReportWriter
             md.ToString());
     }
 
+    public static void WriteChunkedTransformReport(ChunkedTransformReport report, string outputDirectory)
+    {
+        Directory.CreateDirectory(outputDirectory);
+        WriteObject(report, Path.Combine(outputDirectory, "fxap-chunked-transform.json"));
+
+        var md = new StringBuilder();
+        md.AppendLine("# CTB FXAP Lab - V2C Chunked/Page Transform Analysis");
+        md.AppendLine();
+        md.AppendLine($"- Classification: **{report.Classification}**");
+        md.AppendLine($"- Matched pairs: {report.MatchedPairs}");
+        md.AppendLine();
+
+        if (report.BestAggregateCandidate is not null)
+        {
+            var best = report.BestAggregateCandidate;
+            md.AppendLine("## Best aggregate candidate");
+            md.AppendLine();
+            md.AppendLine($"- Model: {best.Model}");
+            md.AppendLine($"- Codec: {best.Codec}");
+            md.AppendLine($"- Level: {best.Level}");
+            md.AppendLine($"- Chunk size: {best.ChunkSize}");
+            md.AppendLine($"- Per-chunk overhead: {best.PerChunkOverhead}");
+            md.AppendLine($"- Global tail: {best.GlobalTail}");
+            md.AppendLine($"- Mean absolute delta: {best.MeanAbsoluteDelta:F3}");
+            md.AppendLine($"- Maximum absolute delta: {best.MaxAbsoluteDelta}");
+            md.AppendLine($"- Exact matches: {best.ExactMatches}/{best.PairCount}");
+            md.AppendLine();
+        }
+
+        md.AppendLine("## Top aggregate candidates");
+        md.AppendLine();
+        md.AppendLine("| Model | Codec | Level | Chunk | Per-chunk | Tail | Exact | MAD | Max | Mean signed |");
+        md.AppendLine("|---|---|---|---:|---:|---:|---:|---:|---:|---:|");
+        foreach (var item in report.AggregateCandidates.Take(30))
+            md.AppendLine($"| {item.Model} | {item.Codec} | {item.Level} | {item.ChunkSize} | {item.PerChunkOverhead} | {item.GlobalTail} | {item.ExactMatches}/{item.PairCount} | {item.MeanAbsoluteDelta:F3} | {item.MaxAbsoluteDelta} | {item.MeanSignedDelta:F3} |");
+
+        md.AppendLine();
+        md.AppendLine("## Per-pair best candidates");
+        md.AppendLine();
+        md.AppendLine("| File | Payload | Model | Codec | Level | Chunk | Count | Per-chunk | Tail | Delta |");
+        md.AppendLine("|---|---:|---|---|---|---:|---:|---:|---:|---:|");
+        foreach (var pair in report.Pairs)
+        {
+            var best = pair.BestCandidate;
+            if (best is null) continue;
+            md.AppendLine($"| {pair.FileName} | {pair.PayloadSize} | {best.Model} | {best.Codec} | {best.Level} | {best.ChunkSize} | {best.ChunkCount} | {best.PerChunkOverhead} | {best.GlobalTail} | {best.PayloadDelta} |");
+        }
+
+        File.WriteAllText(
+            Path.Combine(outputDirectory, "fxap-chunked-transform.md"),
+            md.ToString());
+    }
+
     public static void WriteObject<T>(T value, string path) =>
         File.WriteAllText(path, JsonSerializer.Serialize(value, JsonOptions));
 }

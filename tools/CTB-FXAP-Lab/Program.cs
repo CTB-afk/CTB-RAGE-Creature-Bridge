@@ -28,6 +28,7 @@ internal static class Program
                 "scan" => RunScan(options),
                 "corpus" => RunCorpus(options),
                 "transform" => RunTransform(options),
+                "chunked" => RunChunked(options),
                 "all" => RunAll(options),
                 "selftest" => RunSelfTest(),
                 _ => throw new ArgumentException($"Unknown command: {command}")
@@ -180,6 +181,31 @@ internal static class Program
             var b = report.BestAggregateCandidate;
             Console.WriteLine(
                 $"[CTB-FXAP-Lab] Best built-in candidate: {b.Name} + tail {b.AssumedTailOverhead} " +
+                $"MAD={b.MeanAbsoluteDelta:F3} max={b.MaxAbsoluteDelta} exact={b.ExactMatches}/{b.PairCount}");
+        }
+        Console.WriteLine($"[CTB-FXAP-Lab] Output: {output}");
+        return 0;
+    }
+
+    private static int RunChunked(Dictionary<string, string> options)
+    {
+        if (!options.TryGetValue("open-root", out var openRoot) || string.IsNullOrWhiteSpace(openRoot))
+            throw new ArgumentException("Missing required option --open-root <directory>.");
+        if (!options.TryGetValue("protected-root", out var protectedRoot) || string.IsNullOrWhiteSpace(protectedRoot))
+            throw new ArgumentException("Missing required option --protected-root <directory>.");
+
+        var output = Utility.GetOutputDirectory(options, "ctb-fxap-chunked-analysis");
+        var report = ChunkedTransformAnalyzer.Analyze(openRoot, protectedRoot);
+        ReportWriter.WriteChunkedTransformReport(report, output);
+
+        Console.WriteLine($"[CTB-FXAP-Lab] Chunked classification: {report.Classification}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Matched pairs: {report.MatchedPairs}");
+        if (report.BestAggregateCandidate is not null)
+        {
+            var b = report.BestAggregateCandidate;
+            Console.WriteLine(
+                $"[CTB-FXAP-Lab] Best chunked candidate: model={b.Model} codec={b.Codec} " +
+                $"level={b.Level} chunk={b.ChunkSize} perChunk={b.PerChunkOverhead} tail={b.GlobalTail} " +
                 $"MAD={b.MeanAbsoluteDelta:F3} max={b.MaxAbsoluteDelta} exact={b.ExactMatches}/{b.PairCount}");
         }
         Console.WriteLine($"[CTB-FXAP-Lab] Output: {output}");
@@ -384,6 +410,7 @@ Commands:
   scan     --path <file-or-dir> [--output <json>]
   corpus   --open-root <dir> --protected-root <dir> [--codex-oracle <exe>] [--output <dir>]
   transform --open-root <dir> --protected-root <dir> [--output <dir>]
+  chunked  --open-root <dir> --protected-root <dir> [--output <dir>]
   all      --open <open.ydr> --protected <protected.ydr> --peer <peer-protected.ydr>
            [--codex-oracle <exe>] [--output <dir>]
   selftest

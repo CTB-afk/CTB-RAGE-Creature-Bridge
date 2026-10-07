@@ -381,3 +381,22 @@ Derived size regression over the 11 pairs is approximately:
 with `R^2 ~= 0.9993194`.
 
 This strong size relationship motivates V2B pre-encryption transform/recompression analysis. Added one-click `RUN_FXAP_V2B_TRANSFORM.cmd`.
+
+
+## 2026-10-07 - V2B owner result + V2C chunked transform source
+
+V2B owner result:
+
+- classification: `NO_BUILTIN_PRE_ENCRYPTION_SIZE_MODEL`;
+- matched pairs: 11;
+- payload/open slope: 1.041075524;
+- intercept: 21111.271;
+- R^2: 0.999319405;
+- best tested single-stream model: Brotli Optimal + 64-byte tail;
+- mean absolute delta: 8380.091 bytes;
+- max delta: 10522 bytes;
+- exact matches: 0/11.
+
+Interpretation: standard single-stream Deflate/Zlib/Gzip/Brotli models do not explain FXAP payload size.
+
+V2C now tests independent chunk/page recompression, including RSC7 Virtual/Physical split and common per-chunk framing/tag overheads.

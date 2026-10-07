@@ -234,6 +234,62 @@ internal sealed class PreEncryptionTransformReport
     public List<PreEncryptionTransformPair> Pairs { get; set; } = new();
 }
 
+internal sealed class ChunkedSizeCandidate
+{
+    public string Model { get; set; } = "";
+    public string Codec { get; set; } = "";
+    public string Level { get; set; } = "";
+    public int ChunkSize { get; set; }
+    public int ChunkCount { get; set; }
+    public int BaseCompressedSize { get; set; }
+    public int PerChunkOverhead { get; set; }
+    public int GlobalTail { get; set; }
+    public int ExpectedPayloadSize { get; set; }
+    public long PayloadDelta { get; set; }
+    public long AbsoluteDelta { get; set; }
+    public bool Exact { get; set; }
+}
+
+internal sealed class ChunkedTransformPair
+{
+    public string FileName { get; set; } = "";
+    public int OpenSize { get; set; }
+    public int PayloadSize { get; set; }
+    public int DecompressedSize { get; set; }
+    public int VirtualSize { get; set; }
+    public int PhysicalSize { get; set; }
+    public ChunkedSizeCandidate? BestCandidate { get; set; }
+    public List<ChunkedSizeCandidate> Candidates { get; set; } = new();
+}
+
+internal sealed class ChunkedAggregateCandidate
+{
+    public string Model { get; set; } = "";
+    public string Codec { get; set; } = "";
+    public string Level { get; set; } = "";
+    public int ChunkSize { get; set; }
+    public int PerChunkOverhead { get; set; }
+    public int GlobalTail { get; set; }
+    public int PairCount { get; set; }
+    public int ExactMatches { get; set; }
+    public double MeanAbsoluteDelta { get; set; }
+    public long MaxAbsoluteDelta { get; set; }
+    public double MeanSignedDelta { get; set; }
+}
+
+internal sealed class ChunkedTransformReport
+{
+    public string ToolVersion { get; set; } = VersionInfo.Version;
+    public DateTimeOffset CreatedUtc { get; set; } = DateTimeOffset.UtcNow;
+    public string OpenRoot { get; set; } = "";
+    public string ProtectedRoot { get; set; } = "";
+    public int MatchedPairs { get; set; }
+    public string Classification { get; set; } = "UNPROVEN";
+    public ChunkedAggregateCandidate? BestAggregateCandidate { get; set; }
+    public List<ChunkedAggregateCandidate> AggregateCandidates { get; set; } = new();
+    public List<ChunkedTransformPair> Pairs { get; set; } = new();
+}
+
 internal static class VersionInfo
 {
     public const string Version = "0.2.0";

@@ -150,3 +150,12 @@ Evidence:
 No simple static recovery route was found. This is not proof that decryption is impossible and does not identify the key source or exact cipher.
 
 The 11-pair payload/open size relationship is strongly linear (R^2 about 0.9993), so V2B tests whether a deterministic recompression/pre-encryption transform explains the protected payload sizes.
+
+
+## V2B closure
+
+V2B is classified `NO_BUILTIN_PRE_ENCRYPTION_SIZE_MODEL`.
+
+The strong payload/open linear relationship remains real, but none of the tested single-stream compression transforms explains the 11 protected payload sizes. The best candidate, Brotli Optimal plus a 64-byte tail, still has 0/11 exact matches and mean absolute error 8380.091 bytes.
+
+This moves the next discriminator to chunk/page-wise recompression rather than another whole-stream codec-level guess.
