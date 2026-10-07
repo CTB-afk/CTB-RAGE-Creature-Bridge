@@ -23,3 +23,24 @@ Implemented tools/CTB-FXAP-Lab/ with:
 Status remains SOURCE IMPLEMENTED / OWNER BUILD GATE PENDING because the current assistant execution environment has no pinned .NET/Windows CodeX build environment.
 
 No Creature Bridge scientific checkpoint or production gate changed.
+
+## 2026-10-07 - Owner build attempt #1
+
+Classification: **INVALID BEFORE V1 SELFTEST / PROJECT GLOB FIXED**
+
+Owner command:
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\verify-fxap-lab-v1.ps1 -WithCodeX`
+
+Observed compile failure:
+
+`CodeXOracle/Program.cs` was unintentionally compiled as part of the main `net10.0` CTB-FXAP-Lab project by the SDK default recursive `Compile` glob.
+
+This was a project-boundary error, not a crypto/oracle test result.
+
+Fix:
+
+- main `CTB-FXAP-Lab.csproj` explicitly removes `CodeXOracle\**\*.cs` from its Compile items;
+- CodeXOracle remains its own `net7.0-windows` executable and is built only by the isolated CodeX stage.
+
+Owner verification must be rerun. No security classification changed.

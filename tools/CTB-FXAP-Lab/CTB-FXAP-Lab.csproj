@@ -8,4 +8,11 @@
     <AssemblyName>CTB-FXAP-Lab</AssemblyName>
     <RootNamespace>CTB.FXAPLab</RootNamespace>
   </PropertyGroup>
+
+  <!-- CodeXOracle is a separate net7.0-windows executable. The SDK's default
+       recursive Compile glob would otherwise pull its Program.cs into this
+       dependency-free net10.0 CLI and fail before the oracle build stage. -->
+  <ItemGroup>
+    <Compile Remove="CodeXOracle\**\*.cs" />
+  </ItemGroup>
 </Project>
