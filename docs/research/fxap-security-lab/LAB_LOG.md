@@ -252,3 +252,18 @@ Purpose:
 - launch CodeWalker RPF Explorer when CodeWalker is discoverable.
 
 The launcher does not reinterpret CodeWalker failure to view FXAP as runtime rejection. The real V1.1 runtime gate remains separate.
+
+## 2026-10-07 - CodeWalker launcher CMD/PowerShell boundary fix
+
+First owner execution of `RUN_CODEWALKER_FXAP_TEST.cmd` successfully completed sample validation, mutation-corpus validation (18/18), and staging-folder creation, then failed only while generating the report because a CMD escape sequence (`^|`) reached PowerShell literally.
+
+The launcher was restructured instead of patching the one expression:
+
+- repository-root `RUN_CODEWALKER_FXAP_TEST.cmd` is now a minimal elevation/wrapper entry point;
+- all staging, validation, report generation, CodeWalker discovery, and launch logic moved to `scripts/run-codewalker-fxap-test.ps1`;
+- report generation now uses native PowerShell pipelines with no CMD pipe escaping;
+- the staged OPEN sample is revalidated as `RSC7` after copying;
+- Windows Explorer opens the exact test folder automatically;
+- CodeWalker is launched in explorer mode when discovered.
+
+The owner still runs one file only: `RUN_CODEWALKER_FXAP_TEST.cmd`.
