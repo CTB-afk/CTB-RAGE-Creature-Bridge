@@ -89,3 +89,17 @@ Preflight hardening added:
 - print the resolved sample paths before running the gate.
 
 This avoids repeating the expensive CodeX build when the real sample inputs are invalid.
+
+## 2026-10-07 - Repo-local owner sample workflow
+
+Added a private/local sample workflow so the owner no longer needs to type full paths.
+
+Repository additions:
+
+- `evidence/fxap-security-lab/samples/` fixed local sample location;
+- raw YDR/archive files under that directory are ignored by Git;
+- `scripts/import-fxap-owner-samples.ps1` auto-discovers OPEN/FXAP samples and can extract the owner 7z with 7-Zip;
+- `scripts/run-fxap-owner-sample.ps1` performs import + real-sample verification + CodeX in one command;
+- `verify-fxap-lab-v1.ps1` automatically consumes valid repo-local samples.
+
+This keeps owner asset bytes inside the working project without placing them permanently in Git history.

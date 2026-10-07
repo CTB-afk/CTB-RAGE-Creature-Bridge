@@ -72,3 +72,13 @@ Evidence belongs under evidence/fxap-security-lab/.
 ## Separation from the main scientific program
 
 This lab does not alter v0.7.55 results, v0.7.56A gates, the 104 alternate BoneId blocker, Rsc7TrackMapAuthoritative, ReadyForRsc7Bake, or production RSC7 bake status.
+
+## One-command owner sample run
+
+After pulling the repository, the preferred owner workflow is:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-fxap-owner-sample.ps1
+```
+
+It automatically imports the owner's local sample files into the ignored repo-local `evidence/fxap-security-lab/samples/` folder and then executes the real-sample V1 + CodeX gate.
