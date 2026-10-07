@@ -148,10 +148,29 @@ internal static class Program
         ReportWriter.WritePairReport(report, analysisDir);
         var manifest = MutationEngine.Generate(protectedPath, peerPath, mutationDir);
 
+        var codeXRequired = !string.IsNullOrWhiteSpace(codeX);
+        var codeXPass = !codeXRequired || report.Open.CodeX?.Pass == true;
+        var staticPass = string.Equals(
+            report.OverallClassification,
+            "STATIC_RESISTANT",
+            StringComparison.Ordinal);
+
         Console.WriteLine($"[CTB-FXAP-Lab] Analysis: {report.OverallClassification}");
-        Console.WriteLine($"[CTB-FXAP-Lab] Mutations: {manifest.Mutations.Count}");
+        Console.WriteLine($"[CTB-FXAP-Lab] RSC7 structural: {(report.Open.BuiltInStructuralPass ? "PASS" : "FAIL")}");
+        Console.WriteLine(
+            $"[CTB-FXAP-Lab] CodeX semantic: " +
+            (report.Open.CodeX is null
+                ? (codeXRequired ? "MISSING / FAIL" : "NOT REQUESTED")
+                : $"{report.Open.CodeX.Classification} / pass={report.Open.CodeX.Pass}"));
+        Console.WriteLine($"[CTB-FXAP-Lab] Known-plaintext: {report.KnownPlaintext.StaticAssessment}");
+        Console.WriteLine($"[CTB-FXAP-Lab] Mutations generated: {manifest.Mutations.Count}/18");
         Console.WriteLine($"[CTB-FXAP-Lab] Output: {output}");
-        return manifest.Mutations.Count == 18 && report.Open.BuiltInStructuralPass ? 0 : 5;
+
+        if (manifest.Mutations.Count != 18) return 3;
+        if (!report.Open.BuiltInStructuralPass) return 5;
+        if (!codeXPass) return 6;
+        if (!staticPass) return 7;
+        return 0;
     }
 
     private static PairReport AnalyzePair(string openPath, string protectedPath, string? codeX)

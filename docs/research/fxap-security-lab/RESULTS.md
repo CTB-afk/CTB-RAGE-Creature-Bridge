@@ -61,3 +61,21 @@ This is **not** a claim that runtime extraction is impossible.
 - add per-customer/per-build watermarking for runtime-dump attribution;
 - minimize exposed editor metadata and meaningful filenames where practical;
 - treat archive compression as packaging, never as a security boundary.
+
+## 2026-10-07 real-sample V1 execution
+
+Owner real-sample execution completed against the canonical local sample set.
+
+Observed console result:
+
+```text
+Analysis: STATIC_RESISTANT
+Mutations: 18
+Overall V1 verification gate: PASS
+```
+
+This proves the real open/protected pair completed the implemented structural/static known-plaintext analysis and that all 18 deterministic mutation artifacts were generated.
+
+Important qualification: in v0.1.0, `RunAll` did not make the process exit code depend on `CodeX.Pass`. Therefore this run does **not yet close** the CodeX semantic gate even though the CodeX oracle was built and supplied to the analysis. v0.1.1 corrects that: when `--codex-oracle` is supplied, semantic PASS is mandatory.
+
+The 18 mutations are generated test inputs; generation alone does not prove runtime rejection/fail-closed behavior.

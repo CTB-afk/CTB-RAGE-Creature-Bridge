@@ -175,3 +175,26 @@ Fix:
 - the resolved dictionary replaces the source only after enumeration completes.
 
 No real-sample analysis executed in this failed attempt; security classification unchanged.
+
+## 2026-10-07 - First completed real-sample static run
+
+Classification: **STATIC_RESISTANT / MUTATIONS GENERATED / CODEX GATE HARDENING REQUIRED**
+
+The canonical owner sample set completed the V1 real-sample run:
+
+- open bonna: canonical RSC7 sample;
+- protected bonna: canonical FXAP sample;
+- protected edgymint: canonical FXAP peer;
+- static analysis: `STATIC_RESISTANT`;
+- deterministic mutation artifacts generated: `18/18`;
+- output directory: `artifacts/fxap-lab/verification-run`.
+
+Review found one gate-quality issue after the run: v0.1.0 supplied the CodeX oracle to analysis but did not require `report.Open.CodeX.Pass` in `RunAll`'s exit code. The run therefore cannot yet be recorded as a closed CodeX semantic PASS from console evidence alone.
+
+v0.1.1 hardens the real-sample gate:
+
+- CodeX semantic PASS is mandatory whenever `--codex-oracle` is requested;
+- `STATIC_RESISTANT` is mandatory for a passing security gate;
+- console output exposes RSC7 structural, CodeX semantic, known-plaintext, and mutation status explicitly.
+
+Mutation generation is not runtime mutation acceptance testing. Runtime fail-closed testing remains pending.
