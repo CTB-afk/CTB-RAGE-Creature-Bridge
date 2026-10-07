@@ -26,8 +26,17 @@ internal static class BlackBoxCorpusAnalyzer
         report.ProtectedFxapFiles = protectedFiles.Count;
 
         var openByName = openFiles
-            .GroupBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+            .Select(path => new
+            {
+                Path = path,
+                Name = Path.GetFileName(path)
+                    ?? throw new InvalidDataException($"Unable to resolve file name: {path}")
+            })
+            .GroupBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(x => x.Path).ToList(),
+                StringComparer.OrdinalIgnoreCase);
 
         var fxap = new List<(string Path, FxapInspection Info, byte[] Bytes)>();
         foreach (var path in protectedFiles)
@@ -56,7 +65,8 @@ internal static class BlackBoxCorpusAnalyzer
 
         foreach (var item in fxap.OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase))
         {
-            var fileName = Path.GetFileName(item.Path);
+            var fileName = Path.GetFileName(item.Path)
+                ?? throw new InvalidDataException($"Unable to resolve protected file name: {item.Path}");
             if (!openByName.TryGetValue(fileName, out var candidates) || candidates.Count != 1)
             {
                 report.UnmatchedProtectedFiles.Add(item.Path);

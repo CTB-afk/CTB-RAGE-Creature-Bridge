@@ -301,3 +301,28 @@ Owner set the research constraint: do not depend on receiving the protector/encr
 Added a full-corpus black-box analyzer and one-click runner. V2A compares all discoverable OPEN RSC7 and protected FXAP YDR files and adds nonce/signature derivation checks, cross-file block reuse, repeating-XOR detection, size/entropy relationships, and CodeX semantic validation.
 
 Status: SOURCE READY / OWNER CORPUS RUN PENDING.
+
+
+## 2026-10-07 - V2 black-box owner build attempt #1
+
+Classification: **INVALID BEFORE CORPUS ANALYSIS / NULLABILITY BUILD FIX**
+
+Owner launched `RUN_FXAP_BLACKBOX_RE.cmd`. The run reached the main CTB-FXAP-Lab build and stopped before any corpus analysis.
+
+Compiler findings:
+
+- CS8714: nullable `string?` from `Path.GetFileName` could not be used as the `ToDictionary` key;
+- CS8621: the `GroupBy(Path.GetFileName, ...)` method-group return nullability did not match the required non-null key contract.
+
+Cause:
+
+.NET 10 annotates `Path.GetFileName` as nullable. The project intentionally has nullable analysis enabled and `TreatWarningsAsErrors=true`.
+
+Fix:
+
+- resolve each OPEN filename explicitly and fail closed if it cannot be produced;
+- group on a proven non-null `Name` field;
+- apply the same explicit non-null filename guard to protected FXAP matching;
+- do not disable nullable analysis and do not weaken the build gate.
+
+No corpus bytes were analyzed in the failed attempt, so no V2 security classification changed.
