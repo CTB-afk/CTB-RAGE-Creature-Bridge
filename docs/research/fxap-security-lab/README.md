@@ -1,6 +1,6 @@
 # CTB FXAP / FiveM Asset Protection Security Lab
 
-Status: **SIDE RESEARCH / V1 OWNER BUILD VERIFIED / REAL-SAMPLE GATE PENDING**
+Status: **SIDE RESEARCH / V1 CLOSED PASS / RUNTIME MUTATION GATE PENDING**
 
 Created: 2026-10-07
 
@@ -82,3 +82,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-fxap-owner-sam
 ```
 
 It automatically imports the owner's local sample files into the ignored repo-local `evidence/fxap-security-lab/samples/` folder and then executes the real-sample V1 + CodeX gate.
+
+
+## V1 closure - 2026-10-07
+
+Canonical owner-sample run is now closed PASS:
+
+```text
+STATIC_RESISTANT
+RSC7 structural: PASS
+CodeX semantic: CODEX_SEMANTIC_PASS / pass=True
+Known-plaintext: NO_SIMPLE_STATIC_RELATION_FOUND
+Mutations generated: 18/18
+Overall V1 verification gate: PASS
+```
+
+V1 proves static resistance for the tested open/protected pair and validates the open baseline with both the built-in RSC7 structural oracle and CodeX semantic drawable parsing.
+
+V1 does **not** prove runtime dump resistance or runtime mutation rejection. Those remain the next gate.

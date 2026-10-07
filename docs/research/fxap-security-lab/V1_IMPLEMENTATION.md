@@ -2,7 +2,7 @@
 
 Date: 2026-10-07
 
-Status: **OWNER BUILD VERIFIED / V1 GATE PASS**
+Status: **CLOSED PASS / OWNER REAL-SAMPLE VERIFIED**
 
 ## Scope
 
@@ -81,3 +81,19 @@ Expected outputs are written under:
 `artifacts/fxap-lab/verification-run/`
 
 V1 build verification is closed PASS. Real-sample analysis remains pending.
+
+
+## Final V1 owner gate
+
+The hardened v0.1.1 real-sample gate completed successfully on 2026-10-07.
+
+```text
+Analysis: STATIC_RESISTANT
+RSC7 structural: PASS
+CodeX semantic: CODEX_SEMANTIC_PASS / pass=True
+Known-plaintext: NO_SIMPLE_STATIC_RELATION_FOUND
+Mutations generated: 18/18
+V1 verification gate: PASS
+```
+
+V1 is closed. Runtime mutation acceptance/rejection is explicitly outside the V1 closure and is the first V1.1 task.

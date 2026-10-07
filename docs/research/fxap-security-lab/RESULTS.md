@@ -79,3 +79,46 @@ This proves the real open/protected pair completed the implemented structural/st
 Important qualification: in v0.1.0, `RunAll` did not make the process exit code depend on `CodeX.Pass`. Therefore this run does **not yet close** the CodeX semantic gate even though the CodeX oracle was built and supplied to the analysis. v0.1.1 corrects that: when `--codex-oracle` is supplied, semantic PASS is mandatory.
 
 The 18 mutations are generated test inputs; generation alone does not prove runtime rejection/fail-closed behavior.
+
+## V1 CLOSED PASS - canonical owner run
+
+The hardened v0.1.1 gate was rerun against the canonical owner samples and passed all required checks:
+
+| Gate | Result |
+|---|---|
+| Open sample identity | PASS |
+| Protected sample identity | PASS |
+| Peer protected sample identity | PASS |
+| Main CLI build | PASS |
+| Synthetic self-test | PASS |
+| RSC7 structural oracle | PASS |
+| CodeX semantic oracle | PASS |
+| Static known-plaintext assessment | STATIC_RESISTANT |
+| Known-plaintext simple relation | NOT FOUND |
+| Deterministic mutations | 18/18 GENERATED |
+| Overall V1 gate | PASS |
+
+Observed semantic line:
+
+`CodeX semantic: CODEX_SEMANTIC_PASS / pass=True`
+
+### V1 conclusion
+
+The tested FXAP-protected YDR is **STATIC_RESISTANT** under the current V1 black-box/static/known-plaintext test set.
+
+This is evidence against trivial/static recovery routes; it is not proof against authorized runtime extraction.
+
+### Next gate
+
+The next phase must execute the 18 generated mutations through the real authorized loader/runtime and record whether each one is rejected fail-closed.
+
+A secure target result is:
+
+```text
+baseline protected sample -> LOAD
+all 18 mutations         -> REJECT
+crash                    -> NO
+plaintext written to disk-> NO
+geometry usable          -> NO for rejected cases
+integrity/auth error      -> YES or equivalent controlled rejection
+```

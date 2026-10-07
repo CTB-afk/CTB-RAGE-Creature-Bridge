@@ -198,3 +198,41 @@ v0.1.1 hardens the real-sample gate:
 - console output exposes RSC7 structural, CodeX semantic, known-plaintext, and mutation status explicitly.
 
 Mutation generation is not runtime mutation acceptance testing. Runtime fail-closed testing remains pending.
+
+## 2026-10-07 - V1 canonical real-sample closure
+
+Classification: **PASS / V1 CLOSED / STATIC + CODEX VERIFIED**
+
+Owner reran the hardened v0.1.1 one-command workflow using the canonical local sample set.
+
+Observed result:
+
+```text
+Analysis: STATIC_RESISTANT
+RSC7 structural: PASS
+CodeX semantic: CODEX_SEMANTIC_PASS / pass=True
+Known-plaintext: NO_SIMPLE_STATIC_RELATION_FOUND
+Mutations generated: 18/18
+Overall V1 verification gate: PASS
+```
+
+This closes the V1 static/semantic research gate.
+
+Closed evidence:
+
+- canonical open RSC7 baseline accepted;
+- canonical protected FXAP sample accepted by the static parser;
+- built-in RSC7 structural oracle passed;
+- CodeX semantic drawable oracle passed;
+- bounded known-plaintext probe found no simple static relation;
+- deterministic 18-case mutation corpus generated successfully.
+
+Not closed:
+
+- runtime mutation rejection/fail-closed behavior;
+- runtime plaintext lifetime/dump resistance;
+- exact cipher/AEAD identification;
+- definitive signature algorithm/message binding;
+- CodeWalker dual-oracle proof.
+
+Next milestone: V1.1 runtime mutation gate.
