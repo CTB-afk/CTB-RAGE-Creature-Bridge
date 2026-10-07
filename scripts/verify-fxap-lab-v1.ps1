@@ -17,9 +17,23 @@ $repoPeer = Join-Path $repoSamples 'prop_cto_edgymint_FXAP.ydr'
 
 function Get-Magic([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return '' }
-    $bytes = [System.IO.File]::ReadAllBytes($Path)
-    if ($bytes.Length -lt 4) { return '' }
-    return [System.Text.Encoding]::ASCII.GetString($bytes, 0, 4)
+
+    $buffer = New-Object byte[] 4
+    $stream = [System.IO.File]::Open(
+        $Path,
+        [System.IO.FileMode]::Open,
+        [System.IO.FileAccess]::Read,
+        [System.IO.FileShare]::ReadWrite
+    )
+    try {
+        $read = $stream.Read($buffer, 0, 4)
+    }
+    finally {
+        $stream.Dispose()
+    }
+
+    if ($read -lt 4) { return '' }
+    return [System.Text.Encoding]::ASCII.GetString($buffer, 0, 4)
 }
 
 $sampleArgs = @($OpenYdr, $ProtectedYdr, $PeerProtectedYdr)
@@ -53,10 +67,8 @@ if ($runRealSample) {
     }
 
     foreach ($entry in $samples.GetEnumerator()) {
-        if ($entry.Value -match '^[A-Za-z]:\PATH(\|$)') {
-            throw "$($entry.Key) still uses the example placeholder path: $($entry.Value)."
-        }
-
+        # Do not use a regex placeholder detector here. A malformed or example
+        # path is rejected deterministically by GetFullPath + Test-Path below.
         $resolved = [System.IO.Path]::GetFullPath($entry.Value)
         if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) {
             throw "$($entry.Key) file not found: $resolved"

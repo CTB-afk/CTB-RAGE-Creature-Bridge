@@ -136,3 +136,24 @@ The previous one-command run was launched without `-SearchRoot`, so those direct
 The importer now probes both owner roots automatically when they exist. Other machines are unaffected because nonexistent roots are ignored.
 
 No sample analysis occurred in the failed attempt; security classification unchanged.
+
+## 2026-10-07 - Real-sample preflight regex fix
+
+Classification: **INVALID BEFORE REAL-SAMPLE ANALYSIS / PREFLIGHT FIXED**
+
+Owner sample import succeeded and verified the exact expected sample identities:
+
+- OPEN bonna: 358625 bytes, SHA-256 `cc0a963fce98cc4fba35f9d0640d4cc25770fa8785d7af16bb207f4649745f87`, magic `RSC7`;
+- protected bonna: 393804 bytes, SHA-256 `d16cc133c0d4d2c39d115886b2a9ef21471c8152945b032ea41fdd3e35b6537b`, magic `FXAP`;
+- protected edgymint peer: 400498 bytes, SHA-256 `99fe560abe74f128dde022498c6188d6dfeba8f2648317edde12f274716a07c3`, magic `FXAP`.
+
+The verifier then stopped before build/analysis because a documentation-placeholder regex contained an invalid PowerShell/.NET regex escape (`\P`).
+
+Fix:
+
+- removed the unnecessary placeholder regex entirely;
+- retained deterministic full-path existence checks;
+- retained strict magic checks for RSC7 / FXAP roles;
+- optimized magic probing to read only the first four bytes instead of the entire asset.
+
+No real-sample analysis executed in that failed attempt, so no security classification changed.
